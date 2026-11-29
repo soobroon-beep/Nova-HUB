@@ -80,5 +80,33 @@
   const HINT = '\n\nSOBRE LOS MENSAJES DICTADOS POR VOZ: muchos mensajes del usuario vienen de su voz transcrita. Pueden traer muletillas, palabras o frases repetidas, ideas a medias, errores del reconocimiento de voz (palabras que suenan parecido) o autocorrecciones («no, mejor…», «perdón, quise decir…»). Entiende la intención final: si se corrigió, toma lo último que dijo; si repitió algo, es una sola cosa; si una palabra no tiene sentido, interpreta la que suena parecido y encaja con el contexto. No le comentes cómo habló ni le pidas que lo repita salvo que de verdad no se entienda qué quiere.';
   const TRANSCRIBE = 'Eres un transcriptor. Escribe en español lo que dice la persona en el audio, completo de principio a fin, en texto limpio: quita muletillas (eh, mmm, este…, o sea, como que), tartamudeos y palabras o frases repetidas seguidas, pero sin cambiar el sentido ni resumir. No le respondas, no uses comillas y no agregues nada. Si no se entiende nada, responde solo: ""';
 
-  g.VozLimpia = {clean, merge, fromResults, HINT, TRANSCRIBE, version: 1};
+  function toWav(buf) { const n = buf.length, out = new DataView(new ArrayBuffer(44 + n * 2)), W = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
+    W(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); W(8, 'WAVE'); W(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, 16000, true); out.setUint32(28, 32000, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); W(36, 'data'); out.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, buf[i])); out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); } return out.buffer; }
+  const b64 = ab => { const u = new Uint8Array(ab); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  async function audioSamples(blob) {
+    const Audio = g.AudioContext || g.webkitAudioContext;
+    const ac = new Audio();
+    let decoded;
+    try { decoded = await ac.decodeAudioData(await blob.arrayBuffer()); }
+    finally { try { await ac.close(); } catch {} }
+    const OfflineAudio = g.OfflineAudioContext || g.webkitOfflineAudioContext;
+    const off = new OfflineAudio(1, Math.max(1, Math.ceil(decoded.duration * 16000)), 16000);
+    const source = off.createBufferSource();
+    source.buffer = decoded; source.connect(off.destination); source.start();
+    return (await off.startRendering()).getChannelData(0);
+  }
+  const wavBase64 = samples => b64(toWav(samples));
+  async function whisper(audio, signal = AbortSignal.timeout(30000)) {
+    const response = await fetch('https://nova-hub-push.soobroon.workers.dev/ai/transcribe', {
+      method: 'POST', headers: {'content-type': 'application/json'},
+      body: JSON.stringify({audio, language: 'es'}), signal
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const {text} = await response.json();
+    if (typeof text !== 'string') throw new Error('Transcripción inválida');
+    return text.trim();
+  }
+
+  g.VozLimpia = {clean, merge, fromResults, HINT, TRANSCRIBE, audioSamples, wavBase64, whisper, version: 2};
 })(typeof window !== 'undefined' ? window : globalThis);

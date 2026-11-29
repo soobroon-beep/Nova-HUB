@@ -411,18 +411,11 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
   function micUI(on, m) { mic.classList.toggle('on', on); bub.classList.toggle('listening', on); if (on) { input.placeholder = m || 'Te escucho… toca el micrófono otra vez cuando termines'; input.value = ''; mood('surprised', 'idle'); status('te escucho…'); } else setChips(); }
   function stopMic(cancel) { micOn = false; micCancel = !!cancel; if (rec) { try { rec.stop(); } catch {} } if (mr && mr.state === 'recording') { try { mr.stop(); } catch {} } }
   function relMic() { clearInterval(mTimer); mTimer = 0; try { mStream && mStream.getTracks().forEach(t => t.stop()); } catch {} mStream = null; try { mCtx && mCtx.close(); } catch {} mCtx = null; }
-  function toWav(buf) { const n = buf.length, out = new DataView(new ArrayBuffer(44 + n * 2)), W = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
-    W(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); W(8, 'WAVE'); W(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, 16000, true); out.setUint32(28, 32000, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); W(36, 'data'); out.setUint32(40, n * 2, true);
-    for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, buf[i])); out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); } return out.buffer; }
-  const b64 = ab => { const u = new Uint8Array(ab); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   async function transcribe(blob) {
-    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), dec = await ac.decodeAudioData(await blob.arrayBuffer()); try { ac.close(); } catch {}
-    const len = Math.ceil(dec.duration * 16000), off = new OfflineAudioContext(1, Math.max(1, len), 16000), src = off.createBufferSource(); src.buffer = dec; src.connect(off.destination); src.start(); const pcm = (await off.startRendering()).getChannelData(0);
-    const wav = b64(toWav(pcm));
+    const wav = VL().wavBase64(await VL().audioSamples(blob));
     const body = {model: 'openai-audio', temperature: 0, max_tokens: 300, messages: [{role: 'system', content: VL().TRANSCRIBE || 'Eres un transcriptor. Escribe EXACTAMENTE lo que dice la persona en el audio, en español, sin responderle, sin comillas y sin agregar nada. Si no se entiende nada, responde solo: ""'}, {role: 'user', content: [{type: 'text', text: 'Transcribe este audio.'}, {type: 'input_audio', input_audio: {data: wav, format: 'wav'}}]}]};
     try { // 1) tu servidor NOVA HUB: Whisper open source gratis (Groq / Cloudflare)
-      const r = await fetchT('https://nova-hub-push.soobroon.workers.dev/ai/transcribe', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({audio: wav, language: 'es'})}, 30000);
-      if (r.ok) { const j = await r.json(); if (typeof j.text === 'string') return j.text.replace(/^["«“\s]+|["»”\s]+$/g, '').trim(); }
+      return (await VL().whisper(wav)).replace(/^["«“\s]+|["»”\s]+$/g, '').trim();
     } catch (e) { console.warn('Cortex voz (NOVA HUB)', e); }
     const r = await fetchT(VX + '/ai', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}, 30000); if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json(), m = j && j.choices && j.choices[0] && j.choices[0].message || {}; return String(m.content || (m.audio && m.audio.transcript) || '').replace(/^["«“\s]+|["»”\s]+$/g, '').trim();

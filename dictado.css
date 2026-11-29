@@ -1,0 +1,79 @@
+.nv-dict-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.nv-dict-field > :is(input, textarea, [contenteditable]) {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  padding-inline-end: 44px !important;
+}
+.nv-dict-mic {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.nv-dict-mic .material-symbols-outlined {
+  font-size: 19px;
+  pointer-events: none;
+}
+.nv-dict-field > .nv-dict-mic {
+  position: absolute;
+  inset-inline-end: 4px;
+  inset-block-start: 2px;
+  z-index: 1;
+}
+.nv-dict-field:has(input) > .nv-dict-mic {
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+}
+.nv-dict-mic:hover, .nv-dict-mic:focus-visible {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.nv-dict-mic:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.nv-dict-mic[data-dictation-state=recording] {
+  background: #c72f46;
+  color: #fff;
+}
+.nv-dict-mic[aria-disabled=true] { cursor: wait; color: var(--accent); }
+:is(.pd-add, #aiInputBar) > .nv-dict-field,
+.nv-dict-field:has(#noteBody) { flex: 1; }
+.nv-dict-field:has(#noteBody) { min-height: 0; }
+.nv-dict-field:has(#noteBody) > .nv-dict-mic { inset-block-start: 6px; inset-inline-end: 8px; }
+:is(.kb-text, .ib-text):not([contenteditable=true]) + .nv-dict-mic { display: none; }
+:is(.pd-task, .kb-card) > .nv-dict-mic { align-self: center; }
+.nv-dict-status {
+  position: fixed;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .nv-dict-mic { inline-size: 42px; block-size: 40px; }
+  .nv-dict-field > :is(input, textarea, [contenteditable]) { padding-inline-end: 48px !important; }
+}
+.kb-add { display: flex; align-items: flex-start; gap: 3px; }
+.kb-add > .nv-dict-field { flex: 1; }
+.kb-submit {
+  display: grid; place-items: center; flex: 0 0 auto;
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9px;
+  background: var(--fl-fill); color: var(--fl-ink); cursor: pointer;
+}
+.kb-submit:hover { background: var(--fl-fill-2); }
+.nv-dict-field:has(#sUsername) { width: min(220px, 55vw); }

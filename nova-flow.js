@@ -79,7 +79,7 @@
       return `<section class="kb-col" data-stage="${s.id}" aria-label="${s.label}">
         <header class="kb-col-h">${ms(s.icon, 'kb-col-i')}<b>${s.label}</b><span class="kb-n">${items.length}</span></header>
         <div class="kb-cards" data-stage="${s.id}">${items.map(([t, i]) => cardHTML(t, i)).join('') || ''}</div>
-        <div class="kb-add"><textarea rows="1" data-stage="${s.id}" placeholder="+ Añadir tarjeta" enterkeyhint="send" aria-label="Nueva tarjeta en ${s.label}"></textarea></div>
+        <form class="kb-add"><textarea rows="1" data-dictation="line" data-stage="${s.id}" placeholder="Añadir tarjeta" enterkeyhint="send" aria-label="Nueva tarjeta en ${s.label}"></textarea><button type="submit" class="kb-submit" aria-label="Añadir tarjeta">${ms('add')}</button></form>
       </section>`;
     }).join('');
     wrap.scrollLeft = keepScroll;
@@ -88,11 +88,14 @@
     wrap.querySelectorAll('.kb-add textarea').forEach(ta => {
       const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; };
       ta.addEventListener('input', grow);
+      const form = ta.closest('form');
       ta.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { ta.value = ''; grow(); ta.blur(); return; }
-        if (e.key !== 'Enter' || e.shiftKey) return;
+        if (e.key === 'Escape') { window.NovaDictation?.cancelWithin(ta); ta.value = ''; grow(); ta.blur(); return; }
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+      });
+      form.addEventListener('submit', e => {
         e.preventDefault();
-        const title = oneLine(ta.value); if (!title) return;
+        const title = oneLine(ta.value); if (!title) { ta.focus(); return; }
         const t = {title, done: false}; setStage(t, ta.dataset.stage);
         p.tasks = p.tasks || []; p.tasks.push(t); touchProject(p);
         if (t.done) { try { addXP(10); } catch (x) {} }
@@ -126,7 +129,7 @@
 
   const cardHTML = (t, i) => `<div class="kb-card${t.done ? ' done' : ''}" data-idx="${i}" tabindex="0" aria-label="${esc(t.title)}">
       <button type="button" class="kb-check" aria-label="${t.done ? 'Reabrir' : 'Marcar como hecha'}">${ms(t.done ? 'check_circle' : 'radio_button_unchecked')}</button>
-      <span class="kb-text">${esc(t.title)}</span>
+      <span class="kb-text" data-dictation="edit" aria-label="Texto de la tarjeta">${esc(t.title)}</span>
       <button type="button" class="kb-more" aria-label="Opciones de la tarjeta">${ms('more_horiz')}</button>
     </div>`;
 
@@ -147,15 +150,14 @@
     sp.contentEditable = 'true'; sp.spellcheck = false; sp.focus();
     try { const r = document.createRange(); r.selectNodeContents(sp); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {}
     const done = commit => {
-      sp.removeEventListener('blur', onBlur); sp.removeEventListener('keydown', onKey);
+      removeLeave(); sp.removeEventListener('keydown', onKey);
       sp.contentEditable = 'false'; card.classList.remove('editing');
       const val = oneLine(sp.textContent);
       if (commit && val && val !== t.title) { t.title = val; touchProject(p); }
       sp.textContent = t.title;
     };
-    const onBlur = () => done(true);
-    const onKey = e => { if (e.key === 'Enter') { e.preventDefault(); sp.blur(); } else if (e.key === 'Escape') { e.preventDefault(); sp.textContent = t.title; done(false); card.focus(); } };
-    sp.addEventListener('blur', onBlur); sp.addEventListener('keydown', onKey);
+    const onKey = e => { if (e.key === 'Enter') { e.preventDefault(); sp.blur(); } else if (e.key === 'Escape') { e.preventDefault(); sp.textContent = t.title; window.NovaDictation?.cancelWithin(sp); done(false); card.focus(); } };
+    const removeLeave = onDictationEditorLeave(sp, () => done(true)); sp.addEventListener('keydown', onKey);
   }
 
   function deleteCard(box, p, i) {
@@ -406,7 +408,7 @@
         </div>
         <form class="ib-capture" id="inboxForm" autocomplete="off">
           ${ms('add_circle', 'ib-cap-i')}
-          <textarea id="inboxInput" rows="1" placeholder="¿Qué tienes en mente?" enterkeyhint="send" aria-label="Capturar en la bandeja"></textarea>
+          <textarea id="inboxInput" data-dictation="text" data-dictation-button="inboxMic" rows="1" placeholder="¿Qué tienes en mente?" enterkeyhint="send" aria-label="Capturar en la bandeja"></textarea>
           <button type="button" class="ib-mic" id="inboxMic" aria-label="Dictar">${ms('mic')}</button>
           <button type="submit" class="btn btn-primary ib-save" id="inboxAdd">Guardar</button>
         </form>
@@ -418,11 +420,11 @@
     input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
     form.addEventListener('submit', e => {
       e.preventDefault();
+      window.NovaDictation?.cancelWithin(input);
       const it = capture(input.value, input.dataset.src || 'inbox'); if (!it) { input.focus(); return; }
       input.value = ''; delete input.dataset.src; grow(); input.focus(); buzz('tap');
     });
     $('#inboxNewBtn').addEventListener('click', () => { input.focus(); input.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
-    bindMic($('#inboxMic'), input, grow);
     renderInboxList();
   }
 
@@ -449,7 +451,7 @@
         <div class="ib-row">
           <span class="ib-src" title="${s.label}">${ms(s.icon)}</span>
           <div class="ib-body">
-            <div class="ib-text" tabindex="0" title="Toca para editar">${esc(it.text)}</div>
+            <div class="ib-text" data-dictation="edit-text" aria-label="Texto capturado" tabindex="0" title="Toca para editar">${esc(it.text)}</div>
             <div class="ib-meta">${ago(it.createdAt)} · ${s.label}</div>
           </div>
           <button type="button" class="ib-x" data-act="delete" aria-label="Eliminar">${ms('close')}</button>
@@ -502,27 +504,11 @@
           if (commit && it && v && v !== it.text) { it.text = v.slice(0, 4000); it.updatedAt = iso(); save(); }
           tx.textContent = it ? it.text : v;
         };
-        tx.addEventListener('blur', () => end(true), {once: true});
+        const removeLeave = onDictationEditorLeave(tx, () => { removeLeave(); end(true); });
         tx.onkeydown = e => { if (e.key === 'Escape') { tx.textContent = it?.text || ''; tx.blur(); } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); tx.blur(); } };
       };
       tx.addEventListener('click', edit);
       tx.addEventListener('keydown', e => { if (e.key === 'Enter' && !tx.isContentEditable) { e.preventDefault(); edit(); } });
-    });
-  }
-
-  function bindMic(btn, input, grow) {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { btn.hidden = true; return; }
-    let rec = null;
-    btn.addEventListener('click', () => {
-      if (rec) { rec.stop(); return; }
-      rec = new SR(); rec.lang = 'es-MX'; rec.interimResults = true; rec.continuous = false;
-      const base = input.value ? input.value.trimEnd() + ' ' : '';
-      rec.onresult = e => { input.value = base + [...e.results].map(r => r[0].transcript).join(' '); input.dataset.src = 'voice'; grow(); };
-      rec.onend = () => { rec = null; btn.classList.remove('rec'); input.focus(); };
-      rec.onerror = () => { rec = null; btn.classList.remove('rec'); };
-      btn.classList.add('rec'); buzz('select');
-      try { rec.start(); } catch (e) { rec = null; btn.classList.remove('rec'); }
     });
   }
 

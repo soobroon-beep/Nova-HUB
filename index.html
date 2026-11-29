@@ -3756,6 +3756,7 @@ try {
 <link rel="stylesheet" href="liquid.css?v=1">
 <link rel="stylesheet" href="nova-flow.css?v=1">
 <link rel="stylesheet" href="motion.css?v=2">
+<link rel="stylesheet" href="dictado.css?v=1">
 </head>
 <body>
 
@@ -3854,7 +3855,7 @@ try {
       <button type="button" class="btn btn-primary btn-sm" id="noteSave">Guardar</button>
     </div>
     <input type="hidden" id="noteId"/>
-    <input id="noteTitle" class="ne-title" placeholder="Título" autocomplete="off"/>
+    <input id="noteTitle" data-dictation="line" class="ne-title" placeholder="Título" autocomplete="off"/>
     <div class="ne-tools" id="noteTools" role="toolbar" aria-label="Formato del texto">
       <button type="button" data-cmd="bold" title="Negrita" aria-label="Negrita"><span class="material-symbols-outlined">format_bold</span></button>
       <button type="button" data-cmd="italic" title="Cursiva" aria-label="Cursiva"><span class="material-symbols-outlined">format_italic</span></button>
@@ -3867,7 +3868,7 @@ try {
       <span class="ne-sep" aria-hidden="true"></span>
       <button type="button" data-cmd="clear" title="Quitar formato" aria-label="Quitar formato"><span class="material-symbols-outlined">format_clear</span></button>
     </div>
-    <div id="noteBody" class="ne-body nmd" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Contenido de la nota" data-placeholder="Escribe tu nota…"></div>
+    <div id="noteBody" data-dictation="text" class="ne-body nmd" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Contenido de la nota" data-placeholder="Escribe tu nota…"></div>
     <div class="ne-foot">
       <div class="ne-opts">
         <button type="button" class="ne-chip" data-pane="color"><span class="ne-dot" id="neDot"></span><span>Color</span></button>
@@ -3875,7 +3876,7 @@ try {
         <button type="button" class="ne-chip" data-pane="motion"><span class="material-symbols-outlined">auto_awesome</span><span id="neMotionLbl">Glow</span></button>
       </div>
       <div class="ne-pane" data-pane="color" hidden><input id="noteColor" type="hidden" value="#7c6af7" data-colorpick></div>
-      <div class="ne-pane" data-pane="tags" hidden><input id="noteTags" class="ne-tags" placeholder="idea, trabajo, personal… (separadas por coma)" autocomplete="off"/></div>
+      <div class="ne-pane" data-pane="tags" hidden><input id="noteTags" data-dictation="tags" class="ne-tags" placeholder="idea, trabajo, personal… (separadas por coma)" autocomplete="off"/></div>
       <div class="ne-pane" data-pane="motion" hidden>
       <input type="hidden" id="noteMotion" value="glow"/>
       <div class="nova-motion-options" id="noteMotionPicker" role="group" aria-label="Animación de la nota">
@@ -3905,7 +3906,7 @@ try {
   <div class="modal">
     <h3 id="evModalTitle">📅 Nuevo Evento</h3>
     <input type="hidden" id="evId"/>
-    <div class="field"><label>Título</label><input id="evTitle" placeholder="Nombre del evento…"/></div>
+    <div class="field"><label>Título</label><input id="evTitle" data-dictation="line" placeholder="Nombre del evento…"/></div>
     <div class="field"><label>Fecha</label><input id="evDate" type="date"/></div>
     <div class="field"><label>Hora inicio</label><input id="evStart" type="time"/></div>
     <div class="field"><label>Hora fin</label><input id="evEnd" type="time"/></div>
@@ -3925,7 +3926,7 @@ try {
   <div class="modal">
     <h3 id="projModalTitle">🚀 Nuevo Proyecto</h3>
     <input type="hidden" id="projId"/>
-    <div class="field"><label>Nombre</label><input id="projName" placeholder="Nombre del proyecto…"/></div>
+    <div class="field"><label>Nombre</label><input id="projName" data-dictation="line" placeholder="Nombre del proyecto…"/></div>
     <div class="field">
       <label>Icono</label>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
@@ -3935,7 +3936,7 @@ try {
       <div class="icon-picker-grid" id="projIconPicker"></div>
       <input type="hidden" id="projIcon" value="rocket_launch"/>
     </div>
-    <div class="field"><label>Descripción</label><textarea id="projDesc" rows="3" placeholder="¿De qué trata?…"></textarea></div>
+    <div class="field"><label>Descripción</label><textarea id="projDesc" data-dictation="text" rows="3" placeholder="¿De qué trata?…"></textarea></div>
     <div style="display:flex;gap:10px">
       <div class="field" style="flex:1"><label>Estado</label>
         <select id="projStatus">
@@ -3996,7 +3997,7 @@ try {
   <div class="modal">
     <h3 id="habitModalTitle">🔥 Nuevo Hábito</h3>
     <input type="hidden" id="habitId"/>
-    <div class="field"><label>Nombre</label><input id="habitName" placeholder="Ej. Leer 10 páginas diarias"/></div>
+    <div class="field"><label>Nombre</label><input id="habitName" data-dictation="line" placeholder="Ej. Leer 10 páginas diarias"/></div>
     <div class="modal-btns">
       <button class="btn btn-ghost" onclick="closeModal('habitModal')">Cancelar</button>
       <button class="btn btn-primary" id="habitSave">Guardar</button>
@@ -4008,7 +4009,7 @@ try {
   <div class="modal">
     <h3 id="blockModalTitle">⏳ Nuevo Bloque de Horario</h3>
     <input type="hidden" id="blockId"/>
-    <div class="field"><label>Título</label><input id="blockTitle" placeholder="Nombre del bloque"/></div>
+    <div class="field"><label>Título</label><input id="blockTitle" data-dictation="line" placeholder="Nombre del bloque"/></div>
     <div style="display:flex;gap:10px">
       <div class="field" style="flex:1"><label>Inicio</label><input id="blockStart" type="time" value="09:00"/></div>
       <div class="field" style="flex:1"><label>Fin</label><input id="blockEnd" type="time" value="10:00"/></div>
@@ -4040,11 +4041,11 @@ try {
   <div class="modal">
     <h3 id="remModalTitle">⏰ Nuevo Recordatorio</h3>
     <input type="hidden" id="remId"/>
-    <div class="field"><label>Título</label><input id="remTitle" placeholder="Recordatorio..."/></div>
-    <div class="field"><label>Descripción</label><textarea id="remDesc" rows="2" placeholder="Detalles…"></textarea></div>
+    <div class="field"><label>Título</label><input id="remTitle" data-dictation="line" placeholder="Recordatorio..."/></div>
+    <div class="field"><label>Descripción</label><textarea id="remDesc" data-dictation="text" rows="2" placeholder="Detalles…"></textarea></div>
     <div class="field"><label>Fecha y Hora</label><input id="remDateTime" type="datetime-local"/></div>
     <div style="display:flex;gap:10px">
-      <div class="field" style="flex:2"><label>Etiquetas</label><input id="remTags" placeholder="separadas por coma..."/></div>
+      <div class="field" style="flex:2"><label>Etiquetas</label><input id="remTags" data-dictation="tags" placeholder="separadas por coma..."/></div>
       <div class="field" style="flex:1"><label>Color</label>
         <input id="remColor" type="hidden" value="#7c6af7" data-colorpick>
           
@@ -4071,8 +4072,8 @@ try {
       </div>
       <input type="hidden" id="qaType" value="note"/>
     </div>
-    <div class="field"><label>Título</label><input id="qaTitle" placeholder="Título…"/></div>
-    <div class="field" id="qaDescField"><label>Detalles</label><textarea id="qaDesc" rows="2" placeholder="Detalles opcionales…"></textarea></div>
+    <div class="field"><label>Título</label><input id="qaTitle" data-dictation="line" placeholder="Título…"/></div>
+    <div class="field" id="qaDescField"><label>Detalles</label><textarea id="qaDesc" data-dictation="text" rows="2" placeholder="Detalles opcionales…"></textarea></div>
     <div class="field" id="qaDateTimeField"><label>Fecha y hora</label><input id="qaDateTime" type="datetime-local"/></div>
     <div class="field" id="qaDateField">
       <div style="display:flex;gap:10px">
@@ -4082,7 +4083,7 @@ try {
       </div>
     </div>
     <div class="field" id="qaProjectField"><label>Proyecto</label><select id="qaProject"></select></div>
-    <div class="field"><label>Etiquetas (separadas por coma)</label><input id="qaTags" placeholder="idea, trabajo…"/></div>
+    <div class="field"><label>Etiquetas (separadas por coma)</label><input id="qaTags" data-dictation="tags" placeholder="idea, trabajo…"/></div>
     <div class="modal-btns">
       <button class="btn btn-ghost" id="qaCancel">Cancelar</button>
       <button class="btn btn-primary" id="qaSave">Guardar</button>
@@ -6790,6 +6791,7 @@ const closeModal=id=>{
   if(id==='noteModal'||id==='projModal') window._newIntoStack=null;   // «+ aquí» de una pila se cancela al cerrar sin guardar
   if(id==='noteModal'){const nm=document.querySelector('#noteModal .note-editor-modal');if(nm)setTimeout(()=>{if(!nm.closest('.modal-overlay')?.classList.contains('open')){nm.classList.remove('ne-compact');nm.style.height='';}},200);}
   const m=document.getElementById(id); if(!m) return;
+  window.NovaDictation?.cancelWithin(m);
   if (m.contains(document.activeElement)) {
     document.activeElement.blur();
     if (m._returnFocus?.isConnected && !m.contains(m._returnFocus)) m._returnFocus.focus({preventScroll:true});
@@ -7615,7 +7617,7 @@ const getDashboardHTML=()=>{
 <div class="quickadd-wrap" id="quickAddWrap">
   <button hidden class="qa-trigger" id="quickAddTrigger" type="button" title="Agregar con IA"><span class="material-symbols-outlined">auto_awesome</span></button>
   <div class="quickadd-card" id="quickAddCard" style="display:none">
-    <textarea id="quickAddInput" rows="1" placeholder="Escribe o dicta: nota, recordatorio, tarea o evento…"></textarea>
+    <textarea id="quickAddInput" data-dictation="text" data-dictation-button="quickAddMicBtn" rows="1" placeholder="Escribe o dicta: nota, recordatorio, tarea o evento…"></textarea>
     <button class="qa-icon-btn qa-mic-btn" id="quickAddMicBtn" type="button" title="Dictar por voz"><span class="material-symbols-outlined">mic</span></button>
     <button class="qa-icon-btn qa-send-btn" id="quickAddSendBtn" type="button" title="Analizar con IA"><span class="material-symbols-outlined">arrow_upward</span></button>
     <button class="qa-icon-btn qa-close-btn" id="quickAddCloseBtn" type="button" title="Cerrar"><span class="material-symbols-outlined">close</span></button>
@@ -7815,19 +7817,17 @@ const openQuickAddResult = (data, originalText) => {
   openModal('quickAddResultModal');
 };
 
-let _qaRecognition = null;
 const setupQuickAdd = () => {
   const trigger = document.getElementById('quickAddTrigger');
   const card = document.getElementById('quickAddCard');
   const input = document.getElementById('quickAddInput');
   const sendBtn = document.getElementById('quickAddSendBtn');
-  const micBtn = document.getElementById('quickAddMicBtn');
   const closeBtn = document.getElementById('quickAddCloseBtn');
-  if(!trigger || !card || !input || !sendBtn || !micBtn || !closeBtn) return;
+  if(!trigger || !card || !input || !sendBtn || !closeBtn) return;
 
   const openBar = () => { trigger.style.display='none'; card.style.display='flex'; input.focus(); };
   const closeBar = () => {
-    if(micBtn.dataset.listening==='1' && _qaRecognition){ try{ _qaRecognition.stop(); }catch(e){} }
+    window.NovaDictation?.cancelWithin(card);
     card.style.display='none'; trigger.style.display='flex'; input.value=''; input.style.height='auto';
   };
   trigger.addEventListener('click', openBar);
@@ -7845,6 +7845,7 @@ const setupQuickAdd = () => {
   async function runQuickAdd(){
     const text = input.value.trim();
     if(!text){ toast('⚠️ Escribe o dicta algo primero'); return; }
+    window.NovaDictation?.cancelWithin(input);
     const icon = sendBtn.querySelector('.material-symbols-outlined');
     sendBtn.disabled = true; sendBtn.classList.add('qa-loading'); if(icon) icon.textContent='progress_activity';
     try {
@@ -7860,24 +7861,6 @@ const setupQuickAdd = () => {
       sendBtn.disabled = false; sendBtn.classList.remove('qa-loading'); if(icon) icon.textContent='arrow_upward';
     }
   }
-
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SR){ micBtn.style.opacity='.35'; micBtn.title='Dictado por voz no disponible en este navegador'; return; }
-  micBtn.addEventListener('click', () => {
-    if(micBtn.dataset.listening==='1') return;
-    const micIcon = micBtn.querySelector('.material-symbols-outlined');
-    _qaRecognition = new SR();
-    _qaRecognition.lang='es-MX'; _qaRecognition.continuous=false; _qaRecognition.interimResults=false;
-    micBtn.dataset.listening='1'; micBtn.classList.add('qa-listening'); if(micIcon) micIcon.textContent='stop_circle';
-    try { _qaRecognition.start(); } catch(e) { micBtn.dataset.listening='0'; micBtn.classList.remove('qa-listening'); if(micIcon) micIcon.textContent='mic'; return; }
-    _qaRecognition.onresult = e => {
-      const transcript = window.VozLimpia ? (VozLimpia.clean(VozLimpia.fromResults(e.results)) || e.results[0][0].transcript) : e.results[0][0].transcript; // sin muletillas ni repeticiones
-      input.value = (input.value.trim() ? input.value.trim()+' ' : '') + transcript;
-      autosize();
-    };
-    _qaRecognition.onerror = () => toast('⚠️ No se pudo escuchar, intenta de nuevo');
-    _qaRecognition.onend = () => { micBtn.dataset.listening='0'; micBtn.classList.remove('qa-listening'); if(micIcon) micIcon.textContent='mic'; };
-  });
 };
 
 const renderDashboard=()=>{
@@ -7970,7 +7953,7 @@ const renderRemindersView = () => {
 
 const renderDiaryView = () => {
   document.getElementById('content').style.padding='28px'; 
-  document.getElementById('content').innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px"><div style="font-size:1.3rem;font-weight:800;display:flex;align-items:center;gap:10px"><span>📖</span> Diario Emocional</div><button class="btn btn-ghost" id="togglePrivacyBtn">${state.settings.diaryLocked ? '🔓 Desbloquear Vistas' : '🔒 Ocultar Entradas'}</button></div><div class="diary-card" style="margin-bottom:24px"><div style="font-size:1.05rem;font-weight:700;margin-bottom:12px">¿Cómo te sientes hoy?</div><div class="mood-picker" id="moodPicker">${['😊','😌','😐','😔','😢','😡','🤩'].map(m => `<div class="mood-btn" data-mood="${m}">${m}</div>`).join('')}</div><textarea id="diaryBody" rows="3" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-size:.88rem;outline:none;resize:vertical;font-family:inherit;line-height:1.6" placeholder="Escribe tus pensamientos..."></textarea><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-primary" id="saveDiaryBtn">Guardar Entrada</button></div></div><div class="diary-card" style="margin-bottom:24px;padding:16px 18px 4px"><button class="heatmap-toggle" id="moodHeatmapToggle"><span class="chev">▸</span> Ver mapa de ánimo (12 semanas)</button><div class="heatmap-wrap" id="moodHeatmapWrap"><div class="heatmap-grid" id="moodHeatmapGrid"></div></div></div><div id="diaryListWrap"></div>`;
+  document.getElementById('content').innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px"><div style="font-size:1.3rem;font-weight:800;display:flex;align-items:center;gap:10px"><span>📖</span> Diario Emocional</div><button class="btn btn-ghost" id="togglePrivacyBtn">${state.settings.diaryLocked ? '🔓 Desbloquear Vistas' : '🔒 Ocultar Entradas'}</button></div><div class="diary-card" style="margin-bottom:24px"><div style="font-size:1.05rem;font-weight:700;margin-bottom:12px">¿Cómo te sientes hoy?</div><div class="mood-picker" id="moodPicker">${['😊','😌','😐','😔','😢','😡','🤩'].map(m => `<div class="mood-btn" data-mood="${m}">${m}</div>`).join('')}</div><textarea id="diaryBody" data-dictation="text" rows="3" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-size:.88rem;outline:none;resize:vertical;font-family:inherit;line-height:1.6" placeholder="Escribe tus pensamientos..."></textarea><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-primary" id="saveDiaryBtn">Guardar Entrada</button></div></div><div class="diary-card" style="margin-bottom:24px;padding:16px 18px 4px"><button class="heatmap-toggle" id="moodHeatmapToggle"><span class="chev">▸</span> Ver mapa de ánimo (12 semanas)</button><div class="heatmap-wrap" id="moodHeatmapWrap"><div class="heatmap-grid" id="moodHeatmapGrid"></div></div></div><div id="diaryListWrap"></div>`;
   (() => {
     const moodMap = {};
     state.diary.forEach(e => { moodMap[new Date(e.id).toISOString().split('T')[0]] = e.mood; });
@@ -7996,8 +7979,10 @@ const renderDiaryView = () => {
   renderList();
   document.getElementById('togglePrivacyBtn').addEventListener('click', () => { state.settings.diaryLocked = !state.settings.diaryLocked; save(); renderDiaryView(); });
   document.getElementById('saveDiaryBtn').addEventListener('click', () => {
-    const text = document.getElementById('diaryBody').value.trim(); if(!text) {toast('⚠️ Escribe algo primero'); return;}
-    state.diary.push({ id: Date.now(), mood: selectedMood, content: text }); save(); document.getElementById('diaryBody').value = ''; renderList(); toast('✅ Entrada guardada');
+    const field = document.getElementById('diaryBody');
+    const text = field.value.trim(); if(!text) {toast('⚠️ Escribe algo primero'); return;}
+    window.NovaDictation?.cancelWithin(field);
+    state.diary.push({ id: Date.now(), mood: selectedMood, content: text }); save(); field.value = ''; renderList(); toast('✅ Entrada guardada');
   });
 };
 
@@ -8013,17 +7998,17 @@ const renderAIView=()=>{
     </div>
     ${window.NovaPixel ? (() => { const c = state.settings.pixel || {}; const o = (v, l, cur) => `<option value="${v}"${cur===v?' selected':''}>${l}</option>`; return `<div class="pxc"><span aria-hidden="true">${window.NovaPixelHead('brain')}</span><div class="pxc-tx"><b>Cortex · tu asistente</b><small>Vive en toda la app: anota ideas, crea proyectos y recordatorios, te dice qué tienes hoy y te enseña dónde está cada cosa. Funciona sin claves.</small></div><div class="pxc-bt"><button type="button" class="pxc-go" id="pxcGo">Hablar con Cortex</button><button type="button" class="pxc-cfg" id="pxcCfg">Personalizar</button></div></div>
     <form class="pxc-form" id="pxcForm" hidden>
-      <div class="row"><label>¿Cómo te llamo?<input name="nombre" maxlength="40" value="${_esc(c.nombre||'')}" placeholder="${_esc(state.settings.username||'Payi')}"></label>
+      <div class="row"><label>¿Cómo te llamo?<input data-dictation="name" name="nombre" maxlength="40" value="${_esc(c.nombre||'')}" placeholder="${_esc(state.settings.username||'Payi')}"></label>
       <label>¿Cómo te contesta?<select name="tono">${o('normal','Claro y breve',c.tono||'normal')}${o('corto','Corto y directo',c.tono)}${o('detallado','Con detalle, paso a paso',c.tono)}</select></label>
       <label>Color de su neón<select name="color">${o('auto','El de la app',c.color||'auto')}${o('#38d9ff','Cian',c.color)}${o('#9b7bff','Violeta',c.color)}${o('#ffc94a','Dorado',c.color)}${o('#ff4d6d','Carmesí',c.color)}${o('#2fe0a5','Jade',c.color)}</select></label></div>
-      <label>Cosas que siempre debe tener en cuenta<textarea name="notas" rows="3" maxlength="800" placeholder="Ej.: Mis citas de tatuaje son lo más importante. Los lunes no trabajo. Prioriza el proyecto del estudio.">${_esc(c.notas||'')}</textarea></label>
+      <label>Cosas que siempre debe tener en cuenta<textarea data-dictation="text" name="notas" rows="3" maxlength="800" placeholder="Ej.: Mis citas de tatuaje son lo más importante. Los lunes no trabajo. Prioriza el proyecto del estudio.">${_esc(c.notas||'')}</textarea></label>
       <label class="chk"><input type="checkbox" name="tips"${c.tips===false?'':' checked'}> Que se asome de vez en cuando con sugerencias</label>
       <div style="display:flex;gap:8px;justify-content:flex-end"><button type="submit" class="btn btn-primary btn-sm">Guardar</button></div>
     </form>`; })() : ''}
     <div id="aiMessages" style="flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px"></div>
     <div class="ai-chips" id="aiChips">${AI_CHIPS.map(c=>`<button class="ai-chip">${c}</button>`).join('')}</div>
     <div id="aiInputBar" style="padding:14px 18px;border-top:1px solid var(--border);background:var(--bg2);display:flex;gap:10px;align-items:flex-end">
-      <textarea id="aiInput" rows="1" placeholder="Escribe un mensaje…" style="flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:11px 15px;color:var(--text);font-size:.87rem;outline:none;resize:none;font-family:inherit;max-height:120px;line-height:1.5;transition:border .2s"></textarea>
+      <textarea id="aiInput" data-dictation="text" rows="1" placeholder="Escribe un mensaje…" style="flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:11px 15px;color:var(--text);font-size:.87rem;outline:none;resize:none;font-family:inherit;max-height:120px;line-height:1.5;transition:border .2s"></textarea>
       <button id="aiSendBtn" style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent3));border:none;color:#fff;font-size:1.1rem;cursor:pointer;transition:all .2s;flex-shrink:0;display:flex;align-items:center;justify-content:center">➤</button>
     </div>
   </div>`;
@@ -8254,7 +8239,7 @@ const relaxExtraHTML = () => `
 
     <section class="rx-card rx-grat" id="rxGrat" style="--rx-c:#ff7ad9">
       <div class="rx-h"><span class="rx-ico">🙏</span><div><b>Tres cosas buenas</b><small>Agradece algo de hoy (se guarda en tu Diario)</small></div></div>
-      <div class="rx-grat-in">${[1, 2, 3].map(i => `<input class="rx-in" data-g="${i}" placeholder="${['Algo que salió bien…', 'Alguien que te ayudó…', 'Algo pequeño que disfrutaste…'][i - 1]}" maxlength="140">`).join('')}</div>
+      <div class="rx-grat-in">${[1, 2, 3].map(i => `<input data-dictation="line" class="rx-in" data-g="${i}" placeholder="${['Algo que salió bien…', 'Alguien que te ayudó…', 'Algo pequeño que disfrutaste…'][i - 1]}" maxlength="140">`).join('')}</div>
       <button type="button" class="rx-go" id="rxGratGo">💗 Guardar en mi Diario</button>
     </section>
 
@@ -8345,6 +8330,7 @@ const bindRelaxExtra = ($, pick, loading) => {
     const vals = [...document.querySelectorAll('#rxGrat .rx-in')].map(i => i.value.trim()).filter(Boolean);
     if (!vals.length) { toast('✍️ Escribe al menos una'); return; }
     state.diary.push({id: Date.now(), mood: '🙏', content: 'Tres cosas buenas de hoy:\n' + vals.map(v => '• ' + v).join('\n')}); save();
+    window.NovaDictation?.cancelWithin(document.getElementById('rxGrat'));
     document.querySelectorAll('#rxGrat .rx-in').forEach(i => { i.value = ''; }); haptic('success'); toast('💗 Guardado en tu Diario');
     try { goldRain(30); } catch (e) {}
   });
@@ -8533,10 +8519,10 @@ const openAppSheet = id => {
         ${appRepoUrl(cur) ? `<a class="btn btn-ghost" href="${_esc(appRepoUrl(cur))}" target="_blank" rel="noopener">GitHub</a>` : ''}
       </div>` : ''}
       <div class="ap-edit">
-        <label>Nombre<input id="apfName" value="${_esc(cur.name)}" placeholder="Mi app"></label>
-        <label>Enlace de la app<input id="apfUrl" value="${_esc(cur.url || '')}" placeholder="https://…"></label>
-        <label>Repo de GitHub<input id="apfRepo" value="${_esc(cur.repo || '')}" placeholder="nombre-del-repo (opcional)"></label>
-        <label>Icono (URL de imagen)<input id="apfIcon" value="${_esc(cur.icon || '')}" placeholder="opcional"></label>
+        <label>Nombre<input id="apfName" data-dictation="name" value="${_esc(cur.name)}" placeholder="Mi app"></label>
+        <label>Enlace de la app<input id="apfUrl" data-dictation="url" value="${_esc(cur.url || '')}" placeholder="https://…"></label>
+        <label>Repo de GitHub<input id="apfRepo" data-dictation="identifier" value="${_esc(cur.repo || '')}" placeholder="nombre-del-repo (opcional)"></label>
+        <label>Icono (URL de imagen)<input id="apfIcon" data-dictation="url" value="${_esc(cur.icon || '')}" placeholder="opcional"></label>
         <div class="ap-lbl">Color</div>
         <div class="ap-colors">${APP_COLORS.map(c => `<button type="button" class="ap-col${c === cur.color ? ' on' : ''}" data-col="${c}" style="--ap:${c}"></button>`).join('')}</div>
         <div class="ap-lbl">Estado</div>
@@ -8874,6 +8860,7 @@ const renderDailyBriefing = (container) => {
 const sendAIMessage=async()=>{
   const input=document.getElementById('aiInput'), sendBtn=document.getElementById('aiSendBtn'); if(!input||!sendBtn) return;
   const text=input.value.trim(); if(!text) return;
+  window.NovaDictation?.cancelWithin(input);
   input.value=''; input.style.height='auto'; appendMessage('user',text); state.aiHistory.push({role:'user',content:text});
   const msgs=document.getElementById('aiMessages'), typingEl=document.createElement('div');
   typingEl.className='ai-msg bot'; typingEl.innerHTML=`<div class="ai-avatar bot">✦</div><div class="bubble"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>`;
@@ -8985,7 +8972,7 @@ const renderSettingsView=()=>{
   document.getElementById('content').innerHTML=`
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px"><div style="font-size:1.3rem;font-weight:800;display:flex;align-items:center;gap:8px"><span>⚙️</span> Ajustes</div></div>
   <div class="settings-wrap">
-    <div class="settings-section"><h3>👤 Perfil</h3><div class="settings-row"><div><div class="settings-label">Nombre</div></div><input id="sUsername" class="settings-input" value="${state.settings.username||'Víctor'}"/></div><div class="settings-row"><button class="btn btn-primary btn-sm" id="saveUsername">Guardar</button></div></div>
+    <div class="settings-section"><h3>👤 Perfil</h3><div class="settings-row"><div><div class="settings-label">Nombre</div></div><input id="sUsername" data-dictation="name" class="settings-input" value="${state.settings.username||'Víctor'}"/></div><div class="settings-row"><button class="btn btn-primary btn-sm" id="saveUsername">Guardar</button></div></div>
     <div class="settings-section"><h3>Tema de la aplicación</h3>
       <div class="settings-row studio-choice"><label class="settings-label" for="studioChoice">Tema de NovaHub</label>
         <select id="studioChoice"><option value="classic">Clásico</option><option value="light">Minimal Glass · Claro</option><option value="dark">Minimal Glass · Oscuro</option><option value="agenda">Agenda · Semanal</option></select>
@@ -9309,7 +9296,21 @@ const pdProgressHTML = p => {
   return `<div class="progress-bar" style="height:6px;border-radius:6px;background:var(--bg3)"><div class="progress-fill" style="width:${pct}%;border-radius:6px;background:linear-gradient(90deg,${p.color||'var(--accent)'},var(--accent3))"></div></div>
       <div class="pd-progress-txt"><span>${tasks.length - done} pendiente${tasks.length - done === 1 ? '' : 's'} · ${done} hecha${done === 1 ? '' : 's'}</span><span>${pct}%</span></div>`;
 };
-const pdTaskRowHTML = (t, i) => `<div class="pd-task${t.done ? ' done' : ''}"><label class="pd-check-wrap"><input type="checkbox" class="pd-check" data-idx="${i}" ${t.done ? 'checked' : ''} aria-label="Marcar como hecha"/></label><span class="pd-text" contenteditable="true" spellcheck="false" enterkeyhint="done" data-idx="${i}">${_esc(t.title)}</span><button class="pd-del" data-idx="${i}" title="Eliminar tarea">✖</button></div>`;
+// El editor permanece abierto mientras el foco pasa del texto a su micrófono.
+function onDictationEditorLeave(field, commit) {
+  const row = field.parentElement;
+  const listener = e => {
+    const mic = field.nextElementSibling?.matches('.nv-dict-mic') ? field.nextElementSibling : null;
+    if (e.target !== field && e.target !== mic) return;
+    if (e.relatedTarget === field || (mic && e.relatedTarget === mic)) return;
+    window.NovaDictation?.cancelWithin(field);
+    commit();
+  };
+  row.addEventListener('focusout', listener);
+  return () => row.removeEventListener('focusout', listener);
+}
+
+const pdTaskRowHTML = (t, i) => `<div class="pd-task${t.done ? ' done' : ''}"><label class="pd-check-wrap"><input type="checkbox" class="pd-check" data-idx="${i}" ${t.done ? 'checked' : ''} aria-label="Marcar como hecha"/></label><span class="pd-text" data-dictation="edit" aria-label="Texto de la tarea" contenteditable="true" spellcheck="false" enterkeyhint="done" data-idx="${i}">${_esc(t.title)}</span><button class="pd-del" data-idx="${i}" title="Eliminar tarea">✖</button></div>`;
 const renderProjectDetail = () => {
   const box = document.getElementById('projDetailBox'); if (!box) return;
   const p = state.projects.find(x => x.id == _openProjId);
@@ -9335,7 +9336,7 @@ const renderProjectDetail = () => {
           ? tasks.map((t, i) => pdTaskRowHTML(t, i)).join('')
           : '<div class="pd-empty">Sin tareas todavía</div>'
       }</div>
-      <div class="pd-add"><textarea id="pdNewTask" rows="1" placeholder="Nueva tarea…" enterkeyhint="send"></textarea><button type="button" class="btn btn-primary" id="pdAddTask" aria-label="Agregar tarea">＋</button></div>
+      <div class="pd-add"><textarea id="pdNewTask" data-dictation="line" rows="1" placeholder="Nueva tarea…" enterkeyhint="send"></textarea><button type="button" class="btn btn-primary" id="pdAddTask" aria-label="Agregar tarea">＋</button></div>
     </div>
     <div class="pd-actions">
       <button class="btn btn-ghost" id="pdPin">${p.pinned ? '📌 Desfijar' : '📌 Fijar'}</button>
@@ -9377,7 +9378,7 @@ const renderProjectDetail = () => {
       const txt = (e.clipboardData || window.clipboardData).getData('text').replace(/\s*\n\s*/g, ' ');
       document.execCommand('insertText', false, txt);
     });
-    sp.addEventListener('blur', () => {
+    onDictationEditorLeave(sp, () => {
       const t = p.tasks[idx]; if (!t) return;
       const val = sp.textContent.replace(/\s+/g, ' ').trim();
       if (!val) { sp.textContent = t.title; return; }   // no se permite dejarla vacía
@@ -9427,6 +9428,7 @@ const renderProjectDetail = () => {
   inp.addEventListener('input', grow);
   const addTask = () => {
     const title = inp.value.replace(/\s*\n\s*/g, ' ').trim(); if (!title) { inp.focus(); return; }
+    window.NovaDictation?.cancelWithin(inp);
     p.tasks = p.tasks || []; p.tasks.push({ title, done: false }); save();
     const i = p.tasks.length - 1, list = box.querySelector('#pdTasks');
     list.querySelector('.pd-empty')?.remove();
@@ -9789,7 +9791,7 @@ const renderStackModal = (opts = {}) => {
     <div class="stk-mhead">
       <span class="stk-ico material-symbols-outlined">stacks</span>
       <div class="stk-mtitle">
-        <input id="stkNameInput" class="stk-name-input" maxlength="60" value="${_esc(name)}" placeholder="Nombre de la pila" aria-label="Nombre de la pila" enterkeyhint="done">
+        <input id="stkNameInput" data-dictation="name" class="stk-name-input" maxlength="60" value="${_esc(name)}" placeholder="Nombre de la pila" aria-label="Nombre de la pila" enterkeyhint="done">
         <small>${m.length} ${K.many} apiladas · mantén presionada una para moverla</small>
       </div>
       <button class="pd-close" id="stkClose" aria-label="Cerrar">✕</button>
@@ -11475,9 +11477,10 @@ if ('serviceWorker' in navigator) {
   };
 })();
 </script>
-<script src="nova-flow.js?v=1"></script>
-<script src="voz-limpia.js"></script>
-<script src="pixel.js?bento=7"></script>
+<script src="voz-limpia.js?v=2"></script>
+<script src="dictado.js?v=1"></script>
+<script src="nova-flow.js?v=2"></script>
+<script src="pixel.js?bento=8"></script>
 <script type="module">
 // Núcleo del briefing (el mismo archivo que usa el servidor de avisos)
 import * as B from './worker/briefing.mjs';
