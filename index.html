@@ -223,7 +223,8 @@ body{font-family:'Roboto','Segoe UI',system-ui,sans-serif;background:transparent
 .project-item:hover{border:1px solid var(--accent);transform:translateX(2px)}
 .project-item:last-child{margin-bottom:0}
 .proj-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.proj-name{display:flex;align-items:center;gap:8px;min-width:0;font-size:.9rem}
+.proj-name{display:flex;align-items:center;gap:8px;min-width:0;font-size:.9rem;font-weight:600}
+.proj-name > .proj-name-text{min-width:0;overflow-wrap:anywhere}
 .proj-badge{font-size:.65rem;padding:2px 8px;border-radius:20px;font-weight:600}
 .badge-active{background:rgba(52,211,153,.15);color:var(--green)}
 .badge-pause{background:rgba(251,191,36,.15);color:var(--yellow)}
@@ -1723,19 +1724,19 @@ html{-webkit-tap-highlight-color:transparent}
    ═══════════════════════════════════════════════════════════════ */
 .note-card.colored,.proj-full-card.colored{background:var(--card-bg);border-color:transparent;color:var(--card-fg)}
 .note-card.colored:hover,.proj-full-card.colored:hover{border-color:transparent;box-shadow:0 8px 24px rgba(0,0,0,.3)}
-.note-card.colored .note-title{color:var(--card-fg)}
+.note-card.colored .note-title,.proj-full-card.colored .proj-card-title{color:var(--card-fg)}
 .note-card.colored .note-body,.proj-full-card.colored .proj-card-desc{color:var(--card-fg2)}
 .note-card.colored .note-tag{background:var(--card-chip);color:var(--card-fg);border-color:transparent}
 .note-card.colored .edit-note-btn,.note-card.colored .del-note-btn{color:var(--card-fg)!important;opacity:.6!important}
 
 /* Títulos resaltados: chip suave, más oscuro que la tarjeta, con un punto discreto */
-.note-card.colored .note-title{
+.note-card.colored .note-title,.proj-full-card.colored .proj-card-title,.pd-title{
   display:inline-block;max-width:100%;
   background:var(--card-title-bg,rgba(0,0,0,.16));
   padding:5px 12px 5px 10px;border-radius:10px;
   font-weight:700;letter-spacing:.1px;line-height:1.3;
 }
-.note-card.colored .note-title::before{
+.note-card.colored .note-title::before,.proj-full-card.colored .proj-card-title::before,.pd-title::before{
   content:'';display:inline-block;width:6px;height:6px;border-radius:50%;
   background:currentColor;opacity:.55;margin-right:8px;vertical-align:.12em;
 }
@@ -1743,8 +1744,8 @@ html{-webkit-tap-highlight-color:transparent}
 .proj-full-card.colored .proj-card-desc{margin-top:8px}
 .pd-desc{margin-top:8px}
 @media(max-width:700px){
-  .note-card.colored .note-title{padding:3px 8px;border-radius:8px}
-  .note-card.colored .note-title::before{display:none}
+  .note-card.colored .note-title,.proj-full-card.colored .proj-card-title{padding:3px 8px;border-radius:8px}
+  .note-card.colored .note-title::before,.proj-full-card.colored .proj-card-title::before{display:none}
   .note-card.colored .note-title{margin-bottom:8px}
 }
 
@@ -2201,8 +2202,8 @@ button,a,.nav-item,.tb-item,.card,.note-card,.cal-day,.fab,.btn,[role=button]{to
  border:1px solid color-mix(in srgb,var(--card-bg) 45%,rgba(255,255,255,.16))!important;color:var(--text)!important;
  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px rgba(255,255,255,.07),0 8px 25px rgba(0,0,0,.12)
 }
-.note-card.colored .note-title{background:transparent!important;color:var(--text)!important;padding:2px 0!important}
-.note-card.colored .note-title::before{background:var(--card-bg)}
+.note-card.colored .note-title,.proj-full-card.colored .proj-card-title{background:transparent!important;color:var(--text)!important;padding:2px 0!important}
+.note-card.colored .note-title::before,.proj-full-card.colored .proj-card-title::before{background:var(--card-bg)}
 .note-card.colored .note-body,.proj-full-card.colored .proj-card-desc{color:var(--text2)!important}
 .proj-full-card[data-nova-motion]{position:relative;isolation:isolate;overflow:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
 .proj-full-card[data-nova-motion]:hover{transform:translateY(-3px);box-shadow:0 15px 32px rgba(0,0,0,.25)}
@@ -2502,7 +2503,8 @@ button,a,.nav-item,.tb-item,.card,.note-card,.cal-day,.fab,.btn,[role=button]{to
     0 12px 29px rgba(0,0,0,.15),
     0 0 14px color-mix(in srgb,var(--card-bg) 9%,transparent)!important;
 }
-.note-card.colored .note-title{
+.note-card.colored .note-title,
+.proj-full-card.colored .proj-card-title{
   background:transparent!important;
   color:var(--text)!important;
 }
@@ -3010,7 +3012,8 @@ button,a,.nav-item,.tb-item,.card,.note-card,.cal-day,.fab,.btn,[role=button]{to
     0 0 31px color-mix(in srgb,var(--card-bg) 29%,transparent),
     0 13px 32px rgba(0,0,0,.22)!important;
 }
-.note-card.colored .note-title{
+.note-card.colored .note-title,
+.proj-full-card.colored .proj-card-title{
   color:var(--text)!important;
   text-shadow:0 1px 11px rgba(0,0,0,.23);
 }
@@ -3091,6 +3094,7 @@ html[data-theme] :is(.note-card.colored,.proj-full-card.colored,.project-item[da
   border:1px solid color-mix(in srgb,var(--card-bg) 75%,var(--solid-fg))!important;
   box-shadow:0 4px 15px rgba(0,0,0,.15)!important;
   -webkit-backdrop-filter:none!important;
+[data-theme="light"] .proj-full-card.colored .proj-card-title,
   backdrop-filter:none!important;
   text-shadow:none!important;
 }
@@ -3098,13 +3102,16 @@ html[data-theme] :is(.note-card.colored,.proj-full-card.colored,.project-item[da
   border-color:color-mix(in srgb,var(--card-bg) 55%,var(--solid-fg))!important;
   box-shadow:0 9px 22px rgba(0,0,0,.2)!important;
 }
-html[data-theme] .note-card.colored .note-title{
+html[data-theme] .note-card.colored .note-title,
+html[data-theme] .proj-full-card.colored .proj-card-title,
+html[data-theme] .project-item[data-nova-motion] .proj-name{
   color:var(--solid-fg)!important;
   background:transparent!important;
   text-shadow:none!important;
   padding:2px 0!important;
 }
-html[data-theme] .note-card.colored .note-title::before{display:none!important}
+html[data-theme] .note-card.colored .note-title::before,
+html[data-theme] .proj-full-card.colored .proj-card-title::before{display:none!important}
 html[data-theme] .note-card.colored .note-body,
 html[data-theme] .proj-full-card.colored .proj-card-desc,
 html[data-theme] .project-item[data-nova-motion] .proj-desc,
@@ -3707,11 +3714,6 @@ html[data-studio] .stack-modal :is(.proj-full-card.colored,.project-item[data-no
 html[data-studio] :is(.proj-full-card,.project-item):not(.reorder-grab,.stack-ready):hover{transform:none!important}
 html[data-studio] .proj-full-card .proj-card-pending{background:transparent!important;color:var(--solid-fg2)!important;border:0!important;padding-inline:0}
 html[data-studio] .proj-full-card .proj-notif{background:var(--solid-fg)!important;color:var(--card-bg)!important;border:0!important;box-shadow:none!important;animation:none!important}
-/* El fondo neutro mantiene el mismo contraste para todos los títulos de proyectos. */
-.project-title-label{
-  display:inline-block;min-width:0;max-width:100%;padding:4px 8px;border-radius:7px;
-  background:#252633;color:#fff;font-weight:700;line-height:1.25;overflow-wrap:anywhere;
-}
 .project-icon{
   --mark-size:38px;
   display:inline-grid;place-items:center;flex:none;width:var(--mark-size);height:var(--mark-size);
@@ -3727,7 +3729,6 @@ html[data-studio] .proj-full-card .proj-notif{background:var(--solid-fg)!importa
 .project-item .project-icon{--mark-size:28px}
 .stack-card .project-icon{--mark-size:24px}
 .stack-card[data-kind="project"] .stk-list li:not(.stk-more){background:none}
-.stack-card[data-kind="project"] .stk-list .project-title-label{padding:3px 6px}
 #projIconPicker{grid-template-columns:repeat(7,minmax(0,1fr))}
 #projIconPreview,#projIconPicker .icon-pick{color:#fff}
 #projIconPicker .icon-pick{
@@ -6775,7 +6776,7 @@ const renderProjects=()=>{
     const el=document.createElement('div'); el.className='project-item';
     el.dataset.novaMotion=NOVA_MOTIONS.includes(p.motion)?p.motion:'glow';
     el.setAttribute('style',cardToneStyle(p.color));
-    el.innerHTML=`<div class="proj-top"><div class="proj-name"><span class="project-icon">${itemIconHTML(p.icon, 'rocket_launch')}</span><span class="project-title-label">${_esc(p.name)}</span>${p.pinned?' <span class="material-symbols-outlined" aria-label="Fijado" style="font-size:17px">push_pin</span>':''}${(p.tasks||[]).some(t=>!t.done)?`<span class="proj-notif-inline">${(p.tasks||[]).filter(t=>!t.done).length}</span>`:''}</div><span class="proj-badge ${badges[p.status]}">${labels[p.status]}</span></div><div class="proj-desc">${p.desc||''}</div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><div class="proj-footer"><span>${p.tasks?.length||0} tareas</span><span>${pct}%</span></div>`;
+    el.innerHTML=`<div class="proj-top"><div class="proj-name"><span class="project-icon">${itemIconHTML(p.icon, 'rocket_launch')}</span><span class="proj-name-text">${_esc(p.name)}</span>${p.pinned?' <span class="material-symbols-outlined" aria-label="Fijado" style="font-size:17px">push_pin</span>':''}${(p.tasks||[]).some(t=>!t.done)?`<span class="proj-notif-inline">${(p.tasks||[]).filter(t=>!t.done).length}</span>`:''}</div><span class="proj-badge ${badges[p.status]}">${labels[p.status]}</span></div><div class="proj-desc">${p.desc||''}</div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><div class="proj-footer"><span>${p.tasks?.length||0} tareas</span><span>${pct}%</span></div>`;
     c.appendChild(el);
   });
 };
@@ -9317,7 +9318,7 @@ const buildProjectCard = (p) => {
       <div class="proj-card-info">
         <div class="project-icon">${itemIconHTML(p.icon, 'rocket_launch')}</div>
         <div class="proj-card-info-text">
-          <div class="proj-card-title project-title-label">${_esc(p.name)}</div>
+          <div class="proj-card-title">${_esc(p.name)}</div>
           <div class="proj-card-desc">${_esc(p.desc||'Sin descripción')}</div>
         </div>
       </div>
@@ -9376,7 +9377,7 @@ const renderProjectDetail = () => {
     <div class="pd-head" style="${cardToneStyle(p.color)}">
       <div class="project-icon">${itemIconHTML(p.icon, 'rocket_launch')}</div>
       <div class="pd-head-text">
-        <div class="pd-title project-title-label">${_esc(p.name)}</div>
+        <div class="pd-title">${_esc(p.name)}</div>
         <div class="pd-desc">${_esc(p.desc||'Sin descripción')}</div>
       </div>
       <button class="pd-close" id="pdClose" aria-label="Cerrar">✕</button>
@@ -9799,7 +9800,7 @@ const buildStackCard = (kind, en) => {
   const titleOf = x => kind === 'note' ? (x.title || 'Sin título') : (x.name || 'Sin nombre');
   const pending = kind === 'project' ? m.reduce((a, p) => a + (p.tasks || []).filter(t => !t.done).length, 0) : 0;
   const rows = m.slice(0, 4).map(x => `<li style="--dot:rgb(${_resolveRgb(x.color).join(',')})">${kind === 'project'
-      ? `<span class="project-icon">${itemIconHTML(x.icon, 'rocket_launch')}</span><span class="project-title-label">${_esc(titleOf(x))}</span>`
+      ? `<span class="project-icon">${itemIconHTML(x.icon, 'rocket_launch')}</span><span>${_esc(titleOf(x))}</span>`
       : `<i></i><span>${_esc(titleOf(x))}</span>`}</li>`).join('');
   const face = kind === 'note' ? 'note-card colored' : 'proj-full-card colored compact';
   el.innerHTML = `${layer(m[2], 'l2')}${layer(m[1], 'l1')}
@@ -11393,7 +11394,7 @@ if ('serviceWorker' in navigator) {
   const SELECTORS=[
     '#sidebar .nav-icon','#tabSheet .em','.fab-menu-item .nav-icon',
     '#levelPanel span','#themeIcon','.theme-toggle > span',
-    '.modal h3','.modal .btn','.modal .qa-type-pill',
+    '.modal h3','.modal .btn','.modal .qa-type-pill','.modal .pd-title',
     '.modal .nd-title','.modal .pd-actions button','.modal .nd-actions button',
     '#content .sec-title','#content .sec-title > span',
     '#content [style*="font-size:1.3rem"] > span',
