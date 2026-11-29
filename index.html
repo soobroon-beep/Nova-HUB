@@ -246,7 +246,16 @@ body{font-family:'Roboto','Segoe UI',system-ui,sans-serif;background:transparent
 .proj-card-actions .btn-icon{font-size:.95rem;line-height:1}
 .material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;font-size:1.3rem;line-height:1;vertical-align:middle;user-select:none}
 .icon-picker-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-height:170px;overflow-y:auto;padding:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px}
-.icon-pick{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:8px;cursor:pointer;color:var(--text2);transition:var(--trans);border:1px solid transparent}
+.icon-pick{display:flex;align-items:center;justify-content:center;aspect-ratio:1;padding:0;background:transparent;border-radius:8px;cursor:pointer;color:var(--text2);transition:var(--trans);border:1px solid transparent}
+.icon-pick:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.item-app-mark{display:inline-grid;place-items:center;flex:none;width:1.35rem;height:1.35rem;vertical-align:middle;border-radius:5px}
+.item-app-mark img{display:block;width:100%;height:100%;object-fit:contain}
+html[data-theme="light"] .item-app-mark{background:#404158}
+html[data-theme="light"] .item-app-mark img{width:86%;height:86%}
+.project-widget-icon{display:inline-flex;align-items:center}.project-widget-icon>.material-symbols-outlined{font-size:1.05rem}
+.note-heading{display:flex;align-items:flex-start;gap:7px;min-width:0}
+.ne-chip .item-app-mark{width:1rem;height:1rem}
+#noteIconPicker{max-height:135px}
 .icon-pick:hover{background:var(--bg2);color:var(--text)}
 .icon-pick.active{background:linear-gradient(135deg,var(--accent),var(--accent3));color:#fff;border-color:transparent}
 .task-row{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:4px;transition:background .15s}
@@ -2185,7 +2194,7 @@ button,a,.nav-item,.tb-item,.card,.note-card,.cal-day,.fab,.btn,[role=button]{to
 .icon-pick{border-radius:10px}.icon-pick.active{background:rgba(170,150,255,.13);border-color:rgba(180,160,255,.58);color:var(--text)}
 .app-icon-grid{gap:9px}.app-icon-opt{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.13);border-radius:15px;font-weight:500}
 .app-icon-opt.active{border-color:var(--accent2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
-#projModal .modal{background:linear-gradient(155deg,rgba(32,37,55,.94),rgba(17,21,33,.95));backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.14)}
+#projModal .modal{max-height:calc(var(--vvh,100dvh) - 24px);overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(155deg,rgba(32,37,55,.94),rgba(17,21,33,.95));backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.14)}
 .nova-motion-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .nova-motion-option{min-height:59px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:rgba(255,255,255,.045);color:var(--text2);border:1px solid rgba(255,255,255,.12);border-radius:11px;cursor:pointer;font-size:.71rem;transition:border-color .2s,background .2s}
 .nova-motion-option span{font-size:1.25rem;color:var(--accent2)}
@@ -3872,10 +3881,15 @@ try {
     <div class="ne-foot">
       <div class="ne-opts">
         <button type="button" class="ne-chip" data-pane="color"><span class="ne-dot" id="neDot"></span><span>Color</span></button>
+        <button type="button" class="ne-chip" data-pane="icon"><span id="noteIconPreview"><span class="material-symbols-outlined" aria-hidden="true">interests</span></span><span>Icono</span></button>
         <button type="button" class="ne-chip" data-pane="tags"><span class="material-symbols-outlined">sell</span><span id="neTagsLbl">Etiquetas</span></button>
         <button type="button" class="ne-chip" data-pane="motion"><span class="material-symbols-outlined">auto_awesome</span><span id="neMotionLbl">Glow</span></button>
       </div>
       <div class="ne-pane" data-pane="color" hidden><input id="noteColor" type="hidden" value="#7c6af7" data-colorpick></div>
+      <div class="ne-pane" data-pane="icon" hidden>
+        <div class="icon-picker-grid" id="noteIconPicker" role="group" aria-label="Iconos para la nota"></div>
+        <input id="noteIcon" type="hidden" value=""/>
+      </div>
       <div class="ne-pane" data-pane="tags" hidden><input id="noteTags" data-dictation="tags" class="ne-tags" placeholder="idea, trabajo, personal… (separadas por coma)" autocomplete="off"/></div>
       <div class="ne-pane" data-pane="motion" hidden>
       <input type="hidden" id="noteMotion" value="glow"/>
@@ -3930,10 +3944,10 @@ try {
     <div class="field">
       <label>Icono</label>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-        <div class="proj-icon-badge" id="projIconPreview"><span class="material-symbols-outlined" id="projIconPreviewIcon">rocket_launch</span></div>
+        <div class="proj-icon-badge" id="projIconPreview"><span class="material-symbols-outlined" aria-hidden="true">rocket_launch</span></div>
         <div style="font-size:.78rem;color:var(--text3)">Elige un ícono para tu proyecto</div>
       </div>
-      <div class="icon-picker-grid" id="projIconPicker"></div>
+      <div class="icon-picker-grid" id="projIconPicker" role="group" aria-label="Iconos para el proyecto"></div>
       <input type="hidden" id="projIcon" value="rocket_launch"/>
     </div>
     <div class="field"><label>Descripción</label><textarea id="projDesc" data-dictation="text" rows="3" placeholder="¿De qué trata?…"></textarea></div>
@@ -6519,7 +6533,7 @@ const renderNotes=()=>{
     const el=document.createElement('div'); el.className='note-card colored'+(n.pinned?' pinned':'')+(window._pinPopId===n.id?' pin-pop':'');
     el.setAttribute('style', cardToneStyle(n.color));
     el.dataset.novaMotion=NOVA_MOTIONS.includes(n.motion)?n.motion:'glow';
-    el.innerHTML=`<span class="nova-card-fx" aria-hidden="true"></span><div style="display:flex;justify-content:space-between;align-items:flex-start"><div class="note-title">${n.title||'Sin título'}</div><button class="pin-note-btn" title="${n.pinned?'Desfijar':'Fijar'}" aria-label="${n.pinned?'Desfijar':'Fijar'}">📌</button></div><div class="note-body nmd">${noteMd(n.body)}</div>${n.tags?.length?`<div class="note-tags">${n.tags.map(t=>`<span class="note-tag">${t}</span>`).join('')}</div>`:''}`;
+    el.innerHTML=`<span class="nova-card-fx" aria-hidden="true"></span><div style="display:flex;justify-content:space-between;align-items:flex-start"><div class="note-heading">${itemIconHTML(n.icon)}<div class="note-title">${n.title||'Sin título'}</div></div><button class="pin-note-btn" title="${n.pinned?'Desfijar':'Fijar'}" aria-label="${n.pinned?'Desfijar':'Fijar'}">📌</button></div><div class="note-body nmd">${noteMd(n.body)}</div>${n.tags?.length?`<div class="note-tags">${n.tags.map(t=>`<span class="note-tag">${t}</span>`).join('')}</div>`:''}`;
     el.querySelector('.pin-note-btn').addEventListener('click',(e)=>{ e.stopPropagation(); if(_suppressNextCardClick) return; setNotePinned(n,!n.pinned); renderNotes(); toast(n.pinned?'📌 Anclada':'Desanclada'); });
     el.addEventListener('click',()=>{ if(_suppressNextCardClick) return; openNoteDetail(n.id); }); c.appendChild(el);
   });
@@ -6527,9 +6541,22 @@ const renderNotes=()=>{
   bindNotesGrid(c);
 };
 // ══════════════════════════════════════════════
-// ICON PICKER (proyectos)
+// ICONOS PARA PROYECTOS Y NOTAS
 // ══════════════════════════════════════════════
 const PROJECT_ICONS = ['rocket_launch','work','school','fitness_center','code','palette','music_note','photo_camera','menu_book','restaurant','flight','home','savings','favorite','lightbulb','build','shopping_cart','pets','sports_esports','brush','terminal','language','medical_services','eco','celebration','directions_car','business_center','science','theater_comedy','star','diamond','bolt','psychology','local_fire_department','sailing','piano','auto_stories','handyman','volunteer_activism','spa','sports_soccer','local_cafe','beach_access','forest','nightlife','emoji_events','checkroom','local_library','cake','headphones'];
+
+const ITEM_APP_ICONS = new Map([
+  ['app-vortex', {label:'Vortex', path:'app-icons/picker-vortex.png'}],
+  ['app-nova-hub', {label:'Nova Hub', path:'app-icons/picker-nova-hub.png'}],
+  ['app-neural-brain', {label:'Neural Brain', path:'app-icons/picker-neural-brain.png'}],
+  ['app-inkbot', {label:'InkBot', path:'app-icons/picker-inkbot.png'}]
+]);
+const itemIconHTML = (value, fallback = '', decorative = false) => {
+  const app = ITEM_APP_ICONS.get(value);
+  if (app) return `<span class="item-app-mark"><img src="${app.path}" width="22" height="22" alt="${decorative ? '' : app.label}"></span>`;
+  const symbol = typeof value === 'string' && /^[a-z][a-z0-9_]*$/.test(value) ? value : fallback;
+  return symbol ? `<span class="material-symbols-outlined" aria-hidden="true">${symbol}</span>` : '';
+};
 
 const NOVA_MOTIONS = ["orbit","glow","stack","launch","pulse","wave","shimmer","aurora","comet","particles","radar","prism","breathe","sparkles","scan","vortex"];
 const setProjectMotion = (motion) => {
@@ -6705,19 +6732,34 @@ const noteHtmlToMd = el => _nmdBlocks(el).join('\n').replace(/\n+$/, '').replace
 
 
 
-const renderIconPicker = (selected) => {
-  const grid = document.getElementById('projIconPicker'); if(!grid) return;
-  const sel = selected || 'rocket_launch';
-  grid.innerHTML = PROJECT_ICONS.map(ic=>`<div class="icon-pick${ic===sel?' active':''}" data-icon="${ic}" title="${ic}"><span class="material-symbols-outlined">${ic}</span></div>`).join('');
-  document.getElementById('projIcon').value = sel;
-  document.getElementById('projIconPreviewIcon').textContent = sel;
-  grid.querySelectorAll('.icon-pick').forEach(el=>el.addEventListener('click',()=>{
-    document.getElementById('projIcon').value = el.dataset.icon;
-    document.getElementById('projIconPreviewIcon').textContent = el.dataset.icon;
-    grid.querySelectorAll('.icon-pick').forEach(x=>x.classList.remove('active'));
-    el.classList.add('active');
-  }));
+const renderItemIconPicker = (kind, selected) => {
+  const isNote = kind === 'note';
+  const grid = document.getElementById(kind + 'IconPicker');
+  const preview = document.getElementById(kind + 'IconPreview');
+  const input = document.getElementById(kind + 'Icon');
+  const fallback = isNote ? 'interests' : 'rocket_launch';
+  const options = [...ITEM_APP_ICONS.keys(), ...(isNote ? [''] : []), ...PROJECT_ICONS];
+  const select = icon => {
+    input.value = icon;
+    preview.innerHTML = itemIconHTML(icon, fallback, isNote);
+    for (const button of grid.children) {
+      const active = button.dataset.icon === icon;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+  };
+  grid.innerHTML = options.map(icon => {
+    const label = ITEM_APP_ICONS.get(icon)?.label || icon.replace(/_/g, ' ') || 'Sin icono';
+    return `<button type="button" class="icon-pick" data-icon="${icon}" aria-label="${label}" title="${label}">${itemIconHTML(icon, 'hide_image', true)}</button>`;
+  }).join('');
+  grid.onclick = e => {
+    const option = e.target.closest('button[data-icon]');
+    if (option) select(option.dataset.icon);
+  };
+  select(options.includes(selected) || (typeof selected === 'string' && /^[a-z][a-z0-9_]*$/.test(selected)) ? selected : isNote ? '' : fallback);
+  grid.scrollTop = 0;
 };
+const renderIconPicker = selected => renderItemIconPicker('proj', selected);
 
 const renderProjects=()=>{
   const c=document.getElementById('projectsList'); if(!c) return; c.innerHTML='';
@@ -6729,7 +6771,7 @@ const renderProjects=()=>{
     const el=document.createElement('div'); el.className='project-item';
     el.dataset.novaMotion=NOVA_MOTIONS.includes(p.motion)?p.motion:'glow';
     el.setAttribute('style',cardToneStyle(p.color));
-    el.innerHTML=`<div class="proj-top"><div class="proj-name" style="display:flex;align-items:center;gap:8px"><span class="material-symbols-outlined" style="font-size:1.05rem;color:${p.color||'var(--accent)'}">${p.icon||'rocket_launch'}</span>${p.name}${p.pinned?' <span class="material-symbols-outlined" aria-label="Fijado" style="font-size:17px">push_pin</span>':''}${(p.tasks||[]).some(t=>!t.done)?`<span class="proj-notif-inline">${(p.tasks||[]).filter(t=>!t.done).length}</span>`:''}</div><span class="proj-badge ${badges[p.status]}">${labels[p.status]}</span></div><div class="proj-desc">${p.desc||''}</div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><div class="proj-footer"><span>${p.tasks?.length||0} tareas</span><span>${pct}%</span></div>`;
+    el.innerHTML=`<div class="proj-top"><div class="proj-name" style="display:flex;align-items:center;gap:8px"><span class="project-widget-icon" style="color:${p.color||'var(--accent)'}">${itemIconHTML(p.icon, 'rocket_launch')}</span>${p.name}${p.pinned?' <span class="material-symbols-outlined" aria-label="Fijado" style="font-size:17px">push_pin</span>':''}${(p.tasks||[]).some(t=>!t.done)?`<span class="proj-notif-inline">${(p.tasks||[]).filter(t=>!t.done).length}</span>`:''}</div><span class="proj-badge ${badges[p.status]}">${labels[p.status]}</span></div><div class="proj-desc">${p.desc||''}</div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><div class="proj-footer"><span>${p.tasks?.length||0} tareas</span><span>${pct}%</span></div>`;
     c.appendChild(el);
   });
 };
@@ -6763,7 +6805,12 @@ const openModal=id=>{
   const del = id==='eventModal' ? ['evDelete','evId'] : id==='blockModal' ? ['blockDelete','blockId'] : null;
   if(del){ const b=document.getElementById(del[0]); if(b) b.style.display = document.getElementById(del[1])?.value ? '' : 'none'; }
   _prepareCardExpand(m);
-  if(id==='noteModal' && window._noteEditorOnOpen) window._noteEditorOnOpen();
+  if(id==='noteModal') {
+    const noteId = document.getElementById('noteId').value;
+    const note = noteId && state.notes.find(item => String(item.id) === noteId);
+    renderItemIconPicker('note', note?.icon);
+    window._noteEditorOnOpen?.();
+  }
   if(id==='projModal'){
     const form=m.querySelector('.modal');
     if(form)form.scrollTop=0;
@@ -6863,11 +6910,12 @@ document.getElementById('noteSave')?.addEventListener('click',()=>{
   const t=document.getElementById('noteTitle').value.trim(); if(!t){toast('⚠️ Agrega un título');return;}
   const motion=document.getElementById('noteMotion')?.value || 'glow';
   const nId=document.getElementById('noteId').value;
+  const icon=document.getElementById('noteIcon').value;
   if(nId) {
     const n = state.notes.find(x=>x.id==nId);
-    if(n) { n.title=t; n.body=document.getElementById('noteBody').value.trim(); n.tags=document.getElementById('noteTags').value.split(',').map(s=>s.trim()).filter(Boolean); n.color=document.getElementById('noteColor').value; n.motion=motion; n.updatedAt=new Date().toISOString(); }
+    if(n) { n.title=t; n.body=document.getElementById('noteBody').value.trim(); n.tags=document.getElementById('noteTags').value.split(',').map(s=>s.trim()).filter(Boolean); n.color=document.getElementById('noteColor').value; n.motion=motion; n.icon=icon; n.updatedAt=new Date().toISOString(); }
   } else {
-    state.notes.unshift({id:Date.now(),title:t,body:document.getElementById('noteBody').value.trim(),tags:document.getElementById('noteTags').value.split(',').map(s=>s.trim()).filter(Boolean),color:document.getElementById('noteColor').value,motion,pinned:false,createdAt:new Date().toISOString()});
+    state.notes.unshift({id:Date.now(),title:t,body:document.getElementById('noteBody').value.trim(),tags:document.getElementById('noteTags').value.split(',').map(s=>s.trim()).filter(Boolean),color:document.getElementById('noteColor').value,icon,motion,pinned:false,createdAt:new Date().toISOString()});
     takeNewIntoStack('note', state.notes[0]);
   }
   save(); if(document.querySelector('.nav-item.active')?.dataset.view==='notes') renderNotesView(); else renderNotes();
@@ -9263,7 +9311,7 @@ const buildProjectCard = (p) => {
     ${pending > 0 ? `<span class="proj-notif" aria-label="${pending} pendiente${pending===1?'':'s'}">${pending > 99 ? '99+' : pending}</span>` : ''}
     <div class="proj-card-head">
       <div class="proj-card-info">
-        <div class="proj-icon-badge"><span class="material-symbols-outlined">${p.icon||'rocket_launch'}</span></div>
+        <div class="proj-icon-badge">${itemIconHTML(p.icon, 'rocket_launch')}</div>
         <div class="proj-card-info-text">
           <div class="proj-card-title">${_esc(p.name)}</div>
           <div class="proj-card-desc">${_esc(p.desc||'Sin descripción')}</div>
@@ -9322,7 +9370,7 @@ const renderProjectDetail = () => {
 
   box.innerHTML = `
     <div class="pd-head" style="${cardToneStyle(p.color)}">
-      <div class="proj-icon-badge"><span class="material-symbols-outlined">${p.icon||'rocket_launch'}</span></div>
+      <div class="proj-icon-badge">${itemIconHTML(p.icon, 'rocket_launch')}</div>
       <div class="pd-head-text">
         <div class="pd-title">${_esc(p.name)}</div>
         <div class="pd-desc">${_esc(p.desc||'Sin descripción')}</div>
@@ -9501,7 +9549,7 @@ const renderNoteDetail = () => {
   box.innerHTML = `
     <div class="nd-head" style="${cardToneStyle(n.color)}">
       <div class="nd-head-text">
-        <div class="nd-title">${n.pinned ? '📌 ' : ''}${_esc(n.title || 'Sin título')}</div>
+        <div class="note-heading">${itemIconHTML(n.icon)}<div class="nd-title">${n.pinned ? '📌 ' : ''}${_esc(n.title || 'Sin título')}</div></div>
         ${dateTxt ? `<div class="nd-date">${_esc(dateTxt)}</div>` : ''}
       </div>
       <button class="pd-close" id="ndClose" aria-label="Cerrar">✕</button>
@@ -9607,7 +9655,7 @@ const buildNoteCard = (n) => {
   el.dataset.novaMotion=NOVA_MOTIONS.includes(n.motion)?n.motion:'glow';
   el.innerHTML=`<span class="nova-card-fx" aria-hidden="true"></span>
     <div style="display:flex;justify-content:space-between;align-items:flex-start">
-      <div class="note-title">${n.title||'Sin título'}</div>
+      <div class="note-heading">${itemIconHTML(n.icon)}<div class="note-title">${n.title||'Sin título'}</div></div>
       <button class="pin-note-btn" title="${n.pinned?'Desfijar':'Fijar'}" aria-label="${n.pinned?'Desfijar':'Fijar'}">📌</button>
     </div>
     <div class="note-body nmd">${noteMd(n.body)}</div>
