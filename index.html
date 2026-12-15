@@ -9072,6 +9072,7 @@ const renderSettingsView=()=>{
     </div>
     <div class="settings-section"><h3>☁️ Nube (Firebase)</h3><div class="firebase-status-card" style="margin-bottom:16px"><div class="sync-dot ${fb.enabled?'connected':''}"></div><div><div style="font-weight:600;font-size:.85rem">${fb.enabled?('Conectado como '+state.settings.username):'Sin conexión'}</div><div style="font-size:.75rem;color:var(--text2);margin-top:2px">${fb.enabled?'Sincronización en tiempo real activa — todo se comparte al instante con tus otros dispositivos.':'Inicia sesión con la misma cuenta de Google en todos tus dispositivos para sincronizar automáticamente.'}</div>${fb.enabled?'<div id="syncMeta" style="font-size:.72rem;color:var(--text3);margin-top:4px">'+syncMetaText()+'</div>':''}</div></div>
     <div style="display:flex;gap:10px;margin-top:14px">${!fb.enabled ? '<button class="btn btn-primary btn-sm" id="fbLoginBtn">🔑 Iniciar sesión Google</button>' : '<button class="btn btn-ghost btn-sm" id="fbLogoutBtn">Cerrar sesión</button><button class="btn btn-ghost btn-sm" id="fbPushBtn">Forzar subida</button><button class="btn btn-ghost btn-sm" id="fbPullBtn">Forzar descarga</button>'}</div>${fb.enabled ? fbDiagHtml() : ''}</div>
+    ${fb.enabled ? '<div class="settings-section"><h3>📥 Captura rápida</h3><div class="settings-row"><div><div class="settings-label">Widget de la pantalla de inicio</div><div style="font-size:.76rem;color:var(--text3);margin-top:3px">Guarda en tu Bandeja lo que escribes en él. Se conecta desde el propio widget.</div></div><button class="btn btn-ghost btn-sm" onclick="unlinkWidgets(this)">Desconectar</button></div></div>' : ''}
     <div class="settings-section"><h3>📅 Google Calendar</h3><div class="firebase-status-card" style="margin-bottom:16px"><div class="sync-dot ${gcal.status==='ok'?'connected':''}"></div><div><div style="font-weight:600;font-size:.85rem">${gcal.statusText()}</div><div style="font-size:.75rem;color:var(--text2);margin-top:2px">Tus eventos de Google Calendar (solo lectura) aparecen en el Dashboard, el resumen del día y el Calendario. No se modifica nada en tu Google Calendar.</div></div></div><div style="display:flex;gap:10px;margin-top:14px">${fb.enabled ? `<button class="btn btn-primary btn-sm" id="gcalConnectBtn">${gcal.status==='off'?'Conectar calendario':'Reconectar'}</button>${gcal.status==='off'?'':'<button class="btn btn-ghost btn-sm" id="gcalSyncBtn">↻ Actualizar</button><button class="btn btn-ghost btn-sm" id="gcalOffBtn">Desconectar</button>'}` : '<button class="btn btn-primary btn-sm" id="fbLoginBtn2">🔑 Iniciar sesión con Google</button>'}</div></div>
     <div class="settings-section"><h3>🤖 Cortex e inteligencia artificial</h3>
       <div class="settings-row" style="border-bottom:none">
@@ -9202,7 +9203,7 @@ const renderSettingsView=()=>{
 // ── Ajustes ordenados: tarjeta de cuenta arriba + grupos plegables (se MUEVEN los mismos elementos,
 //    así todos los botones siguen funcionando igual) ──
 const SET_GROUPS = [
-  { id: 'cuenta',  icon: 'account_circle', title: 'Cuenta y nube',       match: ['Perfil', 'Nube', 'Google Calendar'] },
+  { id: 'cuenta',  icon: 'account_circle', title: 'Cuenta y nube',       match: ['Perfil', 'Nube', 'Google Calendar', 'Captura rápida'] },
   { id: 'aspecto', icon: 'palette',        title: 'Apariencia',          match: ['Tema de la aplicación', 'Color de acento', 'Apariencia del fondo', 'Icono de la app', 'Barra inferior'] },
   { id: 'inicio',  icon: 'dashboard',      title: 'Pantalla de inicio',  match: ['Widgets'] },
   { id: 'avisos',  icon: 'notifications',  title: 'Notificaciones',      match: ['Notificaciones'] },
@@ -11533,7 +11534,8 @@ if ('serviceWorker' in navigator) {
 </script>
 <script src="voz-limpia.js?v=2"></script>
 <script src="dictado.js?v=1"></script>
-<script src="nova-flow.js?v=2"></script>
+<script src="nova-flow.js?v=3"></script>
+<script src="widget-link.js?v=1"></script>
 <script src="pixel.js?bento=8"></script>
 <script type="module">
 // Núcleo del briefing (el mismo archivo que usa el servidor de avisos)

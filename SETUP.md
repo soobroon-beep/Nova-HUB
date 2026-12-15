@@ -157,3 +157,11 @@ Los recordatorios y los avisos de inicio/fin de bloques de horario los manda el 
 - `sw.js` ahora muestra el aviso (antes no tenía manejador `push`) con el cerebro como silueta en la barra de estado (`notif-badge-96.png`).
 
 Publicación (una sola vez): secreto `CLOUDFLARE_API_TOKEN` en este repo (plantilla «Edit Cloudflare Workers"), y Actions → «Publicar servidor de avisos (nova-hub-push)» → Run workflow. El flujo sube también `FIREBASE_SERVICE_ACCOUNT` como secreto del Worker.
+
+## Widget de la pantalla de inicio → Bandeja de entrada
+
+El widget «Nova Hub Captura» guarda en tu Bandeja lo que escribes en él y, con «Hablar», abre a Cortex con el micrófono listo.
+
+- Se conecta una sola vez: toca **Conectar** en el widget, se abre NOVA HUB y confirmas con tu sesión de Google.
+- Servidor: `worker/widget.mjs` (rutas `/widget/*` del Worker `nova-hub-push`). La llave del widget solo permite agregar a la Bandeja y contar cuántas cosas hay.
+- Para cortarlo: Ajustes → Cuenta y nube → Captura rápida → **Desconectar**.

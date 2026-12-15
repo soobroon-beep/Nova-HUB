@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nova-hub-v66';
+const CACHE_NAME = 'nova-hub-v67';
 
 // Rutas relativas: funcionan sin importar si el sitio vive en la raíz
 // del dominio o en una subcarpeta (como github.io/Nova-HUB/).
@@ -9,7 +9,7 @@ const ASSETS = [
   './agenda.js?v=1',
   './liquid.css?v=1',
   './nova-flow.css?v=1',
-  './nova-flow.js?v=2',
+  './nova-flow.js?v=3',
   './motion.css?v=2',
   './manifest.json',
   './icon-48.png',
@@ -66,6 +66,7 @@ const ASSETS = [
   './voz-limpia.js?v=2',
   './dictado.js?v=1',
   './dictado.css?v=1',
+  './widget-link.js?v=1',
   './app-icons/picker-vortex.png',
   './app-icons/picker-nova-hub.png',
   './app-icons/picker-neural-brain.png',
