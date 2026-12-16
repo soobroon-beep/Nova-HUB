@@ -311,7 +311,8 @@
     cortex: {icon: 'graphic_eq', label: 'Cortex'},
     share: {icon: 'ios_share', label: 'Compartido'},
     inbox: {icon: 'edit_note', label: 'Escrito aquí'},
-    voice: {icon: 'mic', label: 'Dictado'}
+    voice: {icon: 'mic', label: 'Dictado'},
+    widget: {icon: 'widgets', label: 'Widget'}
   };
   const ago = d => {
     const s = Math.max(0, (Date.now() - new Date(d).getTime()) / 1000);

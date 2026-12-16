@@ -13,6 +13,7 @@
 
 import * as B from './briefing.mjs';
 import * as AI from './ai.mjs';
+import { widgetRoute } from './widget.mjs';
 
 const TZ_DEFAULT = 'America/Mexico_City', WINDOW_MIN = 3, APP_URL = 'https://soobroon-beep.github.io/Nova-HUB/';
 const FIELDS = ['reminders', 'routines', 'fcmTokens', 'routineNotified', 'tz', 'settings', 'briefings', 'briefingLock'];
@@ -181,7 +182,7 @@ export async function cachedHeadlines(base, H, fetchFn = fetch, nowMs = Date.now
 async function serviceHeaders(env, fetchFn = fetch) {
   const sa = typeof env.FIREBASE_SERVICE_ACCOUNT === 'string' ? JSON.parse(env.FIREBASE_SERVICE_ACCOUNT) : env.FIREBASE_SERVICE_ACCOUNT;
   if (!sa || !sa.private_key) return null;
-  return {base: `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents`, H: {authorization: 'Bearer ' + await accessToken(sa, fetchFn), 'content-type': 'application/json'}};
+  return {pid: sa.project_id, base: `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents`, H: {authorization: 'Bearer ' + await accessToken(sa, fetchFn), 'content-type': 'application/json'}};
 }
 
 // Genera el briefing, lo guarda en users/{uid}.briefings (solo ese campo) y avisa por push
@@ -243,6 +244,11 @@ export default {
   async fetch(req, env) {
     // IA gratuita (Groq / Cloudflare Workers AI) para NOVA HUB y Neural Brain
     if (req) { const pth = new URL(req.url).pathname; if (pth === '/ai' || pth.startsWith('/ai/')) return AI.aiRoute(req, env || {}); }
+    // Widget de la pantalla de inicio → Bandeja de entrada
+    if (req && new URL(req.url).pathname.startsWith('/widget/')) {
+      try { return await widgetRoute(req, {service: () => serviceHeaders(env || {}), decode, encode}); }
+      catch (e) { console.error('widget', e.message); return new Response(JSON.stringify({error: 'El servidor falló, inténtalo otra vez'}), {status: 500, headers: {'content-type': 'application/json', 'access-control-allow-origin': 'https://soobroon-beep.github.io'}}); }
+    }
     // Titulares reales para «Generar ahora» en la app (el navegador no puede leer Google Noticias directo)
     if (req && new URL(req.url).pathname === '/briefing/feeds') {
       let h = null;

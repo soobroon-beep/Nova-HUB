@@ -171,7 +171,8 @@ test('briefing: repara el JSON cuando la IA cierra llaves de más o deja comas',
   assert.strictEqual(p.saludo, 'Hola'); assert.strictEqual(p.tech[0].titulo, 'Nvidia'); assert.strictEqual(p.dato, 'z');
 });
 
-test('eventos: búsquedas aparte en Orizaba y la región, sin nota roja y con fecha de publicación', async () => {
+test('eventos: búsquedas aparte en Orizaba y la región, sin nota roja y con fecha de publicación', async t => {
+  const realNow = Date.now; Date.now = () => Date.parse('2026-11-11T14:30:00Z'); t.after(() => { Date.now = realNow; }); // los anuncios de la prueba son de esa semana (los de más de 25 días se descartan)
   const B = await Bm(), urls = [];
   const rss = items => '<rss><channel>' + items.map(([t, d]) => `<item><title>${t}</title><pubDate>${d}</pubDate></item>`).join('') + '</channel></rss>';
   const fake = async url => { urls.push(url);
