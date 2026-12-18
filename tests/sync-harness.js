@@ -18,7 +18,10 @@ function extractSlices(html) {
   const B = main.slice(main.indexOf('const TRASH_RETENTION_MS'), main.lastIndexOf('// ═', gcalHdr >= 0 ? gcalHdr : main.indexOf('// FIREBASE MODULE')));
   const fbHdr = main.indexOf('// FIREBASE MODULE');
   const C = main.slice(main.lastIndexOf('// ═', fbHdr), main.indexOf('// Firebase se conecta automáticamente'));
-  return { A, B, C };
+  // latestAppearance (fusión del tema entre dispositivos) vive fuera de los cortes A/B/C.
+  const laStart = main.indexOf('function latestAppearance(');
+  const D = laStart >= 0 ? main.slice(laStart, main.indexOf('\n}', laStart) + 2) : 'function latestAppearance(a, b) { return a || b || null; }';
+  return { A, B, C, D };
 }
 
 // ── Nube simulada ──────────────────────────────────────────────
@@ -67,7 +70,7 @@ class Cloud {
 // ── Dispositivo simulado ───────────────────────────────────────
 let devCounter = 0;
 function makeDevice(html, cloud, uid, ls) {
-  const { A, B, C } = extractSlices(html);
+  const { A, B, C, D } = extractSlices(html);
   const dev = { handlers: {}, online: true, toasts: [], confirmAnswer: true, ls: ls || {}, uid, id: ++devCounter };
   const localStorage = { getItem: k => (k in dev.ls ? dev.ls[k] : null), setItem: (k, v) => { if (dev.dead) return; if (dev.quotaFail && dev.quotaFail(k)) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } dev.ls[k] = String(v); }, removeItem: k => { delete dev.ls[k]; } };
   const sandbox = {
@@ -79,6 +82,7 @@ function makeDevice(html, cloud, uid, ls) {
     window: { addEventListener(n, fn) { (dev.handlers[n] = dev.handlers[n] || []).push(fn); }, self: null, top: null }, toast: m => dev.toasts.push(m), confirm: () => dev.confirmAnswer,
     updateStats() {}, applyUsername() {}, applyAccent() {}, applyAppIcon() {}, renderSettingsView() {}, _esc: s => String(s),
     gcal: { init() {}, clear() {}, SCOPE: '' },
+    NovaStudio: { applyPreference() { return false; } }, cloudSavedPill() {}, renderDashboard() {},
   };
   sandbox.window.fbSDK = cloud.sdk(dev);
   sandbox.globalThis = sandbox;
@@ -86,10 +90,11 @@ function makeDevice(html, cloud, uid, ls) {
   const get = k => { try { return JSON.parse(dev.ls[k] || 'null'); } catch (e) { return null; } };
   const code = `
     const DEVICE_ID = 'dev_${dev.id}';
-    const state = { notes: ${JSON.stringify(get('nn_notes') || [])}, events: ${JSON.stringify(get('nn_events') || [])}, projects: ${JSON.stringify(get('nn_projects') || [])}, habits: ${JSON.stringify(get('nn_habits') || [])}, routines: ${JSON.stringify(get('nn_routines') || [])}, reminders: ${JSON.stringify(get('nn_reminders') || [])}, diary: ${JSON.stringify(get('nn_diary') || [])}, trash: ${JSON.stringify(get('nn_trash') || [])}, aiHistory: [], briefingHistory: [], settings: ${JSON.stringify(get('nn_settings') || {})} };
+    const state = { notes: ${JSON.stringify(get('nn_notes') || [])}, events: ${JSON.stringify(get('nn_events') || [])}, projects: ${JSON.stringify(get('nn_projects') || [])}, habits: ${JSON.stringify(get('nn_habits') || [])}, routines: ${JSON.stringify(get('nn_routines') || [])}, reminders: ${JSON.stringify(get('nn_reminders') || [])}, diary: ${JSON.stringify(get('nn_diary') || [])}, trash: ${JSON.stringify(get('nn_trash') || [])}, inbox: ${JSON.stringify(get('nn_inbox') || [])}, goals: ${JSON.stringify(get('nn_goals') || [])}, lab: ${JSON.stringify(get('nn_lab') || [])}, reviews: ${JSON.stringify(get('nn_reviews') || [])}, history: ${JSON.stringify(get('nn_history') || [])}, aiHistory: [], briefingHistory: [], settings: ${JSON.stringify(get('nn_settings') || {})} };
     ${A}
     ${B}
     ${C}
+    ${D}
   `;
   vm.runInContext(code, ctx);
   const run = src => vm.runInContext(src, ctx);

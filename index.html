@@ -3769,6 +3769,7 @@ try {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="liquid.css?v=1">
 <link rel="stylesheet" href="nova-flow.css?v=1">
+<link rel="stylesheet" href="nova-pro.css?v=1">
 <link rel="stylesheet" href="motion.css?v=2">
 <link rel="stylesheet" href="dictado.css?v=1">
 </head>
@@ -3794,7 +3795,9 @@ try {
   <div class="nav-item" data-view="reminders"><span class="nav-icon">⏰</span> Recordatorios</div>
   <div class="nav-item" data-view="diary"><span class="nav-icon">📖</span> Diario</div>
   <div class="nav-item" data-view="habits"><span class="nav-icon">🔥</span> Hábitos</div>
+  <div class="nav-item" data-view="goals"><span class="nav-icon"><span class="material-symbols-outlined" aria-hidden="true">flag</span></span> Metas</div>
   <div class="nav-section" style="margin-top:20px">Herramientas</div>
+  <div class="nav-item" data-view="review"><span class="nav-icon"><span class="material-symbols-outlined" aria-hidden="true">insights</span></span> Revisión semanal</div>
   <div class="nav-item" data-view="briefing"><span class="nav-icon">☀️</span> Briefing diario</div>
   <div class="nav-item" data-view="relax"><span class="nav-icon">🌿</span> Zona Relax</div>
   <div class="nav-item" data-view="apps"><span class="nav-icon"><span class="material-symbols-outlined" aria-hidden="true">apps</span></span> Apps</div>
@@ -3889,7 +3892,9 @@ try {
         <button type="button" class="ne-chip" data-pane="icon"><span id="noteIconPreview"><span class="material-symbols-outlined" aria-hidden="true">interests</span></span><span>Icono</span></button>
         <button type="button" class="ne-chip" data-pane="tags"><span class="material-symbols-outlined">sell</span><span id="neTagsLbl">Etiquetas</span></button>
         <button type="button" class="ne-chip" data-pane="motion"><span class="material-symbols-outlined">auto_awesome</span><span id="neMotionLbl">Glow</span></button>
+        <button type="button" class="ne-chip" data-pane="proj"><span class="material-symbols-outlined">folder_open</span><span id="neProjLbl">Proyecto</span></button>
       </div>
+      <div class="ne-pane" data-pane="proj" hidden><select id="noteProject" class="ne-tags" aria-label="Proyecto de la nota"><option value="">Sin proyecto</option></select><div class="np-ne-hint">Tip: escribe <b>[[Nombre]]</b> en tu nota para enlazar otra nota, un proyecto o una meta.</div></div>
       <div class="ne-pane" data-pane="color" hidden><input id="noteColor" type="hidden" value="#7c6af7" data-colorpick></div>
       <div class="ne-pane" data-pane="icon" hidden>
         <div class="icon-picker-grid" id="noteIconPicker" role="group" aria-label="Iconos para la nota"></div>
@@ -3962,6 +3967,7 @@ try {
           <option value="active">Activo</option>
           <option value="pause">Pausado</option>
           <option value="idea">Idea</option>
+          <option value="done">Terminado</option>
         </select>
       </div>
       <div class="field" style="flex:1"><label>Color</label>
@@ -4250,6 +4256,10 @@ const state = {
   diary:    JSON.parse(localStorage.getItem('nn_diary')    || '[]'),
   trash:    JSON.parse(localStorage.getItem('nn_trash')    || '[]'),
   inbox:    JSON.parse(localStorage.getItem('nn_inbox')    || '[]'),
+  goals:    JSON.parse(localStorage.getItem('nn_goals')    || '[]'),   // Metas del año (nova-pro.js)
+  lab:      JSON.parse(localStorage.getItem('nn_lab')      || '[]'),   // Laboratorio de apps (nova-pro.js)
+  reviews:  JSON.parse(localStorage.getItem('nn_reviews')  || '[]'),   // Revisiones semanales (nova-pro.js)
+  history:  JSON.parse(localStorage.getItem('nn_history')  || '[]'),   // Versiones anteriores de notas, proyectos y metas
   calDate:  new Date(),
   theme:    localStorage.getItem('nn_theme') || 'dark',
   aiHistory: JSON.parse(localStorage.getItem('nn_ai_history') || '[]'),
@@ -4501,6 +4511,8 @@ const schedulePush = () => {
 let _quotaWarned = false;
 const save = () => {
   if (state.routines.some(isDemoRoutine)) state.routines = state.routines.filter(r => !isDemoRoutine(r));
+  // nova-pro.js: guarda la versión anterior de lo que cambió (historial) y marca cuándo se completó cada tarea.
+  try { if (window.NovaPro && window.NovaPro.beforeSave) window.NovaPro.beforeSave(); } catch (e) { console.error('[NOVA HUB] historial', e); }
   // Cada clave se guarda por separado: si una falla (almacenamiento lleno) las demás se guardan igual
   // y SIEMPRE se programa la subida a la nube, que es la copia que cuenta.
   const put = (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {
@@ -4509,6 +4521,7 @@ const save = () => {
   } };
   put('nn_notes', state.notes); put('nn_events', state.events); put('nn_projects', state.projects); put('nn_habits', state.habits);
   put('nn_routines', state.routines); put('nn_reminders', state.reminders); put('nn_diary', state.diary); put('nn_trash', state.trash || []); put('nn_inbox', state.inbox || []);
+  put('nn_goals', state.goals || []); put('nn_lab', state.lab || []); put('nn_reviews', state.reviews || []); put('nn_history', state.history || []);
   put('nn_ai_history', state.aiHistory.slice(-60)); put('nn_briefing_history', (state.briefingHistory || []).slice(-30)); put('nn_settings', state.settings);
   schedulePush();
 };
@@ -4911,9 +4924,9 @@ function enableDragReorder(container, { idAttr = 'data-rid', onDrop, onStack } =
 }
 
 // ══════════════════════════════════════════════
-// PAPELERA — borrado seguro con recuperación de 5 días
+// PAPELERA — borrado seguro con recuperación de 30 días
 // ══════════════════════════════════════════════
-const TRASH_RETENTION_MS = 5 * 24 * 60 * 60 * 1000;
+const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const TRASH_META = {
   note:     {icon:'🗒️', label:'Nota'},
   project:  {icon:'🚀', label:'Proyecto'},
@@ -4924,6 +4937,9 @@ const TRASH_META = {
   routine:  {icon:'🗓️', label:'Bloque de horario'},
   habit:    {icon:'🔥', label:'Hábito'},
   inbox:    {icon:'📥', label:'Captura de la bandeja'},
+  goal:     {icon:'🎯', label:'Meta'},
+  lab:      {icon:'🧪', label:'Ficha del laboratorio'},
+  review:   {icon:'📊', label:'Revisión semanal'},
 };
 // Mueve un elemento borrado a la papelera en vez de perderlo para siempre.
 // meta se usa solo para items que necesitan contexto extra para restaurarse (p.ej. tareas -> a qué proyecto pertenecen).
@@ -4931,7 +4947,7 @@ const addToTrash = (type, data, meta = {}) => {
   state.trash = state.trash || [];
   state.trash.unshift({ trashId: Date.now() + '_' + Math.random().toString(36).slice(2, 7), type, data, meta, deletedAt: new Date().toISOString() });
 };
-// Elimina automáticamente lo que ya pasó 5 días en la papelera.
+// Elimina automáticamente lo que ya pasó 30 días en la papelera.
 const purgeTrash = () => {
   if (!state.trash || !state.trash.length) return;
   const before = state.trash.length;
@@ -4951,6 +4967,9 @@ const trashItemName = item => {
     case 'routine': return d.title || 'Bloque';
     case 'habit': return d.name || 'Hábito';
     case 'inbox': return d.text ? (d.text.slice(0, 40) + (d.text.length > 40 ? '…' : '')) : 'Captura';
+    case 'goal': return d.title || 'Meta';
+    case 'lab': return d.name || d.id || 'App';
+    case 'review': return 'Semana ' + (d.week || d.id || '');
     default: return 'Elemento';
   }
 };
@@ -4973,6 +4992,9 @@ const restoreFromTrash = trashId => {
     case 'routine': state.routines.push(item.data); break;
     case 'habit': state.habits.push(item.data); break;
     case 'inbox': (state.inbox = state.inbox || []).unshift(item.data); window.NovaFlow && NovaFlow.updateBadge(); break;
+    case 'goal': (state.goals = state.goals || []).unshift(item.data); break;
+    case 'lab': (state.lab = state.lab || []).unshift(item.data); break;
+    case 'review': (state.reviews = state.reviews || []).unshift(item.data); break;
   }
   state.trash.splice(idx, 1);
   save(); updateStats();
@@ -5005,7 +5027,9 @@ const emptyTrash = () => {
 // ══════════════════════════════════════════════
 // RED DE SEGURIDAD DE DATOS (conteos, copia local, diagnóstico)
 // ══════════════════════════════════════════════
-const DATA_KEYS = ['notes','events','projects','habits','routines','reminders','diary','inbox','trash'];
+const DATA_KEYS = ['notes','events','projects','habits','routines','reminders','diary','inbox','goals','lab','reviews','history','trash'];
+// Claves que NO son "tus datos" en sí (papelera e historial de versiones): no cuentan para los avisos de pérdida de datos.
+const META_KEYS = ['trash','history'];
 // Los datos de ejemplo (ids 1-6 creados por seed()) no cuentan como datos reales.
 function isDemoRoutine(r) {
   if (!r || Number(r.id) !== 6 || r.title !== 'Trabajo profundo' || r.start !== '09:00' || r.end !== '12:00' || r.color !== 'var(--accent)') return false;
@@ -5017,7 +5041,7 @@ const realCounts = src => {
   DATA_KEYS.forEach(k => { c[k] = Array.isArray(src?.[k]) ? src[k].filter(x => !_isSeedItem(x)).length : 0; });
   return c;
 };
-const sumCounts = c => DATA_KEYS.filter(k => k !== 'trash').reduce((a, k) => a + (c[k] || 0), 0);
+const sumCounts = c => DATA_KEYS.filter(k => !META_KEYS.includes(k)).reduce((a, k) => a + (c[k] || 0), 0);
 const countsText = c => `${c.notes} notas · ${c.projects} proyectos · ${c.habits} hábitos · ${c.reminders} recordatorios · ${c.diary} entradas de diario`;
 
 // ══════════════════════════════════════════════
@@ -5048,7 +5072,7 @@ const hashMaps = src => {
   DATA_KEYS.forEach(k => { const o = {}; if (Array.isArray(src && src[k])) src[k].forEach(x => { if (x && typeof x === 'object' && _idOf(k, x) != null) o[String(_idOf(k, x))] = _ih(x); }); m[k] = o; });
   return m;
 };
-const _TRASH_TYPE_KEY = { note: 'notes', project: 'projects', reminder: 'reminders', diary: 'diary', event: 'events', routine: 'routines', habit: 'habits', inbox: 'inbox' };
+const _TRASH_TYPE_KEY = { note: 'notes', project: 'projects', reminder: 'reminders', diary: 'diary', event: 'events', routine: 'routines', habit: 'habits', inbox: 'inbox', goal: 'goals', lab: 'lab', review: 'reviews' };
 const mergeArray = (k, local, remote, base, cx) => {
   local = Array.isArray(local) ? local : []; remote = Array.isArray(remote) ? remote : [];
   if (!_hasIds(k, local) || !_hasIds(k, remote)) {            // sin ids: unión sin duplicados exactos (nunca se descarta nada distinto)
@@ -5588,7 +5612,7 @@ const fb = {
         }
         // Si lo que llega tiene MENOS datos que lo local, antes de reemplazar se guarda una copia.
         const lc = realCounts(state), rc = realCounts(data);
-        if (!(_pushPending || _dirtyBeforeReady) && DATA_KEYS.some(k => k !== 'trash' && Array.isArray(data[k]) && rc[k] < lc[k])) saveSafetyCopy('antes de descargar de la nube');
+        if (!(_pushPending || _dirtyBeforeReady) && DATA_KEYS.some(k => !META_KEYS.includes(k) && Array.isArray(data[k]) && rc[k] < lc[k])) saveSafetyCopy('antes de descargar de la nube');
         applyRemoteData(data);
         if (confirmed) toast('☁️ Datos descargados de la nube');
       }
@@ -5766,6 +5790,7 @@ function rerenderView(v) {
   else if(v==='relax') renderRelaxView();
   else if(v==='apps') renderAppsView();
   else if(v==='inbox' && typeof window.renderInboxView==='function') window.renderInboxView();
+  else if(window.NovaPro && typeof window.NovaPro.views?.[v]==='function') window.NovaPro.views[v]();   // Metas, Revisión semanal (nova-pro.js)
 }
 
 // Aplica datos recibidos de Firestore al state local y re-renderiza
@@ -6916,11 +6941,14 @@ document.getElementById('noteSave')?.addEventListener('click',()=>{
   const motion=document.getElementById('noteMotion')?.value || 'glow';
   const nId=document.getElementById('noteId').value;
   const icon=document.getElementById('noteIcon').value;
+  const projPick=document.getElementById('noteProject');   // proyecto al que pertenece la nota (nova-pro.js lo llena)
   if(nId) {
     const n = state.notes.find(x=>x.id==nId);
-    if(n) { n.title=t; n.body=document.getElementById('noteBody').value.trim(); n.tags=document.getElementById('noteTags').value.split(',').map(s=>s.trim()).filter(Boolean); n.color=document.getElementById('noteColor').value; n.motion=motion; n.icon=icon; n.updatedAt=new Date().toISOString(); }
+    if(n) { n.title=t; n.body=document.getElementById('noteBody').value.trim(); n.tags=document.getElementById('noteTags').value.split(',').map(s=>s.trim()).filter(Boolean); n.color=document.getElementById('noteColor').value; n.motion=motion; n.icon=icon; n.updatedAt=new Date().toISOString();
+      if (projPick) { if (projPick.value) n.projectId = projPick.value; else delete n.projectId; } }
   } else {
     state.notes.unshift({id:Date.now(),title:t,body:document.getElementById('noteBody').value.trim(),tags:document.getElementById('noteTags').value.split(',').map(s=>s.trim()).filter(Boolean),color:document.getElementById('noteColor').value,icon,motion,pinned:false,createdAt:new Date().toISOString()});
+    if (projPick && projPick.value) state.notes[0].projectId = projPick.value;
     takeNewIntoStack('note', state.notes[0]);
   }
   save(); if(document.querySelector('.nav-item.active')?.dataset.view==='notes') renderNotesView(); else renderNotes();
@@ -7182,6 +7210,8 @@ const DOCK_META = {
   briefing:  { s:'Briefing',   f:'Briefing diario', i:'☀️', p:'M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14H5v-4h6v4zm0-6H5V7h6v4zm8 6h-6v-2h6v2zm0-4h-6v-2h6v2zm0-4h-6V7h6v2z' },
   ai:        { s:'IA',         f:'IA Asistente',   i:'✦',  p:'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z' },
   relax:     { s:'Relax',      f:'Zona Relax',     i:'🌿', p:'M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z' },
+  goals:     { s:'Metas',      f:'Metas',          i:'🎯', p:'M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z' },
+  review:    { s:'Revisión',   f:'Revisión semanal', i:'📊', p:'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z' },
   apps:      { s:'Apps',       f:'Apps',           i:'▦',  p:'M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z' },
   dashboard: { s:'Dashboard', f:'Dashboard', i:'⊞', p:'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z' },
   settings:  { s:'Ajustes',    f:'Ajustes',        i:'⚙️', p:'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z' }
@@ -7398,7 +7428,9 @@ const getDockTabs = () => DOCK_DEFAULT;
   };
   const CTX = { calendar:'event', notes:'note', projects:'project', reminders:'reminder', habits:'habit',
     inbox(){ const i = document.getElementById('inboxInput'); if (i) { i.focus(); i.scrollIntoView({ block:'nearest', behavior:'smooth' }); } },
-    diary(){ ct && ct.scrollTo({ top:0, behavior:'smooth' }); setTimeout(() => document.getElementById('diaryBody')?.focus({ preventScroll:true }), 350); } };
+    diary(){ ct && ct.scrollTo({ top:0, behavior:'smooth' }); setTimeout(() => document.getElementById('diaryBody')?.focus({ preventScroll:true }), 350); },
+    goals(){ document.getElementById('npNewGoal')?.click(); },
+    review(){ const f = document.querySelector('.np-rv-form'); f && f.scrollIntoView({ block:'start', behavior:'smooth' }); setTimeout(() => document.querySelector('.np-rv-form textarea')?.focus({ preventScroll:true }), 400); } };
   plus.addEventListener('click', () => {
     if (sheet.classList.contains('open')) { closeSheet(); return; }
     const a = CTX[curView()];
@@ -7917,6 +7949,8 @@ const setupQuickAdd = () => {
 };
 
 const renderDashboard=()=>{
+  if (window.NovaPro && NovaPro.isBento && NovaPro.isBento()) return NovaPro.renderBento();   // Dashboard tipo Bento (Ajustes → Pantalla de inicio)
+  document.body.classList.remove('np-bento-on');
   document.getElementById('content').innerHTML = getDashboardHTML();
   NovaStudio.organize(document.getElementById('content'));
   setupQuickAdd();
@@ -8492,6 +8526,7 @@ const layoutApps = (apps, edges) => {
 let _appsEdit = false;
 const renderAppsView = () => {
   const content = document.getElementById('content'); if (!content) return;
+  if (window.NovaPro && NovaPro.appsMode && NovaPro.appsMode() === 'lab') return NovaPro.renderLab();   // Laboratorio de apps
   content.style.padding = '16px';
   const apps = getApps(), edges = appEdges(apps), byId = Object.fromEntries(apps.map(a => [a.id, a]));
   const dev = apps.filter(a => a.status !== 'done'), done = apps.filter(a => a.status === 'done');
@@ -8552,6 +8587,7 @@ const renderAppsView = () => {
   }));
   document.getElementById('apEdit').addEventListener('click', () => { _appsEdit = !_appsEdit; renderAppsView(); });
   document.getElementById('apAdd')?.addEventListener('click', () => openAppSheet(null));
+  try { window.NovaPro && NovaPro.afterApps && NovaPro.afterApps(); } catch (e) { console.error('[NOVA HUB] laboratorio', e); }   // pestaña Laboratorio (nova-pro.js)
 };
 
 // ── Ficha de una app (editar / agregar) ──
@@ -8968,7 +9004,7 @@ const parseBackup = text => {
   let o; try { o = JSON.parse(text); } catch (e) { return { error: 'El archivo no es un JSON válido.' }; }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return { error: 'El archivo no tiene el formato de un respaldo de Nova Hub.' };
   const src = (o.data && typeof o.data === 'object' && !Array.isArray(o.data)) ? o.data : o;
-  const keys = DATA_KEYS.filter(k => k !== 'trash');
+  const keys = DATA_KEYS.filter(k => k !== 'trash' && k !== 'history');   // (lo mismo que META_KEYS)
   const found = keys.filter(k => Array.isArray(src[k]));
   if (!found.length) return { error: 'No encontré notas, proyectos ni otros datos de Nova Hub en este archivo.' };
   if (keys.some(k => src[k] !== undefined && !Array.isArray(src[k]))) return { error: 'El archivo está dañado (una sección no es una lista).' };
@@ -9007,7 +9043,7 @@ const importBackupFile = async file => {
     toast(`Nada que importar: todo lo del archivo ya está en tu app${plan.inTrash ? ` (${plan.inTrash} están en la papelera)` : ''}.`);
     return;
   }
-  const labels = { notes: 'notas', events: 'eventos', projects: 'proyectos', habits: 'hábitos', routines: 'bloques de horario', reminders: 'recordatorios', diary: 'entradas de diario' };
+  const labels = { notes: 'notas', events: 'eventos', projects: 'proyectos', habits: 'hábitos', routines: 'bloques de horario', reminders: 'recordatorios', diary: 'entradas de diario', inbox: 'capturas', goals: 'metas', lab: 'fichas del laboratorio', reviews: 'revisiones semanales' };
   const lines = Object.keys(plan.toAdd).filter(k => plan.toAdd[k].length).map(k => `• ${plan.toAdd[k].length} ${labels[k] || k}`).join('\n');
   const when = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('es-MX') : 'fecha desconocida';
   if (!confirm(`Respaldo del ${when}.\n\nSe AÑADIRÁN a tu app:\n${lines}\n\nNo se reemplaza ni se borra nada de lo que ya tienes${plan.already ? ` (${plan.already} elementos ya estaban)` : ''}${plan.inTrash ? `; ${plan.inTrash} están en la papelera y no se vuelven a meter` : ''}.\n\n¿Importar?`)) return;
@@ -9197,6 +9233,7 @@ const renderSettingsView=()=>{
   document.getElementById('emptyTrashBtn')?.addEventListener('click', emptyTrash);
   document.querySelectorAll('.trash-restore-btn').forEach(b=>b.addEventListener('click',()=>restoreFromTrash(b.dataset.trashid)));
   document.querySelectorAll('.trash-delete-btn').forEach(b=>b.addEventListener('click',()=>{ if(confirm('¿Eliminar este elemento para siempre? No se podrá deshacer.')) deleteFromTrashForever(b.dataset.trashid); }));
+  try { window.NovaPro && NovaPro.settingsSections && NovaPro.settingsSections(document.querySelector('#content .settings-wrap')); } catch (e) { console.error('[NOVA HUB] ajustes pro', e); }
   restyleSettings();
 };
 
@@ -9204,11 +9241,11 @@ const renderSettingsView=()=>{
 //    así todos los botones siguen funcionando igual) ──
 const SET_GROUPS = [
   { id: 'cuenta',  icon: 'account_circle', title: 'Cuenta y nube',       match: ['Perfil', 'Nube', 'Google Calendar', 'Captura rápida'] },
-  { id: 'aspecto', icon: 'palette',        title: 'Apariencia',          match: ['Tema de la aplicación', 'Color de acento', 'Apariencia del fondo', 'Icono de la app', 'Barra inferior'] },
-  { id: 'inicio',  icon: 'dashboard',      title: 'Pantalla de inicio',  match: ['Widgets'] },
+  { id: 'aspecto', icon: 'palette',        title: 'Apariencia',          match: ['Tema de la aplicación', 'Color de acento', 'Negro puro', 'Apariencia del fondo', 'Icono de la app', 'Barra inferior'] },
+  { id: 'inicio',  icon: 'dashboard',      title: 'Pantalla de inicio',  match: ['Diseño del Dashboard', 'Widgets'] },
   { id: 'avisos',  icon: 'notifications',  title: 'Notificaciones',      match: ['Notificaciones'] },
   { id: 'ia',      icon: 'auto_awesome',   title: 'Inteligencia artificial', match: ['IA', 'Cortex', 'Asistente'] },
-  { id: 'datos',   icon: 'inventory_2',    title: 'Datos y papelera',    match: ['Datos', 'Papelera'] },
+  { id: 'datos',   icon: 'inventory_2',    title: 'Datos y papelera',    match: ['Datos', 'Papelera', 'Historial'] },
   { id: 'mas',     icon: 'tune',           title: 'Más',                 match: [] }
 ];
 const _setOpen = () => { try { return JSON.parse(sessionStorage.getItem('nn_set_open') || '["cuenta"]'); } catch (e) { return ['cuenta']; } };
@@ -9240,7 +9277,7 @@ const restyleSettings = () => {
     inicio: widgetsOn + ' tarjetas visibles',
     avisos: (window.Notification && Notification.permission === 'granted' && state.settings.notificationsEnabled) ? 'Activadas' : 'Apagadas',
     ia: 'IA gratuita activa',
-    datos: (state.trash || []).length ? (state.trash.length + ' en la papelera') : 'Respaldo y papelera',
+    datos: ((state.trash || []).length ? (state.trash.length + ' en la papelera') : 'Respaldo y papelera') + ((state.history || []).length ? ' · ' + state.history.length + ' versiones' : ''),
     mas: ''
   };
   SET_GROUPS.forEach(g => {
@@ -9265,13 +9302,17 @@ const restyleSettings = () => {
 /* Rest of the views skipped to fit in max-tokens, will use minimal placeholders for now but ensure functional app */
 const renderProjectsView=()=>{
   document.getElementById('content').style.padding='28px';
+  // Vistas extra de Proyectos (tablero, lista, calendario, línea de tiempo) en nova-pro.js
+  if (window.NovaPro && NovaPro.projectsMode && NovaPro.projectsMode() !== 'cards') return NovaPro.renderProjectsAlt();
   
   document.getElementById('content').innerHTML=`
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
     <div style="font-size:1.3rem;font-weight:800;display:flex;align-items:center;gap:10px"><span>🚀</span> Proyectos</div>
     <button class="btn btn-primary" id="newProjBtn">+ Proyecto</button>
   </div>
+  <div id="npProjSwitch"></div>
   <div id="projFullList" class="proj-masonry"></div>`;
+  window.NovaPro && NovaPro.mountProjSwitch && NovaPro.mountProjSwitch(document.getElementById('npProjSwitch'));
 
   document.getElementById('newProjBtn').addEventListener('click',()=>{
     document.getElementById('projModalTitle').textContent = '🚀 Nuevo Proyecto';
@@ -9527,6 +9568,7 @@ const renderProjectDetail = () => {
     toast('🗑️ Movido a la papelera');
   });
   window.NovaFlow && NovaFlow.decorateDetail(box, p);   // selector Lista / Tablero (nova-flow.js)
+  try { window.NovaPro && NovaPro.decorateProject(box, p); } catch (e) { console.error('[NOVA HUB] detalle de proyecto', e); }   // fechas, estado, meta, notas, historial (nova-pro.js)
 };
 
 const openProjectDetail = (pid) => {
@@ -9612,6 +9654,7 @@ const renderNoteDetail = () => {
     refreshNotesBehind();
     toast('🗑️ Movido a la papelera');
   });
+  try { window.NovaPro && NovaPro.decorateNote(box, n); } catch (e) { console.error('[NOVA HUB] detalle de nota', e); }   // proyecto, [[enlaces]], historial (nova-pro.js)
 };
 const openNoteDetail = (nid) => {
   _openNoteId = nid;
@@ -10553,11 +10596,12 @@ const renderHabitsView=()=>{
         openModal('habitModal');
       });
       el.querySelector('.del-hab-btn').addEventListener('click',e=>{
-        if(confirm('¿Eliminar hábito permanently?')) { addToTrash('habit', h); state.habits=state.habits.filter(x=>x.id!==h.id); save(); renderHabitsView(); updateStats(); toast('🗑️ Movido a la papelera'); }
+        if(confirm('¿Eliminar este hábito? Podrás recuperarlo 30 días desde la papelera.')) { addToTrash('habit', h); state.habits=state.habits.filter(x=>x.id!==h.id); save(); renderHabitsView(); updateStats(); toast('🗑️ Movido a la papelera'); }
       });
       hList.appendChild(el);
     });
   }
+  try { window.NovaPro && NovaPro.decorateHabits(); } catch (e) { console.error('[NOVA HUB] mapa de calor', e); }   // mapa de calor anual (nova-pro.js)
 };
 
 const seed=()=>{
@@ -10997,12 +11041,12 @@ initNotifications();
   const shell=document.getElementById('appShell');
   const sidebar=document.getElementById('sidebar');
   if(!shell||!sidebar||document.getElementById('novaFloatingDock'))return;
-  const views=['dashboard','inbox','calendar','notes','projects','reminders','diary','habits','briefing','relax','apps'];
+  const views=['dashboard','inbox','calendar','notes','projects','reminders','diary','habits','goals','briefing','review','relax','apps'];
   const dock=document.createElement('nav');
   dock.id='novaFloatingDock';
   dock.setAttribute('aria-label','Navegación flotante de Nova Hub');
   const icon=(view)=>{const d=DOCK_META[view];if(view==='projects')return '<span class="material-symbols-outlined" aria-hidden="true">rocket_launch</span>';return d && d.p ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d.p+'"></path></svg>' : '<span class="material-symbols-outlined" aria-hidden="true">apps</span>';};
-  const labels={dashboard:'Dashboard',inbox:'Bandeja',calendar:'Calendario y horario',notes:'Notas',projects:'Proyectos',reminders:'Recordatorios',diary:'Diario',habits:'Hábitos',briefing:'Briefing diario',relax:'Zona Relax',apps:'Apps',ai:'IA Asistente',settings:'Ajustes'};
+  const labels={dashboard:'Dashboard',inbox:'Bandeja',calendar:'Calendario y horario',notes:'Notas',projects:'Proyectos',reminders:'Recordatorios',diary:'Diario',habits:'Hábitos',goals:'Metas',review:'Revisión semanal',briefing:'Briefing diario',relax:'Zona Relax',apps:'Apps',ai:'IA Asistente',settings:'Ajustes'};
   const button=(act,label,svg)=>'<button class="nova-dock-item" type="button" data-dock="'+act+'" data-tip="'+label+'" aria-label="'+label+'">'+svg+'</button>';
   dock.innerHTML=views.map((view,i)=>(view==='briefing'?'<span class="nova-dock-separator" aria-hidden="true"></span>':'')+button(view,labels[view],icon(view))).join('');
   shell.insertAdjacentElement('afterend',dock);
@@ -11091,7 +11135,8 @@ initNotifications();
   ['projects','newProjBtn','create_new_folder','Nuevo proyecto'],
   ['calendar','newEventBtnView','event','Nuevo evento'],
   ['calendar','newBlockBtn','schedule','Bloque de horario'],
-  ['reminders','newReminderBtn','notifications_active','Recordatorio']
+  ['reminders','newReminderBtn','notifications_active','Recordatorio'],
+  ['goals','npNewGoal','flag','Meta del año']
  ];
  items.forEach(([view,id,icon,label])=>{
    const a=document.createElement('button');a.type='button';
@@ -11535,6 +11580,7 @@ if ('serviceWorker' in navigator) {
 <script src="voz-limpia.js?v=2"></script>
 <script src="dictado.js?v=1"></script>
 <script src="nova-flow.js?v=3"></script>
+<script src="nova-pro.js?v=1"></script>
 <script src="widget-link.js?v=1"></script>
 <script src="pixel.js?bento=8"></script>
 <script type="module">

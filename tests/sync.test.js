@@ -204,6 +204,23 @@ const cloudIds = (cloud, k) => (cloud.docs['users/' + UID][k] || []).map(x => x.
     }
   });
 
+  await t('15b. Metas, laboratorio, revisiones e historial (nova-pro.js) se guardan en la nube y llegan a otro dispositivo', async () => {
+    const cloud = new Cloud(), A = makeDevice(html, cloud, UID);
+    await A.login();
+    A.add('goals', { id: 9001, title: 'Meta 2027', year: 2027 });
+    A.add('lab', { id: 'vortex', phase: 'dev', bugs: [{ id: 1, text: 'bug' }] });
+    A.add('reviews', { id: 'w-2026-12-14', mood: 4 });
+    A.add('history', { id: 'v1', kind: 'notes', refId: 1, title: 't', at: new Date().toISOString(), data: { id: 1, title: 't' } });
+    await A.flush();
+    const B = makeDevice(html, cloud, UID); await B.login(); await B.flush();
+    assert.deepStrictEqual(JSON.parse(B.run('JSON.stringify([state.goals.length, state.lab.length, state.reviews.length, state.history.length])')), [1, 1, 1, 1]);
+    B.edit('goals', 9001, { title: 'Meta editada', updatedAt: Date.now() }); await B.flush(); await A.flush();
+    assert.strictEqual(A.run("state.goals.find(x => x.id == 9001).title"), 'Meta editada');
+    A.run("addToTrash('goal', state.goals[0]); state.goals = []; save();"); await A.flush(); await B.flush();
+    assert.strictEqual(B.run('state.goals.length'), 0);
+    assert.ok(B.run("state.trash.some(t => t.type === 'goal')"));
+  });
+
   await t('16. 200 secuencias aleatorias más duras: reinicios de la app, fallos de red al subir y varias colecciones', async () => {
     let seed = Number(process.env.FUZZ_SEED2 || 987654); const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     const KINDS = ['notes', 'projects', 'habits', 'reminders', 'diary'];
