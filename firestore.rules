@@ -45,7 +45,8 @@ service cloud.firestore {
     // y solo en las colecciones que usa el Estudio. Cada registro debe traer su propio id.
     function estudioCol(c) {
       return c in ['clientes', 'tatuajes', 'fotos', 'citas', 'pagos', 'cotizaciones', 'proyectos',
-                   'consentimientos', 'espera', 'flash', 'gastos', 'insumos', 'ajustes'];
+                   'consentimientos', 'espera', 'flash', 'gastos', 'insumos', 'ajustes',
+                   'stencils', 'stencilimg'];  // stencils de INKBOT: datos y la imagen en pedazos
     }
     match /estudio/{userId}/{col}/{docId} {
       allow read, delete: if isOwner(userId) && estudioCol(col);
