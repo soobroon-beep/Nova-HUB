@@ -1,0 +1,41 @@
+# Nova Hub · reglas para Claude
+
+Lee este archivo antes de tocar nada. Si lo que él pide choca con una regla, dilo en una línea y espera su confirmación; si confirma, actualiza la regla aquí.
+
+App todo en uno para su vida personal: notas, proyectos, hábitos, agenda (PWA, JS puro + Firebase).
+
+## Cómo trabajar (ahorro de límite)
+- Responde siempre en español, corto y claro. No repitas estas reglas ni expliques cada paso.
+- Lee solo lo que toca el cambio: usa el mapa de abajo y busca con grep antes de abrir archivos. Los archivos grandes se leen por tramos, nunca completos.
+- No abras `vendor/`, imágenes, modelos, `node_modules/` ni JSON de datos.
+- Haz solo lo que se pidió. No muevas, rediseñes ni «mejores» otra cosa; si ves una falla aparte, avísala en una línea.
+- Arregla la causa, prueba lo que cambiaste y di con franqueza lo que no pudiste probar. No digas que algo funciona sin comprobarlo.
+- Un cambio que se ve se revisa en celular y en PC.
+
+## Reglas para todos los proyectos
+- Nunca se pierden datos del usuario: nada de borrar, renombrar o migrar claves, colecciones o historial sin respaldo y sin que él lo apruebe.
+- Este repositorio es PÚBLICO: ni llaves, ni correos, ni datos de personas en el código, en los registros o en los commits.
+- La IA por defecto es gratis, sin cuentas ni ventanas; la IA propia del usuario solo se usa si él la configura, y si falla se regresa a la gratis.
+- No inventar datos, resultados ni cifras. Lo simulado se marca como simulado.
+- Rediseñar = identidad visual nueva y completa, sin tocar funciones. Si no pide rediseño, se respeta el aspecto actual.
+
+## Datos (irrompible: ya se le perdieron antes)
+- Todo lo que escribe se guarda en la nube, en su cuenta, y se queda hasta que ÉL lo borre. Ningún cambio puede vaciar, pisar o mezclar datos al sincronizar.
+- Antes de subir cualquier cambio: `npm test` (sincronización y respaldo).
+
+## Reglas del proyecto
+- Los cambios van directo a `main`. Al cambiar archivos, sube `CACHE_NAME` en `sw.js` y el `?v=` en `index.html`.
+- Nada de trading, salvo el veredicto breve del briefing: LONG, SHORT o esperar.
+- Briefing a las 8:30 a. m., amigable y personal: clima, eventos y noticias de Orizaba y Veracruz, reflexión, idea de tatuaje, IA aplicada a sus proyectos y noticias globales resumidas.
+- Las citas del calendario «🔥Tatuajes🔥» van resaltadas y con recordatorio.
+- Avatar: Cortex. No cambiar el personaje. En PC descansa abajo a la derecha, junto al (+).
+
+## Diseño
+- Minimal Glass: liquid glass moderno, limpio y fluido, tipografía tipo Google/Android (nada de serif). Iconos, no emojis.
+- Notas en cuadrícula tipo Keep con el color en toda la tarjeta. Fijadas en el orden en que se fijaron. Apilar tarjetas, no carpetas.
+- Proyectos: tarjeta compacta; las tareas se ven al abrir. Se tacha solo con la palomita; tocar el texto lo edita.
+- Barra inferior: Calendario, Notas, Proyectos, Recordatorios, Diario, Hábitos y Ajustes. El (+) flota dentro de cada pestaña. Se dice «Recordatorios», no «Avisos».
+
+## Mapa
+- `index.html` (≈760 KB: casi toda la app; solo grep) · `nova-pro.*` (metas, revisión semanal, vistas) · `nova-flow.*` · `agenda.*` · `pixel.js` (Cortex) · `dictado.js`, `voz-limpia.js`
+- Servidor: `worker/` (briefing, recordatorios, widget) · `scripts/` (respaldo, recordatorios, `brain-sync.js` hacia Neural Brain) · guía en `SETUP.md`
