@@ -18,7 +18,7 @@ async function setup(inbox = []) {
     if ((m = /widgetLinks\/(\w+)$/.exec(url))) return db.links[m[1]] ? J({fields: db.links[m[1]]}) : J({}, 404);
     if (url.endsWith(':beginTransaction')) return J({transaction: 'TX'});
     if (url.endsWith(':rollback')) return J({});
-    if ((m = /users\/(\w+)\?(.*)/.exec(url))) { assert.match(m[2], /mask\.fieldPaths=inbox/); return J({fields: {inbox: db.users[m[1]].inbox}}); }
+    if ((m = /users\/(\w+)\?(.*)/.exec(url))) { assert.match(m[2], /mask\.fieldPaths=inbox/); const F = [...m[2].matchAll(/fieldPaths=(\w+)/g)].map(x => x[1]); return J({fields: Object.fromEntries(F.filter(k => db.users[m[1]][k]).map(k => [k, db.users[m[1]][k]]))}); }
     if (url.endsWith(':commit')) {
       if (db.abort-- > 0) return J({error: {status: 'ABORTED'}}, 409); db.commits.push(body);
       for (const w of body.writes) { if (w.delete) { delete db.links[w.delete.split('/').pop()]; continue; } const [col, id] = w.update.name.split('/').slice(-2); if (col === 'widgetLinks') db.links[id] = w.update.fields; else Object.assign(db.users[id], w.update.fields); }
@@ -53,8 +53,28 @@ test('solo tu sesión puede conectar o desconectar', async () => {
   assert.strictEqual((await call('link', {auth: good, body: {id: '../users/U1'}})).status, 400);
   await call('link', {auth: good, body: {id: w.id}});
   assert.strictEqual((await call('link', {auth: await token({sub: 'U2'}), body: {id: w.id}})).status, 409, 'otra cuenta no puede tomar tu widget');
-  for (let i = 0; i < 4; i++) await call('link', {auth: good, body: {id: (await call('new')).id}});
-  assert.ok(Object.keys(db.links).length <= 3, 'se conservan los últimos 3');
+  for (let i = 0; i < 6; i++) await call('link', {auth: good, body: {id: (await call('new')).id}});
+  assert.ok(Object.keys(db.links).length <= 5, 'se conservan los últimos 5');
   await call('unlink', {auth: good, body: {}}); assert.deepStrictEqual(db.links, {});
   assert.strictEqual((await call('inbox', {auth: w.key, body: {text: 'x'}})).status, 403);
+});
+
+test('«Mis pendientes»: solo lee con permiso, y nunca notas ni diario', async () => {
+  const {db, call, token, R} = await setup([{id: 5, text: 'x'}]), w = await call('new'), old = await call('new');
+  Object.assign(db.users.U1, {diary: R.encode([{id: 1, content: 'privado'}]), tz: R.encode('America/Mexico_City'),
+    reminders: R.encode([{id: 1, title: 'Comprar tinta', datetime: '2026-12-15T18:00'}, {id: 2, title: 'Pasado', datetime: '2026-12-14T10:00'}, {id: 3, title: 'Mañana', datetime: '2026-12-16T09:00'}, null, {id: 4}]),
+    projects: R.encode([{id: 1, name: 'Vortex', tasks: [{title: 'a', done: true}, {title: 'b', done: false}, {title: 'c'}]}, {id: 2, name: 'Viejo', status: 'done', tasks: [{title: 'z'}]}, {id: 3, name: 'Koi', due: '2026-12-20', tasks: [{text: 'boceto'}]}, {id: 4, name: 'Vacío'}]),
+    habits: R.encode([{id: 1, name: 'Leer', logs: ['2026-12-15']}, {id: 2, name: 'Agua', logs: ['2026-12-14']}, {id: 3, name: 'Correr'}])});
+  assert.deepStrictEqual(await call('resumen', {auth: w.key}), {status: 200, linked: false, read: false});
+  const good = await token({email: 'Yo@X.com', email_verified: true});
+  await call('link', {auth: good, body: {id: old.id}});
+  assert.deepStrictEqual(await call('resumen', {auth: old.key}), {status: 200, linked: true, read: false}, 'el widget de captura sigue sin poder leer');
+  await call('link', {auth: good, body: {id: w.id, read: true}});
+  const r = await call('resumen', {auth: w.key});
+  assert.deepStrictEqual(r.rec, [{t: 'Comprar tinta', f: '2026-12-15T18:00'}, {t: 'Mañana', f: '2026-12-16T09:00'}]);
+  assert.strictEqual(r.tareas, 3); assert.deepStrictEqual(r.proy.map(p => [p.n, p.c, p.t]), [['Koi', 1, 'boceto'], ['Vortex', 2, 'b']]);
+  assert.deepStrictEqual(r.hab, ['Agua', 'Correr']); assert.strictEqual(r.habTotal, 3); assert.strictEqual(r.bandeja, 1);
+  assert.ok(!/no tocar|privado/.test(JSON.stringify(r)));
+  assert.match((await call('quien', {auth: w.key})).mail, /^[0-9a-f]{64}$/); assert.ok(!('mail' in await call('quien', {auth: old.key})));
+  assert.strictEqual((await call('resumen', {auth: w.key, body: {}})).status, 405);
 });

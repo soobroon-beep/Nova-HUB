@@ -13,7 +13,7 @@
     const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.error || 'El servidor no respondió'); return j;
   }
 
-  function ask(id) {
+  function ask(id, read) {
     const ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'widgetLinkModal';
     ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="wlTitle" style="text-align:center">
       <img src="icon-mono-192.png" alt="" width="64" height="64" style="border-radius:16px;margin-bottom:14px">
@@ -24,7 +24,7 @@
     const text = ov.querySelector('#wlText'), yes = ov.querySelector('#wlYes');
     const paint = () => {
       if (yes.disabled) return;
-      text.textContent = fb.uid ? `Lo que escribas en el widget caerá en la Bandeja de ${fb.email || 'tu cuenta'}. Acepta solo si acabas de tocar «Conectar» en tu widget.` : 'Inicia sesión con Google para conectar el widget con tu Bandeja.';
+      text.textContent = fb.uid && read ? `Tu widget «Mis pendientes» podrá ver los recordatorios, tareas, hábitos y el número de cosas en la Bandeja de ${fb.email || 'tu cuenta'}, y tus clientes pendientes de Nova Agents. No ve tus notas ni tu diario. Acepta solo si acabas de tocar «Conectar» en tu widget.` : fb.uid ? `Lo que escribas en el widget caerá en la Bandeja de ${fb.email || 'tu cuenta'}. Acepta solo si acabas de tocar «Conectar» en tu widget.` : 'Inicia sesión con Google para conectar el widget con tu cuenta.';
       yes.textContent = fb.uid ? 'Conectar' : 'Iniciar sesión';
     };
     paint(); const timer = setInterval(paint, 400);
@@ -33,7 +33,7 @@
     yes.addEventListener('click', async () => {
       if (!fb.uid) { fb.login(); return; }
       yes.disabled = true; yes.textContent = 'Conectando…';
-      try { await post('link', { id }); close(); toast('✅ Widget conectado. Ya puedes escribir desde él'); }
+      try { await post('link', read ? { id, read: true } : { id }); close(); toast(read ? '✅ Widget conectado. Tus pendientes aparecen en unos minutos' : '✅ Widget conectado. Ya puedes escribir desde él'); }
       catch (e) { yes.disabled = false; paint(); toast('⚠️ ' + e.message); }
     });
   }
@@ -47,10 +47,10 @@
   };
 
   const p = new URLSearchParams(location.search);
-  if (p.get('action') === 'widget') { ss.set(p.get('id') || ''); history.replaceState(null, '', location.pathname); }
+  if (p.get('action') === 'widget') { ss.set((p.get('id') || '') + (p.get('leer') === '1' ? '|leer' : '')); history.replaceState(null, '', location.pathname); }
   // Tocar el nombre o un texto del widget abre tu Bandeja
   if (p.get('view') === 'inbox') { history.replaceState(null, '', location.pathname); setTimeout(() => document.querySelector('#sidebar .nav-item[data-view="inbox"]')?.click(), 300); }
-  const id = ss.get(); if (!/^[0-9a-f]{64}$/.test(id)) { ss.set(''); return; }
+  const [id, mode] = ss.get().split('|'), read = mode === 'leer'; if (!/^[0-9a-f]{64}$/.test(id)) { ss.set(''); return; }
   // Espera un momento a que Google confirme la sesión para no pedirla de más
-  const t0 = Date.now(), go = () => { if (fb.uid || Date.now() - t0 > 5000) ask(id); else setTimeout(go, 150); }; setTimeout(go, 300);
+  const t0 = Date.now(), go = () => { if (fb.uid || Date.now() - t0 > 5000) ask(id, read); else setTimeout(go, 150); }; setTimeout(go, 300);
 })();
