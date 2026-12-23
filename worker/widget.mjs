@@ -6,9 +6,12 @@
 //   3) POST /widget/inbox   (Authorization: llave del widget) {text, id} → agrega el texto a users/{uid}.inbox.
 //   GET /widget/status → {linked, count}.   POST /widget/unlink (token de tu sesión) → desconecta todos tus widgets.
 // La llave solo sirve para AGREGAR a la Bandeja y saber cuántas cosas hay: no lee tus notas ni nada más.
+// Widget «Mis pendientes»: si al conectar aceptas el permiso de lectura (link con read:true), su llave también puede pedir
+//   GET /widget/resumen → recordatorios de hoy y mañana, tareas sin hacer, hábitos que faltan y cuántas cosas hay en la Bandeja (nunca notas ni diario).
+//   GET /widget/quien   → huella de tu correo, para que el servidor de Nova Agents compruebe que el widget es tuyo.
 // En Firestore solo se guarda la huella, nunca la llave.
 
-export const MAX_TEXT = 4000, MAX_LINKS = 3;
+export const MAX_TEXT = 4000, MAX_LINKS = 5;
 const ORIGIN = 'https://soobroon-beep.github.io';
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const enc = new TextEncoder();
@@ -16,12 +19,32 @@ const b64uBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 export const fingerprint = async key => hex(await crypto.subtle.digest('SHA-256', enc.encode(key)));
 
+/* ── Resumen de pendientes (solo lectura) ── */
+const cut = (s, n) => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+const arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
+export function resumen(u, now = Date.now()) {
+  let tz = typeof u.tz === 'string' && u.tz ? u.tz : 'America/Mexico_City';
+  const day = ms => new Intl.DateTimeFormat('en-CA', {timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(ms));
+  try { day(now); } catch { tz = 'America/Mexico_City'; }
+  const hoy = day(now), man = day(now + 864e5);
+  // Las fechas de los recordatorios van sin zona («2026-12-23T18:00» = hora local)
+  const rec = arr(u.reminders).filter(r => typeof r.datetime === 'string' && (r.datetime.slice(0, 10) === hoy || r.datetime.slice(0, 10) === man))
+    .sort((a, b) => a.datetime < b.datetime ? -1 : 1).slice(0, 12).map(r => ({t: cut(r.title || 'Recordatorio', 90), f: r.datetime.slice(0, 16)}));
+  const proy = arr(u.projects).filter(p => (p.status || 'active') === 'active').map(p => {
+    const left = arr(p.tasks).filter(t => !t.done && String(t.title || t.text || '').trim());
+    return {n: cut(p.name || 'Proyecto', 60), c: left.length, t: left.length ? cut(left[0].title || left[0].text, 90) : '', due: typeof p.due === 'string' ? p.due.slice(0, 10) : '', up: Date.parse(p.updatedAt || p.createdAt || '') || 0};
+  }).filter(p => p.c).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : b.up - a.up);
+  const hab = arr(u.habits), hecho = h => (Array.isArray(h.logs) ? h.logs : []).some(l => String(typeof l === 'string' ? l : (l && (l.date || l.day)) || '').slice(0, 10) === hoy);
+  return {hoy, rec, tareas: proy.reduce((a, p) => a + p.c, 0), proy: proy.slice(0, 12).map(({up, ...p}) => p), hab: hab.filter(h => !hecho(h)).slice(0, 12).map(h => cut(h.name || 'Hábito', 60)), habTotal: hab.length, habFaltan: hab.filter(h => !hecho(h)).length, bandeja: arr(u.inbox).length};
+}
+
 const hits = new Map(); // límite por IP y minuto
 function allowed(ip, now = Date.now()) { const h = (hits.get(ip) || []).filter(t => now - t < 60000); if (h.length >= 40) return false; h.push(now); if (hits.size > 5000) hits.clear(); hits.set(ip, h); return true; }
 
 // Comprueba el token de sesión de Firebase (firma de Google, proyecto y vigencia) y devuelve el uid, o null
 let jwksCache = null;
-export async function verifyIdToken(token, pid, fetchFn = fetch, now = Date.now()) {
+export const verifyIdToken = async (...a) => { const c = await verifySession(...a); return c ? c.sub : null; };
+export async function verifySession(token, pid, fetchFn = fetch, now = Date.now()) {
   try {
     const [h, p, s] = String(token || '').split('.'); if (!s) return null;
     const head = JSON.parse(new TextDecoder().decode(b64uBytes(h))), c = JSON.parse(new TextDecoder().decode(b64uBytes(p))), sec = now / 1000;
@@ -31,7 +54,7 @@ export async function verifyIdToken(token, pid, fetchFn = fetch, now = Date.now(
     if (!jwk) { const r = await fetchFn(JWKS); if (!r.ok) return null; jwksCache = {at: now, keys: (await r.json()).keys || []}; jwk = jwksCache.keys.find(k => k.kid === head.kid); }
     if (!jwk) return null;
     const key = await crypto.subtle.importKey('jwk', {kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true}, {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['verify']);
-    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64uBytes(s), enc.encode(h + '.' + p)) ? c.sub : null;
+    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64uBytes(s), enc.encode(h + '.' + p)) ? c : null;
   } catch { return null; }
 }
 
@@ -56,7 +79,7 @@ export async function widgetRoute(req, {service, decode, encode}, fetchFn = fetc
   /* ── Desde la app, con tu sesión ── */
   if (path === '/widget/link' || path === '/widget/unlink') {
     if (req.method !== 'POST') return json({error: 'Usa POST'}, 405);
-    const uid = await verifyIdToken(bearer, pid, fetchFn, now); if (!uid) return json({error: 'Sesión no válida: vuelve a iniciar sesión'}, 401);
+    const who = await verifySession(bearer, pid, fetchFn, now), uid = who && who.sub; if (!uid) return json({error: 'Sesión no válida: vuelve a iniciar sesión'}, 401);
     const link = path === '/widget/link', id = String(body.id || ''); if (link && !/^[0-9a-f]{64}$/.test(id)) return json({error: 'Código de widget no válido'}, 400);
     const q = await call(`${root}/documents:runQuery`, {method: 'POST', body: JSON.stringify({structuredQuery: {from: [{collectionId: 'widgetLinks'}], where: {fieldFilter: {field: {fieldPath: 'uid'}, op: 'EQUAL', value: {stringValue: uid}}}, limit: 50}})});
     if (!q.ok) return json({error: 'No se pudo leer la conexión'}, 502);
@@ -66,19 +89,27 @@ export async function widgetRoute(req, {service, decode, encode}, fetchFn = fetc
       const cur = await call(`${base}/widgetLinks/${id}`); // una huella ya conectada a otra cuenta no se puede tomar
       if (!cur.ok && cur.status !== 404) return json({error: 'No se pudo leer la conexión'}, 502);
       if (cur.ok && decode((cur.j.fields || {}).uid) !== uid) return json({error: 'Ese widget ya está conectado a otra cuenta'}, 409);
-      writes.unshift({update: {name: docName('widgetLinks/' + id), fields: {uid: encode(uid), at: encode(now)}}, ...(cur.ok ? {} : {currentDocument: {exists: false}})});
+      writes.unshift({update: {name: docName('widgetLinks/' + id), fields: {uid: encode(uid), at: encode(now), ...(body.read === true ? {read: encode(true), ...(who.email && who.email_verified === true ? {mail: encode(await fingerprint(String(who.email).toLowerCase()))} : {})} : {})}}, ...(cur.ok ? {} : {currentDocument: {exists: false}})});
     }
     if (writes.length) { const c = await call(`${root}/documents:commit`, {method: 'POST', body: JSON.stringify({writes})}); if (!c.ok) return json({error: 'No se pudo guardar la conexión'}, 502); }
     return json({ok: true});
   }
 
   /* ── Desde el widget, con su llave ── */
-  if (path !== '/widget/status' && path !== '/widget/inbox') return json({error: 'No existe'}, 404);
+  if (!['/widget/status', '/widget/inbox', '/widget/resumen', '/widget/quien'].includes(path)) return json({error: 'No existe'}, 404);
   if (req.method !== (path === '/widget/inbox' ? 'POST' : 'GET')) return json({error: 'Método no permitido'}, 405);
   if (!/^[0-9a-f]{64}$/.test(bearer)) return json({error: 'Llave no válida'}, 401);
   const l = await call(`${base}/widgetLinks/${await fingerprint(bearer)}`);
   if (!l.ok && l.status !== 404) return json({error: 'La nube no respondió'}, 502);
   const uid = l.ok ? decode((l.j.fields || {}).uid) : null;
+  if (path === '/widget/resumen' || path === '/widget/quien') { // solo llaves con permiso de lectura
+    const read = !!uid && decode((l.j.fields || {}).read) === true;
+    if (!read) return json({linked: !!uid, read: false});
+    if (path === '/widget/quien') return json({linked: true, read: true, mail: decode((l.j.fields || {}).mail) || ''});
+    const g = await call(`${base}/users/${uid}?` + ['reminders', 'projects', 'habits', 'inbox', 'tz'].map(f => 'mask.fieldPaths=' + f).join('&')); if (!g.ok) return json({error: 'La nube no respondió'}, 502);
+    const u = {}; for (const [k, v] of Object.entries(g.j.fields || {})) u[k] = decode(v);
+    return json({linked: true, read: true, ...resumen(u, now)});
+  }
   if (path === '/widget/status') {
     if (!uid) return json({linked: false, count: 0});
     const g = await call(`${base}/users/${uid}?mask.fieldPaths=inbox`); if (!g.ok) return json({error: 'La nube no respondió'}, 502);
