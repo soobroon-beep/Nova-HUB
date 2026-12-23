@@ -6,7 +6,7 @@
    Lo que crea se guarda como lo tuyo (en tu cuenta de Google y en la nube) y vuela a escribirlo con su stylus; siempre puedes Deshacer.
    La IA: si configuraste tu propia clave en Ajustes → IA Asistente, usa esa; si no, usa la IA gratuita de tu servidor (sin pedir claves).
    Arrástralo de lado a lado para girarlo 360°, tócalo para que salude y arrastra la barra de su globo para cambiarlo de lugar.
-   El modelo 3D (pixel-model.js + three.js) solo se descarga al abrirlo. Los datos los da el puente window.NovaHubBridge (index.html). */
+   El personaje 3D es Zelda (zelda/zelda.js, el mismo en todas sus apps); pixel-model.js solo lo conecta aquí. Los datos los da el puente window.NovaHubBridge (index.html). */
 (function () {
   'use strict';
   const H = () => window.NovaHubBridge; if (!H()) return;
@@ -21,50 +21,29 @@
   const GEN_URL = 'https://gen.pollinations.ai/v1/chat/completions', POLLEN_KEY = 'sk_1XvEYtOmiFixsgMve0FAqQz5ghhy7FFT'; // respaldo directo (Pollinations, gratuito)
   const accent = () => { const c = CFG().color; if (c && c !== 'auto') return c; try { return H().accent() || '#38d9ff'; } catch { return '#38d9ff'; } };
 
-  /* Cabeza de Cortex en SVG (ligera, sin 3D): se asoma escondida y sale en la tarjeta de la IA */
-  let hid = 0;
-  function headSVG(mode) { // Cortex: cerebro de neón (cian / violeta) con circuitos y su anillo orbital
-    const i = ++hid, A = 'var(--px-acc,#38d9ff)', V = '#a46bff';
-    const hemi = k => k < 0
-      ? 'M58 30C51 22 38 21 32 28C23 28 17 37 19 45C12 50 12 61 18 66C15 75 22 83 31 82C36 89 49 90 58 84Z'
-      : 'M62 30C69 22 82 21 88 28C97 28 103 37 101 45C108 50 108 61 102 66C105 75 98 83 89 82C84 89 71 90 62 84Z';
-    const lines = k => { const m = x => k < 0 ? x : 120 - x; return `<path d="M${m(57)} 40H${m(45)}L${m(39)} 34M${m(57)} 52H${m(41)}L${m(33)} 46M${m(57)} 64H${m(44)}L${m(36)} 70M${m(57)} 75H${m(47)}M${m(30)} 56H${m(24)}" fill="none"/><g class="nph-node"><circle cx="${m(39)}" cy="34" r="2.6"/><circle cx="${m(33)}" cy="46" r="2.6"/><circle cx="${m(36)}" cy="70" r="2.6"/><circle cx="${m(47)}" cy="75" r="2.2"/><circle cx="${m(24)}" cy="56" r="2.2"/></g>`; };
-    return `<svg class="nph nph-cortex" viewBox="0 0 120 110" aria-hidden="true"><defs>
-      <radialGradient id="nhL${i}" cx=".45" cy=".35" r=".8"><stop offset="0" style="stop-color:${A}" stop-opacity=".55"/><stop offset="1" stop-color="#0b0d2c" stop-opacity=".95"/></radialGradient>
-      <radialGradient id="nhR${i}" cx=".55" cy=".35" r=".8"><stop offset="0" stop-color="${V}" stop-opacity=".55"/><stop offset="1" stop-color="#140b2e" stop-opacity=".95"/></radialGradient>
-      <filter id="npg${i}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-      <g class="nph-halo"><path d="M6 56A54 11 0 0 1 114 56" fill="none" style="stroke:${A}" stroke-width="2.2" opacity=".75" filter="url(#npg${i})"/></g>
-      <g class="nph-face" filter="url(#npg${i})" stroke-linecap="round" stroke-linejoin="round">
-        <path d="${hemi(-1)}" fill="url(#nhL${i})" style="stroke:${A}" stroke-width="2.6"/>
-        <path d="${hemi(1)}" fill="url(#nhR${i})" stroke="${V}" stroke-width="2.6"/>
-        <g style="stroke:${A};fill:${A}" stroke-width="2">${lines(-1)}</g>
-        <g stroke="${V}" fill="${V}" stroke-width="2">${lines(1)}</g>
-        <ellipse cx="40" cy="33" rx="9" ry="3" fill="#fff" opacity=".22" stroke="none"/><ellipse cx="80" cy="33" rx="9" ry="3" fill="#fff" opacity=".18" stroke="none"/>
-      </g>
-      <g class="nph-halo"><path d="M6 56A54 11 0 0 0 114 56" fill="none" style="stroke:${A}" stroke-width="2.6" filter="url(#npg${i})"/><circle class="nph-star" cx="99" cy="63" r="3" fill="#e9fbff"/></g>
-      <path d="M52 92h16l-3 6-5 5-5-5z" fill="#2b2846" stroke="${V}" stroke-width="1"/><path d="M60 94l2.5 4-2.5 4-2.5-4z" style="fill:${A}" filter="url(#npg${i})"/></svg>`;
-  }
+  /* Cabeza de Zelda en 3D (zelda/zelda.js): se asoma escondida y sale en la tarjeta de la IA */
+  const headSVG = () => '<zelda-bot class="nph" view="head"></zelda-bot>';
   window.NovaPixelHead = headSVG;
 
   /* ── DOM ── */
   const layer = document.createElement('div'); layer.className = 'px-layer'; layer.style.setProperty('--px-acc', accent());
-  const fab = document.createElement('button'); fab.type = 'button'; fab.className = 'px-peek'; fab.title = 'Cortex · tócalo para que salga'; fab.setAttribute('aria-label', 'Llamar a Cortex');
+  const fab = document.createElement('button'); fab.type = 'button'; fab.className = 'px-peek'; fab.title = 'Zelda · tócala para que salga'; fab.setAttribute('aria-label', 'Llamar a Zelda');
   fab.style.setProperty('--px-acc', accent());
   fab.innerHTML = `<span class="px-peek-in">${headSVG('eyes')}</span>`; // escondido: solo se asoman media cabeza y el halo
   const ink = document.createElement('canvas'); ink.className = 'px-ink'; ink.setAttribute('aria-hidden', 'true');
-  const av = document.createElement('div'); av.className = 'px-av'; av.hidden = true; av.innerHTML = '<canvas class="px-cv" aria-label="Cortex: arrástralo de lado a lado para girarlo; tócalo para que salude"></canvas><span class="px-spin" aria-hidden="true"></span>';
-  const bub = document.createElement('div'); bub.className = 'px-bub'; bub.hidden = true; bub.setAttribute('role', 'dialog'); bub.setAttribute('aria-label', 'Cortex');
-  bub.innerHTML = `<div class="px-hd" title="Arrastra para moverlo"><span class="px-dot"></span><b>Cortex</b><small class="px-st">IA de NOVA HUB</small><button type="button" class="px-x" data-px="close" aria-label="Cerrar Cortex">&times;</button></div>
+  const av = document.createElement('div'); av.className = 'px-av'; av.hidden = true; av.innerHTML = '<canvas class="px-cv" aria-label="Zelda: arrástrala de lado a lado para girarla; tócala para que salude"></canvas><span class="px-spin" aria-hidden="true"></span>';
+  const bub = document.createElement('div'); bub.className = 'px-bub'; bub.hidden = true; bub.setAttribute('role', 'dialog'); bub.setAttribute('aria-label', 'Zelda');
+  bub.innerHTML = `<div class="px-hd" title="Arrastra para moverla"><span class="px-dot"></span><b>Zelda</b><small class="px-st">IA de NOVA HUB</small><button type="button" class="px-x" data-px="close" aria-label="Cerrar Zelda">&times;</button></div>
     <div class="px-msg" aria-live="polite"></div>
     <div class="px-chips"></div>
-    <form class="px-in"><input type="text" placeholder="Pídeme algo: «anota una idea…»" autocomplete="off" enterkeyhint="send" aria-label="Escríbele a Cortex"><button type="button" class="px-mic" aria-label="Hablarle a Cortex" title="Háblale"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" class="px-send" aria-label="Enviar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>`;
+    <form class="px-in"><input type="text" placeholder="Pídeme algo: «anota una idea…»" autocomplete="off" enterkeyhint="send" aria-label="Escríbele a Zelda"><button type="button" class="px-mic" aria-label="Hablarle a Zelda" title="Háblale"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" class="px-send" aria-label="Enviar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>`;
   const tip = document.createElement('button'); tip.type = 'button'; tip.className = 'px-tip'; tip.hidden = true;
   layer.append(ink, av, bub, fab, tip); document.body.appendChild(layer);
   const cv = av.querySelector('.px-cv'), msg = bub.querySelector('.px-msg'), input = bub.querySelector('input'), st = bub.querySelector('.px-st');
 
   /* ── estado y posiciones ── */
   let M = null, loading = null, open = false, busy = false, pos = {x: 0, y: 0}, lastAct = Date.now(), hist = [], typer = 0, lastBatch = null;
-  const AV = () => mobile() ? {w: 112, h: 132} : {w: 150, h: 176};
+  const AV = () => mobile() ? {w: 176, h: 176} : {w: 232, h: 232};
   const AW = () => layer.clientWidth || innerWidth, AH = () => layer.clientHeight || innerHeight;
   const tabbar = () => { // la barra inferior: #tabbar en el celular, #novaFloatingDock en la PC (la que esté visible)
     if (document.body.classList.contains('kb-open')) return null;
@@ -186,7 +165,7 @@
     [/papelera|borrad/, 'Papelera', 'settings', SET('papelera'), 'Lo borrado se queda 5 días y lo puedes restaurar.'],
     [/google calendar|conectar (el )?calendario|calendar/, 'Google Calendar', 'settings', SET('google calendar'), 'Conecta tu calendario (incluye 🔥Tatuajes🔥).'],
     [/nube|sincroniz|iniciar sesion|cerrar sesion|cuenta de google|firebase/, 'Nube y cuenta', 'settings', SET('nube'), 'Tu sesión de Google: todo se guarda en tu cuenta.'],
-    [/clave|api key|proveedor de ia/, 'Clave de Cortex', 'settings', SET('cortex e inteligencia artificial'), 'Opcional: tu propia clave. Sin clave también funciono.'],
+    [/clave|api key|proveedor de ia/, 'Clave de Zelda', 'settings', SET('zelda e inteligencia artificial'), 'Opcional: tu propia clave. Sin clave también funciono.'],
     [/nombre|perfil|username/, 'Perfil', 'settings', SET('perfil'), 'Cómo te llamo.'],
     [/briefing/, 'Briefing diario', 'briefing', null, 'Tu briefing de la mañana: clima de Orizaba, noticias, IA y una idea de tatuaje.'],
     [/diario/, 'Diario', 'diary', null, 'Tus entradas del día con tu estado de ánimo.'],
@@ -235,7 +214,7 @@
     if (c.tono) out.push(`Háblale ${c.tono === 'corto' ? 'corto y directo (máximo 3 frases)' : c.tono === 'detallado' ? 'con más detalle y paso a paso (máximo 8 frases o viñetas)' : 'claro y breve (máximo 4 frases)'}, en tono ${c.trato || 'cercano y con buena onda'}.`);
     return out.length ? '\nPERFIL DEL USUARIO:\n' + out.join('\n') : '';
   }
-  const SYS = `Eres CORTEX, el asistente de NOVA HUB: un cerebro de neón amable con un anillo orbital, capa morada y guantes flotantes, que vive dentro de la app de productividad del usuario (tatuador profesional y desarrollador en Veracruz, México).
+  const SYS = `Eres ZELDA, el agente personal de IA del usuario: un espíritu cósmico yin-yang con ojos de estrella, collar holográfico, carpas tatuadas, una máquina de tatuar como varita y monedas en órbita. Eres la misma Zelda en todas sus apps personales (Nova Hub, Mi IA, Neural Brain y Nova Agents); aquí vives dentro de la app de productividad del usuario (tatuador profesional y desarrollador en Veracruz, México).
 Tu enfoque: sus NOTAS, PROYECTOS y tareas, RECORDATORIOS, CALENDARIO (incluye sus citas de tatuaje del calendario «🔥Tatuajes🔥»), HÁBITOS, HORARIO y DIARIO. Le ayudas a organizarse, priorizar, recordar, resumir y crear cosas.
 NO hablas de trading, cripto, bolsa ni inversiones: si te pregunta de eso, dile amablemente que de eso se encarga Nexus Pixel en VORTEX y regresa a lo suyo.
 Habla en español de México, claro, breve y con buena onda. Usa SOLO sus datos (te los paso en JSON); si algo no está, dilo, no inventes.
@@ -270,7 +249,7 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
     return await freeAI(messages, maxTokens);
   }
   // Modo guardado rápido: lo activan los accesos directos «Dictar» y «Escribir» (mantener presionado el ícono de la app)
-  const QUICK = 'MODO GUARDADO RÁPIDO: abrí Cortex desde el acceso directo para GUARDAR algo rápido. Guarda lo que digo con la acción que mejor encaje ' +
+  const QUICK = 'MODO GUARDADO RÁPIDO: abrí Zelda desde el acceso directo para GUARDAR algo rápido. Guarda lo que digo con la acción que mejor encaje ' +
     '(idea u ocurrencia → note con la etiqueta «idea»; algo por hacer → task en el proyecto que mencione o «Tareas Generales»; varias tareas de algo nuevo → project; ' +
     '«recuérdame…» → reminder; una cita o evento con fecha → event; cómo me siento → diary). Si no está claro qué es, guárdalo como note. ' +
     'Corrige la puntuación y ponle un título corto, pero no cambies lo que dije. No preguntes nada salvo la hora de un recordatorio que la necesite.\n\nLo que quiero guardar: ';
@@ -385,19 +364,19 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
   let showP = null; // si ya va saliendo, quien lo llame espera a que termine (evita dos salidas a la vez)
   function show(greet) { return showP || (showP = showNow(greet).finally(() => { showP = null; })); }
   async function showNow(greet) {
-    if (open) return; open = true; ls.open = true; store(); fab.classList.add('on'); fab.setAttribute('aria-label', 'Cortex está activo');
+    if (open) return; open = true; ls.open = true; store(); tip.hidden = true; fab.classList.add('on'); fab.setAttribute('aria-label', 'Zelda está activa');
     const s = AV(), pk = peekSpot(); place(pk.x - s.w / 2, pk.y + 30); av.hidden = false; fab.classList.add('out');
-    try { await ensureModel(); M?.pause(false); } catch { av.hidden = true; open = false; fab.classList.remove('on', 'out'); try { H().toast('⚠️ No se pudo cargar a Cortex. Revisa tu conexión.'); } catch {} return; }
+    try { await ensureModel(); M?.pause(false); } catch { av.hidden = true; open = false; fab.classList.remove('on', 'out'); try { H().toast('⚠️ No se pudo cargar a Zelda. Revisa tu conexión.'); } catch {} return; }
     mood('excited', 'fly'); const h = home(); await flyTo(h.x, h.y, greet ? 1000 : 500);
     setChips(); const name = CFG().nombre || H().user();
-    if (greet) { mood('happy', 'wave'); say(`¡Hola${name ? ', ' + name : ''}! Soy Cortex. ${GREET[section()] || GREET.dashboard}`); setTimeout(() => { if (!busy) mood('neutral', 'idle'); }, 2400); }
+    if (greet) { mood('happy', 'wave'); say(`¡Hola${name ? ', ' + name : ''}! Soy Zelda. ${GREET[section()] || GREET.dashboard}`); setTimeout(() => { if (!busy) mood('neutral', 'idle'); }, 2400); }
     else { mood('neutral', 'idle'); say('Aquí sigo. ¿Qué organizamos?', {instant: true}); }
     lastAct = Date.now();
   }
   async function hide() {
     if (!open) return; stopMic(true); open = false; quickMode = false; ls.open = false; store(); bub.hidden = true; mood('wink', 'wave'); await sleep(REDUCED ? 0 : 450); mood('happy', 'fly');
     { const s = AV(), pk = peekSpot(); await flyTo(pk.x - s.w / 2, pk.y - s.h * .6, 600); await flyTo(pk.x - s.w / 2, pk.y + 20, 260); }
-    av.hidden = true; fab.classList.remove('on', 'out'); fab.setAttribute('aria-label', 'Llamar a Cortex'); if (M) M.pause(true);
+    av.hidden = true; fab.classList.remove('on', 'out'); fab.setAttribute('aria-label', 'Llamar a Zelda'); if (M) M.pause(true);
   }
   fab.addEventListener('click', () => { if (open) { if (bub.hidden) { bub.hidden = false; placeBubble(); input.focus({preventScroll: true}); } else hide(); } else show(true); });
   bub.addEventListener('click', e => { const q = e.target.closest('[data-q]'); if (q) { ask(q.dataset.q); return; } if (e.target.closest('[data-px=close]')) hide(); });
@@ -416,7 +395,7 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
     const body = {model: 'openai-audio', temperature: 0, max_tokens: 300, messages: [{role: 'system', content: VL().TRANSCRIBE || 'Eres un transcriptor. Escribe EXACTAMENTE lo que dice la persona en el audio, en español, sin responderle, sin comillas y sin agregar nada. Si no se entiende nada, responde solo: ""'}, {role: 'user', content: [{type: 'text', text: 'Transcribe este audio.'}, {type: 'input_audio', input_audio: {data: wav, format: 'wav'}}]}]};
     try { // 1) tu servidor NOVA HUB: Whisper open source gratis (Groq / Cloudflare)
       return (await VL().whisper(wav)).replace(/^["«“\s]+|["»”\s]+$/g, '').trim();
-    } catch (e) { console.warn('Cortex voz (NOVA HUB)', e); }
+    } catch (e) { console.warn('Zelda voz (NOVA HUB)', e); }
     const r = await fetchT(VX + '/ai', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}, 30000); if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json(), m = j && j.choices && j.choices[0] && j.choices[0].message || {}; return String(m.content || (m.audio && m.audio.transcript) || '').replace(/^["«“\s]+|["»”\s]+$/g, '').trim();
   }
@@ -474,7 +453,7 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
   });
 
   /* ── Accesos directos de la app (mantener presionado el ícono): «Dictar» y «Escribir» ──
-     Abren a Cortex listo para guardar: con el micrófono ya escuchando o con el teclado listo. */
+     Abren a Zelda listo para guardar: con el micrófono ya escuchando o con el teclado listo. */
   async function quick(mode) {
     if (!open) await show(false); if (!open) return false;
     if (busy) return true;

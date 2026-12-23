@@ -160,7 +160,7 @@ Publicación (una sola vez): secreto `CLOUDFLARE_API_TOKEN` en este repo (planti
 
 ## Widget de la pantalla de inicio → Bandeja de entrada
 
-El widget «Nova Hub Captura» guarda en tu Bandeja lo que escribes en él y, con «Hablar», abre a Cortex con el micrófono listo.
+El widget «Nova Hub Captura» guarda en tu Bandeja lo que escribes en él y, con «Hablar», abre a Zelda con el micrófono listo.
 
 - Se conecta una sola vez: toca **Conectar** en el widget, se abre NOVA HUB y confirmas con tu sesión de Google.
 - Servidor: `worker/widget.mjs` (rutas `/widget/*` del Worker `nova-hub-push`). La llave del widget solo permite agregar a la Bandeja y contar cuántas cosas hay.

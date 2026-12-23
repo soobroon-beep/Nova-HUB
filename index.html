@@ -3402,7 +3402,7 @@ html[data-theme] .routine-section .routine-block-item .routine-block-dot{
 }
 @media(prefers-reduced-motion:reduce){.stk-grid > .note-card,.stk-grid > .proj-full-card,.stack-card,.stk-hint{animation:none!important}}
 </style>
-<link rel="stylesheet" href="pixel.css">
+<link rel="stylesheet" href="pixel.css?v=2">
 <style id="studio-style">
 
 html[data-studio] .ring-bar{stroke:var(--ink);stroke-width:6;filter:none}
@@ -4691,7 +4691,7 @@ function softRender(fn) {
 }
 
 // Termina al instante las animaciones de ENTRADA (no las infinitas) dentro de root.
-// Al volver a dibujar con datos nuevos (sincronización, Cortex, contadores) nada debe
+// Al volver a dibujar con datos nuevos (sincronización, Zelda, contadores) nada debe
 // desaparecer y volver a aparecer: eso era el «parpadeo» en el celular.
 function settleAnimations(root) {
   if (!root || !document.getAnimations) return;
@@ -8081,14 +8081,14 @@ const renderAIView=()=>{
   document.getElementById('content').innerHTML=`
   <div id="aiChatWrap" style="display:flex;flex-direction:column;height:100%;overflow:hidden">
     <div style="padding:16px 20px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;justify-content:space-between">
-      <div style="display:flex;align-items:center;gap:10px"><div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent3));display:flex;align-items:center;justify-content:center;font-size:1.1rem">✦</div><div><div style="font-size:.95rem;font-weight:700">IA Asistente</div><div style="font-size:.73rem;color:var(--green);display:flex;align-items:center;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block"></span>En línea · IA abierta gratuita</div></div></div>
+      <div style="display:flex;align-items:center;gap:10px"><zelda-bot view="head" style="width:44px;height:44px"></zelda-bot><div><div style="font-size:.95rem;font-weight:700">Zelda</div><div style="font-size:.73rem;color:var(--green);display:flex;align-items:center;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block"></span>En línea · IA abierta gratuita</div></div></div>
       <div style="display:flex;gap:8px"><button id="aiContextBtn" class="btn btn-ghost btn-sm" title="Enviar contexto de la app">📊 Contexto</button><button id="aiClearBtn" class="btn btn-ghost btn-sm">🗑 Limpiar chat</button></div>
     </div>
-    ${window.NovaPixel ? (() => { const c = state.settings.pixel || {}; const o = (v, l, cur) => `<option value="${v}"${cur===v?' selected':''}>${l}</option>`; return `<div class="pxc"><span aria-hidden="true">${window.NovaPixelHead('brain')}</span><div class="pxc-tx"><b>Cortex · tu asistente</b><small>Vive en toda la app: anota ideas, crea proyectos y recordatorios, te dice qué tienes hoy y te enseña dónde está cada cosa. Funciona sin claves.</small></div><div class="pxc-bt"><button type="button" class="pxc-go" id="pxcGo">Hablar con Cortex</button><button type="button" class="pxc-cfg" id="pxcCfg">Personalizar</button></div></div>
+    ${window.NovaPixel ? (() => { const c = state.settings.pixel || {}; const o = (v, l, cur) => `<option value="${v}"${cur===v?' selected':''}>${l}</option>`; return `<div class="pxc"><span aria-hidden="true">${window.NovaPixelHead('brain')}</span><div class="pxc-tx"><b>Zelda · tu asistente</b><small>Vive en toda la app: anota ideas, crea proyectos y recordatorios, te dice qué tienes hoy y te enseña dónde está cada cosa. Funciona sin claves.</small></div><div class="pxc-bt"><button type="button" class="pxc-go" id="pxcGo">Hablar con Zelda</button><button type="button" class="pxc-cfg" id="pxcCfg">Personalizar</button></div></div>
     <form class="pxc-form" id="pxcForm" hidden>
       <div class="row"><label>¿Cómo te llamo?<input data-dictation="name" name="nombre" maxlength="40" value="${_esc(c.nombre||'')}" placeholder="${_esc(state.settings.username||'Payi')}"></label>
       <label>¿Cómo te contesta?<select name="tono">${o('normal','Claro y breve',c.tono||'normal')}${o('corto','Corto y directo',c.tono)}${o('detallado','Con detalle, paso a paso',c.tono)}</select></label>
-      <label>Color de su neón<select name="color">${o('auto','El de la app',c.color||'auto')}${o('#38d9ff','Cian',c.color)}${o('#9b7bff','Violeta',c.color)}${o('#ffc94a','Dorado',c.color)}${o('#ff4d6d','Carmesí',c.color)}${o('#2fe0a5','Jade',c.color)}</select></label></div>
+      <label>Color de su globo<select name="color">${o('auto','El de la app',c.color||'auto')}${o('#38d9ff','Cian',c.color)}${o('#9b7bff','Violeta',c.color)}${o('#ffc94a','Dorado',c.color)}${o('#ff4d6d','Carmesí',c.color)}${o('#2fe0a5','Jade',c.color)}</select></label></div>
       <label>Cosas que siempre debe tener en cuenta<textarea data-dictation="text" name="notas" rows="3" maxlength="800" placeholder="Ej.: Mis citas de tatuaje son lo más importante. Los lunes no trabajo. Prioriza el proyecto del estudio.">${_esc(c.notas||'')}</textarea></label>
       <label class="chk"><input type="checkbox" name="tips"${c.tips===false?'':' checked'}> Que se asome de vez en cuando con sugerencias</label>
       <div style="display:flex;gap:8px;justify-content:flex-end"><button type="submit" class="btn btn-primary btn-sm">Guardar</button></div>
@@ -8102,13 +8102,13 @@ const renderAIView=()=>{
   </div>`;
   const msgs=document.getElementById('aiMessages');
   if(state.aiHistory.length>0){ state.aiHistory.forEach(m=>appendMessage(m.role,m.content,false)); msgs.scrollTop=msgs.scrollHeight; }
-  else { msgs.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;opacity:.6"><div style="font-size:3rem">✦</div><div style="font-size:1rem;font-weight:700;color:var(--text)">Hola, ${state.settings.username||'Víctor'}</div><div style="font-size:.85rem;color:var(--text2);text-align:center;max-width:360px;line-height:1.6">Soy tu asistente personal de NOVA HUB. Puedo ayudarte con tus proyectos, notas, hábitos y más.</div></div>`; }
+  else { msgs.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;gap:8px" data-empty="3rem"><zelda-bot view="full" mood="idle" play style="width:clamp(130px,20vh,220px);height:clamp(130px,20vh,220px);flex:none;cursor:pointer"></zelda-bot><div style="font-size:1rem;font-weight:700;color:var(--text)">Hola, ${state.settings.username||'Víctor'}</div><div style="font-size:.85rem;color:var(--text2);text-align:center;max-width:360px;line-height:1.6">Soy Zelda, tu agente personal. Puedo ayudarte con tus proyectos, notas, hábitos y más.</div></div>`; }
   document.getElementById('aiInput').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAIMessage();} });
   document.getElementById('aiSendBtn').addEventListener('click',sendAIMessage);
   document.getElementById('pxcGo')?.addEventListener('click',()=>window.NovaPixel && window.NovaPixel.show(true));
   document.getElementById('pxcCfg')?.addEventListener('click',()=>{ const f=document.getElementById('pxcForm'); f.hidden=!f.hidden; });
   document.getElementById('pxcForm')?.addEventListener('submit',e=>{ e.preventDefault(); const f=e.target, v=n=>f.elements[n].value.trim();
-    window.NovaHubBridge.setCfg({nombre:v('nombre'), tono:v('tono'), color:v('color'), notas:v('notas'), tips:f.elements.tips.checked}); f.hidden=true; toast('✅ Cortex actualizado'); });
+    window.NovaHubBridge.setCfg({nombre:v('nombre'), tono:v('tono'), color:v('color'), notas:v('notas'), tips:f.elements.tips.checked}); f.hidden=true; toast('✅ Zelda actualizada'); });
   document.getElementById('aiClearBtn').addEventListener('click',()=>{ if(!confirm('¿Borrar historial?')) return; state.aiHistory=[];save(); renderAIView(); toast('🗑 Historial borrado'); });
   document.getElementById('aiContextBtn').addEventListener('click',()=>{ document.getElementById('aiInput').value=`[Contexto de la app]\nProyectos: ${state.projects.length}, Notas: ${state.notes.length}, Hábitos: ${state.habits.length}\nAnaliza mi situación actual.`; document.getElementById('aiInput').focus(); });
   document.getElementById('aiChips').addEventListener('click',e=>{ const chip=e.target.closest('.ai-chip'); if(chip){ document.getElementById('aiInput').value=chip.textContent; sendAIMessage(); } });
@@ -8116,9 +8116,9 @@ const renderAIView=()=>{
 
 const appendMessage=(role,content,scroll=true)=>{
   const msgs=document.getElementById('aiMessages'); if(!msgs) return;
-  const empty=msgs.querySelector('[style*="3rem"]'); if(empty) empty.remove();
+  const empty=msgs.querySelector('[data-empty]'); if(empty) empty.remove();
   const wrap=document.createElement('div'); wrap.className=`ai-msg ${role}`;
-  const avatar=role==='user' ? `<div class="ai-avatar user">${(state.settings.username||'V')[0].toUpperCase()}</div>` : `<div class="ai-avatar bot">✦</div>`;
+  const avatar=role==='user' ? `<div class="ai-avatar user">${(state.settings.username||'V')[0].toUpperCase()}</div>` : `<div class="ai-avatar bot zelda"><zelda-bot view="head"></zelda-bot></div>`;
   const formatted=content.replace(/```(\w*)\n?([\s\S]*?)```/g,'<pre><code>$2</code></pre>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>').replace(/\n/g,'<br>');
   wrap.innerHTML=`${role==='bot'?avatar:''}<div class="bubble">${formatted}</div>${role==='user'?avatar:''}`;
   msgs.appendChild(wrap); if(scroll) msgs.scrollTop=msgs.scrollHeight;
@@ -8953,7 +8953,7 @@ const sendAIMessage=async()=>{
   window.NovaDictation?.cancelWithin(input);
   input.value=''; input.style.height='auto'; appendMessage('user',text); state.aiHistory.push({role:'user',content:text});
   const msgs=document.getElementById('aiMessages'), typingEl=document.createElement('div');
-  typingEl.className='ai-msg bot'; typingEl.innerHTML=`<div class="ai-avatar bot">✦</div><div class="bubble"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>`;
+  typingEl.className='ai-msg bot'; typingEl.innerHTML=`<div class="ai-avatar bot zelda"><zelda-bot view="head"></zelda-bot></div><div class="bubble"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>`;
   msgs.appendChild(typingEl); msgs.scrollTop=msgs.scrollHeight; sendBtn.disabled=true;
   try {
     const AI=await loadAI();
@@ -9111,9 +9111,9 @@ const renderSettingsView=()=>{
     <div style="display:flex;gap:10px;margin-top:14px">${!fb.enabled ? '<button class="btn btn-primary btn-sm" id="fbLoginBtn">🔑 Iniciar sesión Google</button>' : '<button class="btn btn-ghost btn-sm" id="fbLogoutBtn">Cerrar sesión</button><button class="btn btn-ghost btn-sm" id="fbPushBtn">Forzar subida</button><button class="btn btn-ghost btn-sm" id="fbPullBtn">Forzar descarga</button>'}</div>${fb.enabled ? fbDiagHtml() : ''}</div>
     ${fb.enabled ? '<div class="settings-section"><h3>📥 Captura rápida</h3><div class="settings-row"><div><div class="settings-label">Widget de la pantalla de inicio</div><div style="font-size:.76rem;color:var(--text3);margin-top:3px">Guarda en tu Bandeja lo que escribes en él. Se conecta desde el propio widget.</div></div><button class="btn btn-ghost btn-sm" onclick="unlinkWidgets(this)">Desconectar</button></div></div>' : ''}
     <div class="settings-section"><h3>📅 Google Calendar</h3><div class="firebase-status-card" style="margin-bottom:16px"><div class="sync-dot ${gcal.status==='ok'?'connected':''}"></div><div><div style="font-weight:600;font-size:.85rem">${gcal.statusText()}</div><div style="font-size:.75rem;color:var(--text2);margin-top:2px">Tus eventos de Google Calendar (solo lectura) aparecen en el Dashboard, el resumen del día y el Calendario. No se modifica nada en tu Google Calendar.</div></div></div><div style="display:flex;gap:10px;margin-top:14px">${fb.enabled ? `<button class="btn btn-primary btn-sm" id="gcalConnectBtn">${gcal.status==='off'?'Conectar calendario':'Reconectar'}</button>${gcal.status==='off'?'':'<button class="btn btn-ghost btn-sm" id="gcalSyncBtn">↻ Actualizar</button><button class="btn btn-ghost btn-sm" id="gcalOffBtn">Desconectar</button>'}` : '<button class="btn btn-primary btn-sm" id="fbLoginBtn2">🔑 Iniciar sesión con Google</button>'}</div></div>
-    <div class="settings-section"><h3>🤖 Cortex e inteligencia artificial</h3>
+    <div class="settings-section"><h3>🤖 Zelda e inteligencia artificial</h3>
       <div class="settings-row" style="border-bottom:none">
-        <div><div class="settings-label">IA gratuita · modelos abiertos</div><div class="settings-sub">Toda la app (chat, Agregar con IA, Resumen del día, Briefing y Cortex) usa modelos open source como DeepSeek, Mistral y Qwen. No necesitas claves ni cuentas.</div></div>
+        <div><div class="settings-label">IA gratuita · modelos abiertos</div><div class="settings-sub">Toda la app (chat, Agregar con IA, Resumen del día, Briefing y Zelda) usa modelos open source como DeepSeek, Mistral y Qwen. No necesitas claves ni cuentas.</div></div>
         <span style="font-size:.78rem;color:var(--green);flex-shrink:0;margin-left:10px">✓ Activa</span>
       </div>
     </div>
@@ -9245,7 +9245,7 @@ const SET_GROUPS = [
   { id: 'aspecto', icon: 'palette',        title: 'Apariencia',          match: ['Tema de la aplicación', 'Color de acento', 'Negro puro', 'Apariencia del fondo', 'Icono de la app', 'Barra inferior'] },
   { id: 'inicio',  icon: 'dashboard',      title: 'Pantalla de inicio',  match: ['Diseño del Dashboard', 'Widgets'] },
   { id: 'avisos',  icon: 'notifications',  title: 'Notificaciones',      match: ['Notificaciones'] },
-  { id: 'ia',      icon: 'auto_awesome',   title: 'Inteligencia artificial', match: ['IA', 'Cortex', 'Asistente'] },
+  { id: 'ia',      icon: 'auto_awesome',   title: 'Inteligencia artificial', match: ['IA', 'Zelda', 'Asistente'] },
   { id: 'datos',   icon: 'inventory_2',    title: 'Datos y papelera',    match: ['Datos', 'Papelera', 'Historial'] },
   { id: 'mas',     icon: 'tune',           title: 'Más',                 match: [] }
 ];
@@ -10626,10 +10626,10 @@ initNotifications();
 
 // ══════════════════════════════════════════════
 // ACCESOS DIRECTOS (mantener presionado el ícono de la app instalada):
-// · «Dictar»   → ?action=cortex&mode=voice : abre a Cortex con el micrófono ya escuchando
-// · «Escribir» → ?action=cortex&mode=text  : abre a Cortex con el teclado listo
-// Cortex decide si lo que dices es nota, idea, tarea, proyecto o recordatorio y lo guarda en tu cuenta.
-// Los accesos viejos (?action=quickadd[&voice=1]) también abren a Cortex. Compartir texto desde otra app
+// · «Dictar»   → ?action=cortex&mode=voice : abre a Zelda con el micrófono ya escuchando
+// · «Escribir» → ?action=cortex&mode=text  : abre a Zelda con el teclado listo
+// Zelda decide si lo que dices es nota, idea, tarea, proyecto o recordatorio y lo guarda en tu cuenta.
+// Los accesos viejos (?action=quickadd[&voice=1]) también abren a Zelda. Compartir texto desde otra app
 // (Web Share Target) sigue abriendo «Agregar con IA» con el texto ya puesto.
 // ══════════════════════════════════════════════
 (function handleQuickEntry(){
@@ -10657,7 +10657,7 @@ initNotifications();
     else openQuickAdd(false);
   }, 250);
   else {
-    // Espera a que Cortex (pixel.js) esté listo; si no carga en 8 s, usa la barra «Agregar con IA» de antes
+    // Espera a que Zelda (pixel.js) esté listo; si no carga en 8 s, usa la barra «Agregar con IA» de antes
     const t0 = Date.now();
     const go = () => {
       if(window.NovaPixel && window.NovaPixel.quick) { window.NovaPixel.quick(mode).then(ok => { if(!ok) openQuickAdd(mode === 'voice'); }).catch(() => openQuickAdd(mode === 'voice')); return; }
@@ -11583,7 +11583,8 @@ if ('serviceWorker' in navigator) {
 <script src="nova-flow.js?v=3"></script>
 <script src="nova-pro.js?v=2"></script>
 <script src="widget-link.js?v=1"></script>
-<script src="pixel.js?bento=8"></script>
+<script src="zelda/zelda.js?v=1"></script>
+<script src="pixel.js?bento=9"></script>
 <script type="module">
 // Núcleo del briefing (el mismo archivo que usa el servidor de avisos)
 import * as B from './worker/briefing.mjs';

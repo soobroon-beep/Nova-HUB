@@ -23,9 +23,9 @@
   "scope": "./",
   "shortcuts": [
     {
-      "name": "Dictar a Cortex",
+      "name": "Dictar a Zelda",
       "short_name": "Dictar",
-      "description": "Abre a Cortex con el micrófono listo: dile qué guardar (nota, idea, tarea, proyecto o recordatorio)",
+      "description": "Abre a Zelda con el micrófono listo: dile qué guardar (nota, idea, tarea, proyecto o recordatorio)",
       "url": "./index.html?action=cortex&mode=voice",
       "icons": [
         {
@@ -36,9 +36,9 @@
       ]
     },
     {
-      "name": "Escribir a Cortex",
+      "name": "Escribir a Zelda",
       "short_name": "Escribir",
-      "description": "Abre a Cortex con el teclado listo para guardar algo rápido",
+      "description": "Abre a Zelda con el teclado listo para guardar algo rápido",
       "url": "./index.html?action=cortex&mode=text",
       "icons": [
         {

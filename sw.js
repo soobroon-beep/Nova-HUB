@@ -73,11 +73,12 @@ const ASSETS = [
   './app-icons/picker-nova-hub.png',
   './app-icons/picker-neural-brain.png',
   './app-icons/picker-inkbot.png',
-  './pixel.js?bento=8',
-  './pixel.css',
+  './pixel.js?bento=9',
+  './pixel.css?v=2',
+  './pixel-model.js',
+  './zelda/zelda.js?v=1', './zelda/zelda.webp?v=1', './zelda/mesh.json?v=1', './zelda/zelda-full.webp?v=1', './zelda/zelda-head.webp?v=1',
   './worker/briefing.mjs',
   './worker/ai.mjs'
-  // pixel-model.js y vendor/three.module.min.js (Nova Pixel 3D) se guardan solos la primera vez que lo abres
 ];
 
 self.addEventListener('install', e => {

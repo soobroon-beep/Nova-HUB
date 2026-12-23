@@ -28,7 +28,7 @@ App todo en uno para su vida personal: notas, proyectos, hábitos, agenda (PWA, 
 - Nada de trading, salvo el veredicto breve del briefing: LONG, SHORT o esperar.
 - Briefing a las 8:30 a. m., amigable y personal: clima, eventos y noticias de Orizaba y Veracruz, reflexión, idea de tatuaje, IA aplicada a sus proyectos y noticias globales resumidas.
 - Las citas del calendario «🔥Tatuajes🔥» van resaltadas y con recordatorio.
-- Avatar: Cortex. No cambiar el personaje. En PC descansa abajo a la derecha, junto al (+).
+- Avatar: Zelda, su agente personal (el mismo personaje y nombre en Mi IA, Neural Brain y Nova Agents). No cambiar el personaje. En PC descansa abajo a la derecha, junto al (+).
 
 ## Diseño
 - Minimal Glass: liquid glass moderno, limpio y fluido, tipografía tipo Google/Android (nada de serif). Iconos, no emojis.
@@ -37,5 +37,5 @@ App todo en uno para su vida personal: notas, proyectos, hábitos, agenda (PWA, 
 - Barra inferior: Calendario, Notas, Proyectos, Recordatorios, Diario, Hábitos y Ajustes. El (+) flota dentro de cada pestaña. Se dice «Recordatorios», no «Avisos».
 
 ## Mapa
-- `index.html` (≈760 KB: casi toda la app; solo grep) · `nova-pro.*` (metas, revisión semanal, vistas) · `nova-flow.*` · `agenda.*` · `pixel.js` (Cortex) · `dictado.js`, `voz-limpia.js`
+- `index.html` (≈760 KB: casi toda la app; solo grep) · `nova-pro.*` (metas, revisión semanal, vistas) · `nova-flow.*` · `agenda.*` · `pixel.js` (Zelda) · `zelda/` (personaje 3D, igual en las cuatro apps) · `dictado.js`, `voz-limpia.js`
 - Servidor: `worker/` (briefing, recordatorios, widget) · `scripts/` (respaldo, recordatorios, `brain-sync.js` hacia Neural Brain) · guía en `SETUP.md`

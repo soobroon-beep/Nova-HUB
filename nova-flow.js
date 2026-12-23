@@ -308,7 +308,7 @@
 
   /* ═══════════════════════ 2. BANDEJA DE ENTRADA ═══════════════════════ */
   const SRC = {
-    cortex: {icon: 'graphic_eq', label: 'Cortex'},
+    cortex: {icon: 'graphic_eq', label: 'Zelda'},
     share: {icon: 'ios_share', label: 'Compartido'},
     inbox: {icon: 'edit_note', label: 'Escrito aquí'},
     voice: {icon: 'mic', label: 'Dictado'},
@@ -438,7 +438,7 @@
     const sub = $('#inboxSub');
     if (sub) sub.textContent = n ? `${n} por procesar · conviértelo en nota, tarea, proyecto o recordatorio` : 'Todo lo que capturas rápido llega aquí';
     if (!n) {
-      list.innerHTML = `<div class="ib-empty">${ms('inbox', 'ib-empty-i')}<b>Bandeja vacía</b><span>Todo procesado. Lo que dictes o escribas con Cortex, o compartas desde otra app, aparecerá aquí.</span></div>`;
+      list.innerHTML = `<div class="ib-empty">${ms('inbox', 'ib-empty-i')}<b>Bandeja vacía</b><span>Todo procesado. Lo que dictes o escribas con Zelda, o compartas desde otra app, aparecerá aquí.</span></div>`;
       return;
     }
     const projOpts = () => {

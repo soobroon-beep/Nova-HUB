@@ -149,7 +149,7 @@ export const PLACES = ['Cerro del Borrego y su teleférico', 'Paseo del Río Ori
 
 // Sus apps y proyectos (para aterrizar los avances de IA a lo que él construye)
 export const MY_APPS = [
-  'NOVA HUB: su PWA de productividad (notas, proyectos, recordatorios, calendario con citas de tatuaje, hábitos, diario, briefing) con Firebase y su asistente de IA Cortex',
+  'NOVA HUB: su PWA de productividad (notas, proyectos, recordatorios, calendario con citas de tatuaje, hábitos, diario, briefing) con Firebase y su asistente de IA Zelda',
   'VORTEX: su terminal de gráficas con bots, screener, avisos y asistentes de IA (Nexus Pixel, Nova Bot Lab)',
   'NEURAL BRAIN: su PWA de «segundo cerebro» que quiere que aprenda de todo lo que hace en Nova Hub y Vortex',
   'INKBOT PRO: su herramienta para crear contenido de tatuajes para Instagram (historias, captions, calendario)',

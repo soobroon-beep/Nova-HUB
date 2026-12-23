@@ -1030,7 +1030,7 @@
     if (typeof callAI !== 'function') { say('La IA no está disponible'); return; }
     const y = +g.year || _goalYear, today = ymd(new Date());
     sheet({title: 'Dividir con IA', icon: 'auto_awesome', wide: true, onMount: async api => {
-      api.body.innerHTML = `<div class="np-ai-load"><span class="np-spin"></span><b>Cortex está armando tu plan…</b><span>${esc(g.title)}</span></div>`;
+      api.body.innerHTML = `<div class="np-ai-load"><span class="np-spin"></span><b>Zelda está armando tu plan…</b><span>${esc(g.title)}</span></div>`;
       const prompt = `Meta para el año ${y}: "${g.title}".${g.why ? ` Por qué: ${g.why}.` : ''} Área: ${areaOf(g).label}.${g.target ? ` Fecha objetivo: ${g.target}.` : ''}
 Contexto: soy Víctor, tatuador profesional (estilo neo-japonés / new school) en Veracruz, México; también hago trading de cripto y desarrollo apps (PWA con Firebase). Hoy es ${today}.
 Divide la meta en 2 a 5 proyectos concretos, repartidos a lo largo del año, cada uno con 3 a 7 tareas accionables y cortas (verbo al inicio). Fechas realistas dentro de ${y} (o desde hoy si ${y} ya empezó).
@@ -1137,7 +1137,7 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
         <div class="np-lbl">Tus 3 enfoques para la próxima semana</div>
         <div class="np-focus">${[0, 1, 2].map(i => `<div class="np-focus-row"><span>${i + 1}</span><input class="np-input" data-focus="${i}" value="${esc(focus[i] || '')}" placeholder="${['Lo más importante', 'Segundo enfoque', 'Tercer enfoque'][i]}"></div>`).join('')}</div>
         ${rv?.ai ? `<div class="np-ai-out">${ms('auto_awesome')}<div>${esc(rv.ai).replace(/\n/g, '<br>')}</div></div>` : ''}
-        <div class="np-sh-foot"><button type="button" class="btn btn-ghost" data-ai>${ms('auto_awesome')}Resumen de Cortex</button><button type="button" class="btn btn-primary" data-save>${ms('save')}${rv ? 'Actualizar revisión' : 'Guardar revisión'}</button></div>
+        <div class="np-sh-foot"><button type="button" class="btn btn-ghost" data-ai>${ms('auto_awesome')}Resumen de Zelda</button><button type="button" class="btn btn-primary" data-save>${ms('save')}${rv ? 'Actualizar revisión' : 'Guardar revisión'}</button></div>
       </section>
       ${past.length ? `<section class="np-card"><div class="np-psec-h">${ms('history')}<b>Revisiones anteriores</b></div><div class="np-rv-past">${past.map(r => `<button type="button" class="np-rv-pi" data-goweek="${esc(r.id.slice(2))}"><span>${r.mood ? MOODS[r.mood - 1][0] : '📝'}</span><div><b>Semana del ${esc(fmtShort(r.id.slice(2)))}</b><small>${r.stats ? `${r.stats.tasks} tareas · ${r.stats.habPct}% hábitos` : ''}${(r.focus || []).filter(Boolean).length ? ' · ' + esc(r.focus.filter(Boolean)[0]) : ''}</small></div>${ms('chevron_right')}</button>`).join('')}</div></section>` : ''}
     </div>`;
@@ -1166,10 +1166,10 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
       const goals = goalsOfYear(new Date().getFullYear()).concat(goalsOfYear(defaultYear())).map(g => `- ${g.title}: ${goalProgress(g)}%`).join('\n') || '(sin metas)';
       const prompt = `Haz mi revisión semanal (${label}). Tareas completadas:\n${done}\nHábitos:\n${habs}\nMetas:\n${goals}\nNotas nuevas: ${st.notes}. Días de diario: ${st.diary}. Capturas sin procesar en la bandeja: ${st.inbox}.\nLo que salió bien: ${r.wins || '-'}\nLo que se atoró: ${r.blockers || '-'}\nMis enfoques: ${r.focus.filter(Boolean).join('; ') || '-'}\n\nDame: 1) un resumen honesto en 2-3 frases, 2) un patrón que notes, 3) 3 sugerencias concretas para la próxima semana. Breve, cálido y directo. Sin markdown pesado, usa viñetas con «•».`;
       try {
-        const txt = await askAI(prompt, 'Eres Cortex, el asistente de Nova Hub de Víctor (tatuador, trader y desarrollador en Veracruz). Hablas en español de México, cálido, directo y breve.', {maxTokens: 700});
+        const txt = await askAI(prompt, 'Eres Zelda, el asistente de Nova Hub de Víctor (tatuador, trader y desarrollador en Veracruz). Hablas en español de México, cálido, directo y breve.', {maxTokens: 700});
         r.ai = String(txt || '').replace(/\*\*/g, '').trim();
         store(r); renderReview();
-      } catch (err) { say('No pude generar el resumen'); btn.disabled = false; btn.innerHTML = `${ms('auto_awesome')}Resumen de Cortex`; }
+      } catch (err) { say('No pude generar el resumen'); btn.disabled = false; btn.innerHTML = `${ms('auto_awesome')}Resumen de Zelda`; }
     });
   }
 
