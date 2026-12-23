@@ -185,15 +185,20 @@
 
   /* ───────── <zelda-bot> ───────── */
   const css = document.createElement('style'); css.textContent = `zelda-bot{display:inline-block;position:relative;width:64px;height:64px;vertical-align:middle;line-height:0;-webkit-tap-highlight-color:transparent}zelda-bot canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;opacity:0;transition:opacity .25s}zelda-bot.on canvas{opacity:1}zelda-bot[view=head] canvas,zelda-bot[view=head] img{-webkit-mask-image:radial-gradient(circle closest-side,#000 90%,transparent 100%);mask-image:radial-gradient(circle closest-side,#000 90%,transparent 100%)}zelda-bot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .25s;animation:zeldaF 3.8s ease-in-out infinite}zelda-bot.on img{opacity:0;animation:none}@keyframes zeldaF{50%{transform:translateY(-3%)}}@media(prefers-reduced-motion:reduce){zelda-bot img{animation:none}}`; document.head.appendChild(css);
+  const kept = new Map(); // con k="…" se conserva el mismo cuadro cuando la app repinta la pantalla (sin parpadeo)
   class ZeldaBot extends HTMLElement {
     static get observedAttributes() { return ['mood']; }
     connectedCallback() {
-      if (this.bot) return; const view = this.getAttribute('view') || 'full'; if (!this.hasAttribute('aria-label')) this.setAttribute('aria-hidden', 'true');
+      if (this.bot) return; const view = this.getAttribute('view') || 'full', key = this.getAttribute('k'), old = key && kept.get(key + view);
+      if (old && !old.cv.isConnected) { this.replaceChildren(old.cv); this.classList.add('on'); this.bot = old.bot; this.bot.pause(false); this.bot.setMood(this.getAttribute('mood') || 'idle'); this.taps(); return; }
+      if (!this.hasAttribute('aria-label')) this.setAttribute('aria-hidden', 'true');
       this.innerHTML = `<img src="${BASE}${view === 'head' ? 'zelda-head' : 'zelda-full'}.webp?v=${VER}" alt="" draggable="false"><canvas></canvas>`; const cv = this.querySelector('canvas');
-      cv.addEventListener('zelda-ready', () => this.classList.add('on'), {once: true}); this.bot = make(cv, {view}); this.bot.setMood(this.getAttribute('mood') || 'idle');
-      if (this.hasAttribute('play')) this.addEventListener('click', () => { const l = ['wave', 'celebrate', 'wink', 'love']; this.n = (this.n || 0) + 1; this.bot.setMood(l[this.n % l.length]); if (this.n % 3 === 0) this.bot.spin(); clearTimeout(this.tm); this.tm = setTimeout(() => this.bot && this.bot.setMood(this.getAttribute('mood') || 'idle'), 2200); });
+      cv.addEventListener('zelda-ready', () => this.classList.add('on'), {once: true}); this.bot = make(cv, {view}); this.bot.setMood(this.getAttribute('mood') || 'idle'); if (key) { kept.set(key + view, {cv, bot: this.bot}); if (kept.size > 40) for (const [n, o] of kept) if (!o.cv.isConnected && o.cv !== cv) { o.bot.dispose(); kept.delete(n); break; } } this.taps();
     }
-    disconnectedCallback() { if (this.bot) { this.bot.dispose(); this.bot = null; this.classList.remove('on'); } }
+    taps() {
+      if (this.hasAttribute('play') && !this.tp && (this.tp = 1)) this.addEventListener('click', () => { const l = ['wave', 'celebrate', 'wink', 'love']; this.n = (this.n || 0) + 1; this.bot.setMood(l[this.n % l.length]); if (this.n % 3 === 0) this.bot.spin(); clearTimeout(this.tm); this.tm = setTimeout(() => this.bot && this.bot.setMood(this.getAttribute('mood') || 'idle'), 2200); });
+    }
+    disconnectedCallback() { if (this.bot) { if (!this.hasAttribute('k')) this.bot.dispose(); this.bot = null; this.classList.remove('on'); } }
     attributeChangedCallback(a, o, v) { if (this.bot && o !== v) this.bot.setMood(v || 'idle'); }
     /* gesto pasajero: vuelve solo al de siempre */
     flash(m, ms) { if (!this.bot) return; this.bot.setMood(m); clearTimeout(this.tm); this.tm = setTimeout(() => this.bot && this.bot.setMood(this.getAttribute('mood') || 'idle'), ms || 1800); }
