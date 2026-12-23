@@ -1186,6 +1186,7 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
   /* ═══════════════════════ 7b. DASHBOARD TIPO BENTO ═══════════════════════ */
   const TILES = [
     {id: 'hoy', label: 'Hoy', icon: 'wb_sunny', size: 'm'},
+    {id: 'briefing', label: 'Briefing diario', icon: 'newspaper', size: 'm'},
     {id: 'captura', label: 'Captura rápida', icon: 'bolt', size: 'm'},
     {id: 'enfoque', label: 'Enfoque (tareas)', icon: 'target', size: 'm'},
     {id: 'agenda', label: 'Agenda de hoy', icon: 'event', size: 's'},
@@ -1201,7 +1202,8 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
   const isBento = () => S().dashLayout === 'bento';
   const bentoCfg = () => {
     const c = S().bento && Array.isArray(S().bento.order) ? S().bento : {order: TILES.map(t => t.id), off: [], size: {}};
-    TILES.forEach(t => { if (!c.order.includes(t.id)) c.order.push(t.id); });
+    // Una tarjeta nueva entra junto a su vecina de fábrica (no hasta el final) y respeta el orden que ya elegiste.
+    TILES.forEach((t, i) => { if (!c.order.includes(t.id)) c.order.splice(i ? c.order.indexOf(TILES[i - 1].id) + 1 : 0, 0, t.id); });
     c.order = c.order.filter(id => TILES.some(t => t.id === id)); c.off = c.off || []; c.size = c.size || {};
     return c;
   };
@@ -1240,7 +1242,38 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
     return {html: `<div class="hm-grid mini">${cols}</div>`, st: streaks(k => !!cnt[k], all)};
   }
   const tileShell = (t, size, inner, go_) => `<section class="np-tile s-${size}" data-tile="${t.id}" ${go_ ? `data-go="${go_}"` : ''}><header>${ms(t.icon)}<b>${t.label}</b>${go_ ? `<button type="button" class="np-tile-go" data-go="${go_}" aria-label="Abrir">${ms('arrow_outward')}</button>` : ''}</header><div class="np-tile-b">${inner}</div></section>`;
+  // Briefing resumido para el Bento: clima, saludo y un titular por tema. Completo, en su sección.
+  const wxIcon = d => { d = String(d || '').toLowerCase(); return /torment/.test(d) ? 'thunderstorm' : /lluvi|llovi|chubas/.test(d) ? 'rainy' : /niev|graniz/.test(d) ? 'weather_snowy' : /niebla|neblina/.test(d) ? 'foggy' : /parcial|algo|medio|poco/.test(d) ? 'partly_cloudy_day' : /nub/.test(d) ? 'cloud' : 'sunny'; };
+  function briefTile(size) {
+    const b = (state.briefingHistory || [])[0], now = new Date();
+    if (!b || b.date !== todayY()) {
+      const off = S().briefingAuto === false, early = now.getHours() * 60 + now.getMinutes() < 510;
+      return `<div class="np-bf-wait"><p>${off ? 'El briefing automático está apagado.' : early ? 'Tu briefing llega hoy a las 8:30.' : 'Aún no llega tu briefing de hoy.'}</p><button type="button" class="np-mini" data-bfgen>${ms('auto_awesome')}Generar ahora</button></div>`;
+    }
+    const s = dedupeBriefSections(b.sections || {}), w = b.weather || {}, first = l => (l || [])[0]?.titulo;
+    const rows = [
+      ['event', 'Evento', first(s.orizaba), s.orizaba?.[0]?.cuando], ['public', 'Mundo', first(s.noticias)], ['smart_toy', 'IA', first(s.ia?.puntos) || s.ia?.resumen],
+      ['location_on', 'Orizaba y Veracruz', first(s.local)], ['brush', 'Idea de tatuaje', s.tatuaje?.titulo], ['lightbulb', 'Tecnología', first(s.tech)]
+    ].filter(x => x[2]).slice(0, size === 'l' ? 6 : size === 's' ? 0 : 3);
+    return `<div class="np-bf"><div class="np-bf-top">${w.ok ? `<div class="np-bf-wx">${ms(wxIcon(w.desc))}<b>${esc(w.tempC)}°</b><small>${esc(w.maxC)}° / ${esc(w.minC)}°<br>Lluvia ${esc(w.rainPct)}%</small></div>` : ''}<p>${esc(s.saludo || 'Tu briefing de hoy está listo.')}</p></div>
+      ${rows.length ? `<ul>${rows.map(([ic, l, t, k]) => `<li title="${esc(l)}">${ms(ic)}<b>${esc(t)}</b>${k ? `<small>${esc(k)}</small>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+  }
+  // Llegó o cambió el briefing con el dashboard abierto: solo se repintan sus tarjetas (no se pierde lo que estés escribiendo).
+  function refreshBriefTiles() {
+    if (!isBento() || curView() !== 'dashboard') return;
+    const c = bentoCfg();
+    ['hoy', 'briefing', 'trading'].forEach(id => { const el = document.querySelector(`#content .np-tile[data-tile="${id}"] .np-tile-b`); if (el) el.innerHTML = TILE_HTML[id](c.size[id] || TILES.find(t => t.id === id).size); });
+    bindBriefTile();
+  }
+  function bindBriefTile() {
+    document.querySelector('#content [data-bfgen]')?.addEventListener('click', async e => {
+      const btn = e.currentTarget; btn.disabled = true; btn.innerHTML = `<span class="np-spin sm"></span>Preparando…`;
+      try { await generateBriefing(); say('Briefing listo'); } catch (err) { console.warn('[NOVA HUB] briefing', err); say('No pude generar el briefing. Intenta de nuevo.'); }
+      refreshBriefTiles();
+    });
+  }
   const TILE_HTML = {
+    briefing: briefTile,
     hoy: () => {
       const b = (state.briefingHistory || [])[0];
       const d = new Date(), name = esc(S().username || 'Víctor');
@@ -1258,14 +1291,14 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
     revision: () => { const mon = mondayOf(new Date()), rv = (state.reviews || []).find(r => r.id === weekId(mon)); const st = weekStats(mon); const dow = new Date().getDay(); return rv ? `<div class="np-rvmini">${ms('task_alt')}<span>Revisión hecha. Enfoque: <b>${esc((rv.focus || []).filter(Boolean)[0] || '—')}</b></span></div>` : `<div class="np-rvmini">${ms(dow === 0 || dow === 1 ? 'notification_important' : 'insights')}<span>${dow === 0 ? '<b>Hoy toca tu revisión semanal.</b>' : `Esta semana: <b>${st.tasksDone.length}</b> tareas · <b>${st.habPct}%</b> hábitos`}</span></div>`; },
     trading: () => { const b = (state.briefingHistory || []).find(x => x.market); const m = b?.market; return m ? `<div class="np-trade"><span class="bf-mkt-v ${m.verdict === 'LONG' ? 'long' : m.verdict === 'SHORT' ? 'short' : 'wait'}">${esc(m.verdict)}</span><small>${esc(String(m.line || '').slice(0, 110))}</small></div>` : `<div class="np-muted">El veredicto llega con tu briefing de las 8:30.</div>`; }
   };
-  const TILE_GO = {enfoque: 'projects', agenda: 'calendar', habitos: 'habits', metas: 'goals', proyectos: 'projects', racha: 'habits', notas: 'notes', lab: 'apps', revision: 'review', trading: 'briefing', captura: 'inbox'};
+  const TILE_GO = {briefing: 'briefing', enfoque: 'projects', agenda: 'calendar', habitos: 'habits', metas: 'goals', proyectos: 'projects', racha: 'habits', notas: 'notes', lab: 'apps', revision: 'review', trading: 'briefing', captura: 'inbox'};
   function renderBento() {
     const content = document.getElementById('content'); if (!content) return;
     content.style.padding = '';
     document.body.classList.add('np-bento-on');
     const c = bentoCfg();
     const tiles = c.order.filter(id => !c.off.includes(id)).map(id => TILES.find(t => t.id === id));
-    content.innerHTML = `<div class="np-view np-bento"><div class="np-bgrid">${tiles.map(t => { try { return tileShell(t, c.size[t.id] || t.size, TILE_HTML[t.id](), TILE_GO[t.id]); } catch (e) { console.error(e); return ''; } }).join('')}</div>
+    content.innerHTML = `<div class="np-view np-bento"><div class="np-bgrid">${tiles.map(t => { try { return tileShell(t, c.size[t.id] || t.size, TILE_HTML[t.id](c.size[t.id] || t.size), TILE_GO[t.id]); } catch (e) { console.error(e); return ''; } }).join('')}</div>
       <button type="button" class="np-mini np-bento-cfg">${ms('tune')}Personalizar dashboard</button></div>`;
     const B = content;
     B.querySelectorAll('.np-tile-go,[data-go]').forEach(b => b.addEventListener('click', e => {
@@ -1293,6 +1326,7 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
     }));
     B.querySelectorAll('[data-openp]').forEach(r => r.addEventListener('click', e => { e.stopPropagation(); openProjectDetail(r.dataset.openp); }));
     B.querySelectorAll('[data-note]').forEach(r => r.addEventListener('click', e => { e.stopPropagation(); openNoteDetail(r.dataset.note); }));
+    bindBriefTile();
     B.querySelector('.np-bento-cfg').addEventListener('click', openBentoCfg);
   }
   function bentoCfgHTML() {
@@ -1368,7 +1402,7 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
     decorateProject, decorateNote, decorateHabits,
     projectsMode, mountProjSwitch, renderProjectsAlt,
     appsMode, afterApps, renderLab,
-    isBento, renderBento, settingsSections, applyLook,
+    isBento, renderBento, refreshBriefTiles, settingsSections, applyLook,
     openGoal, editGoal,
     views: {goals: renderGoals, review: renderReview}
   };

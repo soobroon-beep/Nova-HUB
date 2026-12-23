@@ -577,6 +577,24 @@ input[type=range]{accent-color:var(--np-tint);width:100%}
 .np-rvmini .material-symbols-outlined{font-size:1.6rem;color:var(--np-tint)}
 .np-trade{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .np-trade small{font-size:.78rem;color:var(--np-ink2);line-height:1.4}
+.np-tile[data-tile="briefing"]{background:linear-gradient(135deg,var(--np-glass) 45%,color-mix(in srgb,var(--np-tint) 16%,transparent))}
+.np-bf{display:flex;flex-direction:column;gap:10px;min-width:0}
+.np-bf-top{display:flex;align-items:center;gap:14px}
+.np-bf-top p{flex:1;min-width:0;margin:0;font-size:.84rem;line-height:1.4;color:var(--np-ink2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.np-bf-wx{display:flex;align-items:center;gap:7px;flex:none}
+.np-bf-wx .material-symbols-outlined{font-size:1.6rem;color:var(--np-tint)}
+.np-bf-wx b{font-size:1.5rem;font-weight:800;letter-spacing:-.03em;line-height:1}
+.np-bf-wx small{font-size:.68rem;line-height:1.3;color:var(--np-ink3);white-space:nowrap}
+.np-bf ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.np-bf li{display:flex;align-items:center;gap:8px;min-width:0;font-size:.82rem}
+.np-bf li .material-symbols-outlined{font-size:1rem;color:var(--np-tint);flex:none}
+.np-bf li b{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-bf li small{flex:none;max-width:42%;font-size:.7rem;color:var(--np-ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-tile.s-s .np-bf-top{flex-direction:column;align-items:flex-start;gap:8px}
+.np-tile.s-s .np-bf-top p{flex:none;-webkit-line-clamp:3;font-size:.78rem}
+.np-bf-wait{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:auto 0}
+.np-bf-wait p{margin:0;font-size:.86rem;color:var(--np-ink2)}
+@media (min-width:701px){.np-tile.s-l .np-bf ul{grid-template-columns:1fr 1fr;gap:8px 24px}}
 .np-bento-cfg{margin:16px auto 0;display:flex}
 @media (max-width:1100px){.np-bgrid{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:700px){
