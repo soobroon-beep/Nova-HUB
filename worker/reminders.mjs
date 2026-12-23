@@ -121,14 +121,17 @@ const enc = new TextEncoder();
 let tokCache = null;
 async function accessToken(sa, fetchFn = fetch) {
   if (tokCache && tokCache.exp - 120 > Date.now() / 1000 && tokCache.email === sa.client_email) return tokCache.tok;
+  tokCache = await signToken(sa, 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging', fetchFn); return tokCache.tok;
+}
+async function signToken(sa, scope, fetchFn) {
   const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''), der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
   const key = await crypto.subtle.importKey('pkcs8', der, {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['sign']);
   const iat = Math.floor(Date.now() / 1000), exp = iat + 3600;
-  const unsigned = b64u(enc.encode(JSON.stringify({alg: 'RS256', typ: 'JWT'}))) + '.' + b64u(enc.encode(JSON.stringify({iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat, exp})));
+  const unsigned = b64u(enc.encode(JSON.stringify({alg: 'RS256', typ: 'JWT'}))) + '.' + b64u(enc.encode(JSON.stringify({iss: sa.client_email, scope, aud: 'https://oauth2.googleapis.com/token', iat, exp})));
   const jwt = unsigned + '.' + b64u(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(unsigned)));
   const r = await fetchFn('https://oauth2.googleapis.com/token', {method: 'POST', headers: {'content-type': 'application/x-www-form-urlencoded'}, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + jwt});
   const j = await r.json(); if (!r.ok || !j.access_token) throw new Error('OAuth: ' + (j.error_description || j.error || r.status));
-  tokCache = {tok: j.access_token, exp, email: sa.client_email}; return j.access_token;
+  return {tok: j.access_token, exp, email: sa.client_email};
 }
 
 /* ───────── ronda programada ───────── */
@@ -179,6 +182,12 @@ export async function cachedHeadlines(base, H, fetchFn = fetch, nowMs = Date.now
       if (h && B.countHeadlines(h) >= 8 && nowMs - at < 8 * 3600000) return h; }
   } catch (e) { console.warn('titulares guardados', e.message); }
   return null;
+}
+// Con otro permiso (p. ej. buscar tu cuenta por correo al conectar el widget) se pide una llave aparte y no se guarda: la de los avisos no cambia
+async function authHeaders(env, fetchFn = fetch) {
+  const sa = typeof env.FIREBASE_SERVICE_ACCOUNT === 'string' ? JSON.parse(env.FIREBASE_SERVICE_ACCOUNT) : env.FIREBASE_SERVICE_ACCOUNT;
+  if (!sa || !sa.private_key) return null;
+  return {authorization: 'Bearer ' + await signToken(sa, 'https://www.googleapis.com/auth/identitytoolkit', fetchFn).then(t => t.tok), 'content-type': 'application/json'};
 }
 async function serviceHeaders(env, fetchFn = fetch) {
   const sa = typeof env.FIREBASE_SERVICE_ACCOUNT === 'string' ? JSON.parse(env.FIREBASE_SERVICE_ACCOUNT) : env.FIREBASE_SERVICE_ACCOUNT;
@@ -248,7 +257,7 @@ export default {
     // Widget de la pantalla de inicio → Bandeja de entrada
     if (req && new URL(req.url).pathname.startsWith('/widget/')) {
       try {
-        const deps = {service: () => serviceHeaders(env || {}), decode, encode};
+        const deps = {service: () => serviceHeaders(env || {}), authService: () => authHeaders(env || {}), decode, encode};
         if (/^\/widget\/ia(\/|$)/.test(new URL(req.url).pathname)) return await widgetIaRoute(req, {...deps, env: env || {}}); // widget «Zelda» → Mi IA
         return await widgetRoute(req, deps);
       }

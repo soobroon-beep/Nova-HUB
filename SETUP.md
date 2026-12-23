@@ -165,5 +165,5 @@ El widget «Nova Hub Captura» guarda en tu Bandeja lo que escribes en él y, co
 - Se conecta una sola vez: toca **Conectar** en el widget, se abre NOVA HUB y confirmas con tu sesión de Google.
 - Servidor: `worker/widget.mjs` (rutas `/widget/*` del Worker `nova-hub-push`). La llave del widget solo permite agregar a la Bandeja y contar cuántas cosas hay.
 - El widget «Mis pendientes» se conecta igual, pero pide permiso de lectura (`leer=1`): solo entonces su llave ve recordatorios, tareas, hábitos y el número de la Bandeja (`/widget/resumen`). Nunca notas ni diario.
-- El widget «Zelda» se conecta desde Mi IA (`worker/widget-ia.mjs`, rutas `/widget/ia*`): lee tu último resumen, los avisos y cuántas mejoras faltan por aprobar, y Zelda contesta lo que le escribes. Se desconecta en Mi IA → Conexiones.
+- El widget «Zelda» se conecta desde Mi IA (`worker/widget-ia.mjs`, rutas `/widget/ia*`): lee tu último resumen, los avisos, cuántas mejoras faltan por aprobar, tus citas del calendario de tatuajes (nunca los demás) y tu briefing (si es la misma cuenta de Google), y Zelda contesta lo que le escribes. Se desconecta en Mi IA → Conexiones.
 - Para cortarlo: Ajustes → Cuenta y nube → Captura rápida → **Desconectar**.

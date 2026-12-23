@@ -5,7 +5,9 @@
 //   2) El widget abre Mi IA con ?action=widget&id=<huella>. La app, con tu sesión, confirma y llama:
 //      POST /widget/ia/link    (token de tu sesión de Mi IA) {id} → widgetLinksIA/{huella} = tu cuenta de Mi IA.
 //      POST /widget/ia/unlink  (token de tu sesión de Mi IA) → desconecta todos tus widgets de Zelda.
-//   3) GET  /widget/ia         (llave del widget) → tu último resumen, avisos sin leer y mejoras por aprobar.
+//      Al conectar se guarda también cuál es tu cuenta de NOVA HUB (hub): la que tiene el MISMO correo verificado por Google.
+//   3) GET  /widget/ia         (llave del widget) → tu último resumen, avisos sin leer, mejoras por aprobar,
+//      tus citas de tatuaje (solo ese calendario, nunca los demás) y tu briefing de NOVA HUB. Solo lectura.
 //      POST /widget/ia/ask     (llave del widget) {text} → Zelda contesta; la charla queda en Mi IA → Chat.
 // En la base solo se guarda la huella, nunca la llave. Nada de esto escribe tus datos en los registros.
 import { fingerprint, verifySession } from './widget.mjs';
@@ -29,10 +31,44 @@ export function messages(md, max = 14) {
   return [...out.filter(m => m.k === 'idea'), ...out.filter(m => m.k !== 'idea')].slice(0, max);
 }
 
+/* ── Tus citas de tatuaje: SOLO el calendario de tatuajes ──
+   core = agenda de Mi IA (14 días) · hub = lo que comparte NOVA HUB (hoy y 3 días). En los días que cubren las dos, manda la más nueva. */
+const TATTOO = /tatuaj/i, DAY = 864e5, num = v => Number(v) || 0;
+const dayOf = ms => new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(ms));
+const local = (d, h) => Date.parse(`${d}T${h || '00:00'}:00-06:00`);
+export function citas(core, hub, now = Date.now(), max = 12) {
+  const ok = g => g && Array.isArray(g.events); if (!ok(core) && !ok(hub)) return {citas: null, citasAt: 0};
+  let L = !ok(core) ? [] : core.events.filter(e => e && TATTOO.test(e.cal || '') && num(e.startMs)).map(e => ({t: clip(e.title, 90), s: num(e.startMs), e: num(e.endMs) || num(e.startMs) + 36e5, all: /todo el día/.test(e.when || '')}));
+  if (ok(hub) && (!ok(core) || num(hub.at) >= num(core.at))) {
+    const days = [0, 1, 2, 3].map(i => dayOf(num(hub.at) + i * DAY));
+    L = [...L.filter(c => !days.includes(dayOf(c.s))), ...hub.events.filter(e => e && TATTOO.test(e.calName || '') && /^\d{4}-\d\d-\d\d$/.test(e.date || '')).map(e => {
+      const s = local(e.date, e.start); let f = e.start ? (e.end ? local(e.date, e.end) : s + 36e5) : s + DAY; if (f <= s) f += DAY;
+      return {t: clip(e.title, 90), s, e: f, all: !e.start};
+    })];
+  }
+  return {citas: L.filter(c => c.s && c.e >= now).sort((a, b) => a.s - b.s).slice(0, max), citasAt: Math.max(ok(core) ? num(core.at) : 0, ok(hub) ? num(hub.at) : 0)};
+}
+
+/* ── El briefing de NOVA HUB, en notas cortas ── */
+export function brief(entry) {
+  const s = entry && entry.sections; if (!s) return null;
+  const w = entry.weather && entry.weather.ok ? entry.weather : null, arr = v => Array.isArray(v) ? v : [], out = [];
+  const add = (k, t, d, p) => { t = clip(plain(t), 120); if (t) out.push({k, t, d: clip(plain(d), 230), ...(p ? {p: clip(p, 24)} : {})}); };
+  if (w) add('clima', `${w.desc}, de ${w.minC} a ${w.maxC} °C`, s.climaTip);
+  arr(s.noticias).slice(0, 4).forEach(x => add('mundo', x.titulo, x.resumen));
+  arr(s.ia && s.ia.puntos).slice(0, 3).forEach(x => add('ia', x.titulo, x.resumen));
+  arr(s.ia && s.ia.aplicar).slice(0, 3).forEach(x => add('app', x.avance || x.proyecto, x.idea, x.proyecto));
+  if (s.tatuaje) add('tatuaje', s.tatuaje.titulo, s.tatuaje.idea);
+  arr(s.orizaba).slice(0, 3).forEach(x => add('evento', x.titulo, [x.cuando, x.donde].filter(Boolean).join(' · ')));
+  arr(s.local).slice(0, 2).forEach(x => add('local', x.titulo, x.resumen));
+  arr(s.tech).slice(0, 2).forEach(x => add('tech', x.titulo, x.resumen));
+  return out.length ? {f: String(entry.date || ''), items: out} : null;
+}
+
 const hits = new Map();
 function allowed(ip, now) { const h = (hits.get(ip) || []).filter(t => now - t < 60000); if (h.length >= 30) return false; h.push(now); if (hits.size > 5000) hits.clear(); hits.set(ip, h); return true; }
 
-export async function widgetIaRoute(req, {service, decode, encode, env}, fetchFn = fetch, now = Date.now(), chain = serverChain) {
+export async function widgetIaRoute(req, {service, authService, decode, encode, env}, fetchFn = fetch, now = Date.now(), chain = serverChain) {
   const path = new URL(req.url).pathname.replace(/\/$/, ''), origin = req.headers.get('origin') || '', local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
   const cors = {'access-control-allow-origin': local ? origin : ORIGIN, 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400', vary: 'origin'};
   const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {...cors, 'content-type': 'application/json', 'cache-control': 'no-store'}});
@@ -59,7 +95,13 @@ export async function widgetIaRoute(req, {service, decode, encode, env}, fetchFn
       const cur = await call(`${base}/widgetLinksIA/${id}`); // una huella ya conectada a otra cuenta no se puede tomar
       if (!cur.ok && cur.status !== 404) return json({error: 'No se pudo leer la conexión'}, 502);
       if (cur.ok && decode((cur.j.fields || {}).uid) !== uid) return json({error: 'Ese widget ya está conectado a otra cuenta'}, 409);
-      writes.unshift({update: {name: nameOf('widgetLinksIA/' + id), fields: {uid: encode(uid), at: encode(now)}}, ...(cur.ok ? {} : {currentDocument: {exists: false}})});
+      // Tu cuenta de NOVA HUB: solo si Google verificó tu correo. Si no se encuentra, el widget se conecta igual, sin briefing.
+      let hub = '';
+      if (who.email && who.email_verified === true && authService) try {
+        const r = await fetchFn(`https://identitytoolkit.googleapis.com/v1/projects/${pid}/accounts:lookup`, {method: 'POST', headers: await authService(), body: JSON.stringify({email: [String(who.email).toLowerCase()]})});
+        const u = r.ok ? ((await r.json()).users || [])[0] : null; if (u && !u.disabled && /^[\w-]+$/.test(u.localId || '')) hub = u.localId; if (!r.ok) console.warn('widget ia: sin cuenta de Nova Hub', r.status);
+      } catch { console.warn('widget ia: sin cuenta de Nova Hub'); }
+      writes.unshift({update: {name: nameOf('widgetLinksIA/' + id), fields: {uid: encode(uid), at: encode(now), ...(hub ? {hub: encode(hub)} : {})}}, ...(cur.ok ? {} : {currentDocument: {exists: false}})});
     }
     if (writes.length) { const c = await call(`${base}:commit`, {method: 'POST', body: JSON.stringify({writes})}); if (!c.ok) return json({error: 'No se pudo guardar la conexión'}, 502); }
     return json({ok: true});
@@ -74,10 +116,15 @@ export async function widgetIaRoute(req, {service, decode, encode, env}, fetchFn
 
   if (path === '/widget/ia') {
     let reps, props; try { [reps, props] = await Promise.all([list(core, 'reports', 'at', 20), list(core, 'proposals', 'at', 40)]); } catch { return json({error: 'La nube no respondió'}, 502); }
+    // Agenda y briefing: si algo de esto falla, el resumen sale igual
+    const hub = String(decode((l.j.fields || {}).hub) || '');
+    const [cg, hd] = await Promise.all([call(`${core}?mask.fieldPaths=gcal`).catch(() => ({})), /^[\w-]+$/.test(hub) ? call(`${base}/users/${hub}?mask.fieldPaths=briefings&mask.fieldPaths=gcalAgenda`).catch(() => ({})) : {}]);
+    const C = cg.ok ? flat(cg.j) : {}, U = hd.ok ? flat(hd.j) : {}, bs = (Array.isArray(U.briefings) ? U.briefings : []).filter(b => b && b.sections).sort((a, b) => String(b.date).localeCompare(String(a.date)) || num(b.id) - num(a.id));
     const last = reps.find(r => r.kind === 'daily') || reps.find(r => r.kind === 'weekly');
     return json({linked: true, at: last ? Number(last.at) || 0 : 0, msgs: last ? messages(last.text) : [],
       avisos: reps.filter(r => r.alert === true && r.read !== true).slice(0, 5).map(r => ({t: clip(plain(r.title), 140), at: Number(r.at) || 0})),
-      mejoras: props.filter(p => p.status === 'pendiente').length});
+      mejoras: props.filter(p => p.status === 'pendiente').length,
+      ...citas(C.gcal, U.gcalAgenda, now), hub: !!hub, brief: brief(bs[0])});
   }
 
   const text = String(body.text || '').trim().slice(0, MAX_ASK); if (!text) return json({error: 'Texto vacío'}, 400);
