@@ -14,6 +14,7 @@
 import * as B from './briefing.mjs';
 import * as AI from './ai.mjs';
 import { widgetRoute } from './widget.mjs';
+import { widgetIaRoute } from './widget-ia.mjs';
 
 const TZ_DEFAULT = 'America/Mexico_City', WINDOW_MIN = 3, APP_URL = 'https://soobroon-beep.github.io/Nova-HUB/';
 const FIELDS = ['reminders', 'routines', 'fcmTokens', 'routineNotified', 'tz', 'settings', 'briefings', 'briefingLock'];
@@ -246,7 +247,11 @@ export default {
     if (req) { const pth = new URL(req.url).pathname; if (pth === '/ai' || pth.startsWith('/ai/')) return AI.aiRoute(req, env || {}); }
     // Widget de la pantalla de inicio → Bandeja de entrada
     if (req && new URL(req.url).pathname.startsWith('/widget/')) {
-      try { return await widgetRoute(req, {service: () => serviceHeaders(env || {}), decode, encode}); }
+      try {
+        const deps = {service: () => serviceHeaders(env || {}), decode, encode};
+        if (/^\/widget\/ia(\/|$)/.test(new URL(req.url).pathname)) return await widgetIaRoute(req, {...deps, env: env || {}}); // widget «Zelda» → Mi IA
+        return await widgetRoute(req, deps);
+      }
       catch (e) { console.error('widget', e.message); return new Response(JSON.stringify({error: 'El servidor falló, inténtalo otra vez'}), {status: 500, headers: {'content-type': 'application/json', 'access-control-allow-origin': 'https://soobroon-beep.github.io'}}); }
     }
     // Titulares reales para «Generar ahora» en la app (el navegador no puede leer Google Noticias directo)
