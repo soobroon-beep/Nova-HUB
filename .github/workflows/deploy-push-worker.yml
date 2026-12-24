@@ -40,7 +40,7 @@ jobs:
           if [ -n "$AI_CF_TOKEN" ] && [ -n "$AI_CF_ACCOUNT" ]; then
             printf '%s' "$AI_CF_TOKEN" | npx --yes wrangler@4 secret put AI_CF_TOKEN --config worker/wrangler.toml
             printf '%s' "$AI_CF_ACCOUNT" | npx --yes wrangler@4 secret put AI_CF_ACCOUNT --config worker/wrangler.toml
-          else echo "Aviso: faltan AI_CF_TOKEN y AI_CF_ACCOUNT; la IA sigue en la cuenta compartida."; fi
+          else echo "Aviso: faltan AI_CF_TOKEN y AI_CF_ACCOUNT; por ahora solo contesta Groq (y Pollinations de respaldo)."; fi
       - name: Probar cada IA del selector (solo informa)
         continue-on-error: true
         run: |

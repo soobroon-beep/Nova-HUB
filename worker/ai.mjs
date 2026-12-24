@@ -78,7 +78,7 @@ const wantsJson = msgs => (msgs || []).some(m => m && m.role === 'system' && /js
 
 /* ───────── Cloudflare Workers AI ─────────
    Con AI_CF_TOKEN y AI_CF_ACCOUNT (secretos de este repo) usa la cuenta de tus apps personales, con su propio cupo diario.
-   Mientras no existan, usa el enlace AI de la cuenta donde vive este servidor (la misma de VORTEX). Nunca mezcla las dos. */
+   Sin ellos, no hay Cloudflare: el cupo de la cuenta donde vive este servidor es de VORTEX y no se toca (por eso wrangler.toml no trae [ai]). */
 export const ownCF = env => !!(env && env.AI_CF_TOKEN && env.AI_CF_ACCOUNT);
 export const hasCF = env => ownCF(env) || !!(env && env.AI);
 export async function cfRun(env, model, input, fetchFn = fetch) {

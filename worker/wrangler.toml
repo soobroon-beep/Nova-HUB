@@ -8,6 +8,5 @@ workers_dev = true
 [triggers]
 crons = ["* * * * *"]
 
-# IA open source gratis de tu cuenta de Cloudflare (Workers AI, cupo diario sin costo): la usan NOVA HUB, Cortex, el briefing y Neural Brain
-[ai]
-binding = "AI"
+# Aquí NO va el enlace [ai]: usaría el cupo de la cuenta donde vive este servidor, que es la de VORTEX (para el público).
+# La IA de Cloudflare de las apps personales entra con los secretos AI_CF_TOKEN y AI_CF_ACCOUNT (otra cuenta, otro cupo).
