@@ -63,11 +63,11 @@ test('IA en la app: si tu servidor contesta, no se prueba nada más', async () =
 
 test('IA en el servidor: Groq primero, luego Cloudflare Workers AI, sin salir a internet', async () => {
   const AI = await import('../worker/ai.mjs'), runs = [];
-  const env = {GROQ_KEY: 'gsk_x', AI: {run: async (m, inp) => { runs.push(m); if (m.includes('gpt-oss')) throw new Error('cupo'); return {response: 'Buenos días'}; }}};
+  const env = {GROQ_KEY: 'gsk_x', AI: {run: async (m, inp) => { runs.push(m); if (m.includes('gemma')) throw new Error('cupo'); return {response: 'Buenos días'}; }}};
   const fake = async () => new Response('{"error":"rate"}', {status: 429});
-  const r = await AI.chat([{role: 'user', content: 'hola'}], {fetchFn: fake, env, server: true});
+  const r = await AI.chat([{role: 'user', content: 'hola'}], {fetchFn: fake, env, server: true, sleep: async () => {}});
   assert.strictEqual(r.text, 'Buenos días'); assert.match(r.model, /Cloudflare/);
-  assert.deepStrictEqual(runs, ['@cf/openai/gpt-oss-120b', '@cf/meta/llama-3.3-70b-instruct-fp8-fast']);
+  assert.deepStrictEqual(runs, ['@cf/google/gemma-4-26b-a4b-it', '@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash']);
 });
 
 test('ruta /ai del servidor: contesta como OpenAI, bloquea orígenes ajenos y quita imágenes', async () => {
@@ -263,7 +263,7 @@ test('IA elegida: contesta primero esa; si falla sigue otra y dice cuál contest
   const env = {AI: {run: async m => { runs.push(m); if (m.includes(bad || '#')) throw new Error('caída'); return {choices: [{message: {content: 'hola desde ' + m}}]}; }}};
   const go = pick => AI.aiRoute(new Request('https://x/ai', {method: 'POST', headers: {origin: 'https://soobroon-beep.github.io'}, body: JSON.stringify({pick, task: 'chat', messages: [{role: 'system', content: 'habla de json'}, {role: 'user', content: 'x'}]})}), env).then(r => r.json());
   assert.strictEqual((await go('gemma')).used, 'gemma'); assert.deepStrictEqual(runs, ['@cf/google/gemma-4-26b-a4b-it']);
-  bad = 'gemma'; const r = await go('gemma'); assert.strictEqual(r.used, 'gpt-oss'); assert.match(r.choices[0].message.content, /gpt-oss-120b/);
+  bad = 'gemma'; const r = await go('gemma'); assert.strictEqual(r.used, 'glm'); assert.match(r.choices[0].message.content, /glm-4.7/);
 });
 
 test('IA: sin cupo del día en Cloudflare no insiste con cada modelo, y el selector lo muestra descansando', async () => {
@@ -289,4 +289,24 @@ test('IA: con la cuenta propia de Cloudflare nunca toca la cuenta compartida con
   assert.strictEqual(r.text, 'propia'); assert.match(got[0], /accounts\/acc\/ai\/run\/@cf\/meta\/llama-3\.3/); assert.strictEqual(got[1], 'Bearer tk');
   const lim = async () => new Response(JSON.stringify({success: false, errors: [{code: 4006, message: 'you have used up your daily free allocation of 10,000 neurons'}]}), {status: 429});
   assert.strictEqual(await AI.serverChain(env, [{role: 'user', content: 'x'}], {task: 'chat'}, lim), null); assert.strictEqual(shared, 0); assert.ok(AI.modelStates(env).every(m => m.state === 'rest')); AI.clearRest();
+});
+
+// Groq de mentira con su límite real del plan gratis: 8,000 tokens por minuto (entrada + salida reservada)
+const groq8k = log => async (u, o) => { const b = JSON.parse(o.body), n = b.messages.reduce((a, m) => a + m.content.length, 0) / 3.3 + b.max_tokens; log.push([b.model, Math.round(n)]); return n > 8000 ? new Response('{}', {status: 413}) : new Response(JSON.stringify({choices: [{message: {content: 'Muy bien, ¿y tú?'}}]})); };
+const cfOut = {run: async () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); }};
+
+test('IA: con mucho contexto y Cloudflare sin cupo, Groq contesta igual (recortado) y con la IA elegida', async () => {
+  const AI = await import('../worker/ai.mjs'); AI.clearRest(); const log = [];
+  const msgs = [{role: 'system', content: 'INICIO ' + 'dato del cerebro '.repeat(2600) + ' FINAL'}, {role: 'user', content: 'como estas'}];
+  const r = await AI.serverChain({GROQ_KEY: 'k', AI: cfOut}, msgs, {task: 'chat', pick: 'qwen', maxTokens: 1600}, groq8k(log));
+  assert.strictEqual(r.used, 'qwen'); assert.ok(log.every(x => x[1] <= 8000));
+  const s = AI.shrink(msgs, 3000); assert.ok(AI.tokensOf(s) <= 3000); assert.ok(s[0].content.startsWith('INICIO') && s[0].content.endsWith('FINAL')); assert.strictEqual(s[1].content, 'como estas'); AI.clearRest();
+});
+
+test('IA: si todas están en el límite por minuto, espera a que se libere una; si es el límite del día, no espera', async () => {
+  const AI = await import('../worker/ai.mjs'); AI.clearRest(); let n = 0, slept = 0;
+  const f = async () => ++n <= 3 ? new Response('{}', {status: 429, headers: {'retry-after': '7'}}) : new Response(JSON.stringify({choices: [{message: {content: 'ya estoy'}}]}));
+  assert.strictEqual((await AI.serverChain({GROQ_KEY: 'k'}, [{role: 'user', content: 'x'}], {task: 'chat', sleep: async ms => { slept = ms; }}, f)).text, 'ya estoy'); assert.ok(slept > 5000 && slept < 9000); AI.clearRest(); slept = 0;
+  const day = async () => new Response('{}', {status: 429, headers: {'retry-after': '9000'}}), tried = [];
+  assert.strictEqual(await AI.serverChain({GROQ_KEY: 'k'}, [{role: 'user', content: 'x'}], {task: 'chat', tried, sleep: async ms => { slept = ms; }}, day), null); assert.strictEqual(slept, 0); assert.strictEqual(tried.length, 3); AI.clearRest();
 });

@@ -22,7 +22,8 @@ export const LABEL = 'IA gratuita · modelos abiertos';
 export const OPEN_AI = {
   chat: {
     groq: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'],
-    wai: ['@cf/openai/gpt-oss-120b', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/openai/gpt-oss-20b']
+    // primero las que menos gastan del cupo diario (Gemma gasta 3 veces menos que GPT-OSS 120B): rinde muchos más mensajes
+    wai: ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/openai/gpt-oss-20b', '@cf/openai/gpt-oss-120b', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct']
   },
   json: { // respuestas que deben ser JSON (briefing, Agregar con IA): modelos que respetan mejor el formato
     groq: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'],
@@ -88,14 +89,31 @@ export async function cfRun(env, model, input, fetchFn = fetch) {
   return j.result;
 }
 
+/* ───────── Tamaño del mensaje ─────────
+   El plan gratis de Groq acepta 8,000 tokens por minuto y modelo, contando lo que se manda MÁS lo que se reserva para contestar:
+   un mensaje más grande se rechaza siempre (413), aunque esa IA esté libre. Por eso a Groq se le manda recortado. */
+const GROQ_TPM = 7400, chars = msgs => msgs.reduce((a, m) => a + String(m.content || '').length, 0);
+export const tokensOf = msgs => Math.ceil(chars(msgs) / 3) + msgs.length * 6; // estimación prudente para español
+export function shrink(msgs, maxTokens) { // recorta por en medio el mensaje más largo hasta que quepa (conserva instrucciones al inicio y lo último)
+  const out = msgs.map(m => ({...m}));
+  for (let i = 0; i < 40 && tokensOf(out) > maxTokens; i++) {
+    const m = out.reduce((a, b) => b.content.length > a.content.length ? b : a), over = (tokensOf(out) - maxTokens) * 3 + 60, keep = Math.max(300, m.content.length - over, Math.floor(m.content.length * .5));
+    if (keep >= m.content.length) break;
+    const head = Math.ceil(keep * .7); m.content = m.content.slice(0, head) + '\n[…recortado…]\n' + m.content.slice(m.content.length - (keep - head));
+  }
+  return out;
+}
+
 /* ───────── En el servidor: Groq y Cloudflare Workers AI directo (sin pasar por internet) ───────── */
 export async function serverChain(env, messages, o = {}, fetchFn = fetch) {
   const json = o.task === 'json' || (!o.task && wantsJson(messages)), T = OPEN_AI[json ? 'json' : 'chat']; // json: Groq valida que la respuesta sea JSON correcto
   const max_tokens = Math.min(+o.maxTokens || +o.max_tokens || 1200, 4000), temperature = Number.isFinite(+o.temperature) ? +o.temperature : .5;
-  const end = Date.now() + (o.budget || 90000), left = () => end - Date.now(), tried = [];
+  const end = Date.now() + (o.budget || 90000), left = () => end - Date.now(), tried = o.tried || [];
+  const big = tokensOf(messages) + max_tokens > GROQ_TPM, gOut = big ? Math.min(max_tokens, json ? 3000 : 1600) : max_tokens, soon = []; // soon: IAs de Groq que se liberan en segundos
   const routes = [], seen = new Set(), think = m => /qwen3|glm-|gemma-4|nemotron/.test(m); // modelos que «piensan»: sin apagarlo gastan los tokens pensando y contestan vacío
   const groq = m => env && env.GROQ_KEY && !seen.has('g' + m) && seen.add('g' + m) && routes.push(['Groq', m, async (msgs, ms) => {
-    const r = await fetchFn('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + env.GROQ_KEY}, body: JSON.stringify(Object.assign({model: m, messages: msgs, max_tokens, temperature}, /gpt-oss/.test(m) ? {reasoning_effort: 'low'} : /qwen/.test(m) ? {reasoning_effort: 'none'} : {}, json ? {response_format: {type: 'json_object'}} : {})), signal: AbortSignal.timeout(ms)});
+    const send = room => fetchFn('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + env.GROQ_KEY}, body: JSON.stringify(Object.assign({model: m, messages: shrink(msgs, room - gOut), max_tokens: gOut, temperature}, /gpt-oss/.test(m) ? {reasoning_effort: 'low'} : /qwen/.test(m) ? {reasoning_effort: 'none'} : {}, json ? {response_format: {type: 'json_object'}} : {})), signal: AbortSignal.timeout(ms)});
+    let r = await send(GROQ_TPM); if (r.status === 413) r = await send(Math.max(gOut + 900, GROQ_TPM * .6)); // todavía grande: una vez más, más corto
     if (!r.ok) { const e = new AIError('groq ' + r.status, kindOf(r.status), r.status); e.retry = +(r.headers.get('retry-after') || 0); throw e; } return textOf(await r.json());
   }]);
   const wai = m => hasCF(env) && !seen.has('c' + m) && seen.add('c' + m) && routes.push(['Cloudflare', m, async (msgs, ms) => {
@@ -106,7 +124,8 @@ export async function serverChain(env, messages, o = {}, fetchFn = fetch) {
   const pick = CATALOG.find(c => c.id === o.pick);
   if (pick) { if (pick.groq) groq(pick.groq); if (pick.wai) wai(pick.wai); }
   const first = routes.length; T.groq.forEach(groq); T.wai.forEach(wai);
-  const auto = routes.splice(first); routes.push(...auto.filter(r => !resting(r[0], r[1])), ...auto.filter(r => resting(r[0], r[1])));
+  const auto = routes.splice(first); // orden: las libres donde cabe completo → Groq recortado → las que descansan
+  const late = r => resting(r[0], r[1]) ? 2 : big && r[0] === 'Groq' ? 1 : 0; for (const n of [0, 1, 2]) routes.push(...auto.filter(r => late(r) === n));
   let cfOver = false;
   for (const [who, m, fn] of routes) {
     if (left() < 4000) break;
@@ -115,7 +134,13 @@ export async function serverChain(env, messages, o = {}, fetchFn = fetch) {
       const text = clean(await fn(messages, Math.min(o.timeout || 55000, left())));
       if (text && text.length > 1 && !looksBad(text) && !noCredit(text)) { rest.delete(who + '|' + m); return {text, model: modelName(m) + ' · ' + who, used: idOf(m), tried}; }
       tried.push(m + ': vacío');
-    } catch (e) { tried.push(m + ': ' + String(e && e.message || e).slice(0, 60)); noteFail(who, m, e); if (who === 'Cloudflare' && dayOver(e)) cfOver = true; }
+    } catch (e) { tried.push(m + ': ' + String(e && e.message || e).slice(0, 60)); noteFail(who, m, e); if (who === 'Groq' && e && e.status === 429 && e.retry <= 30) soon.push([Date.now() + (e.retry || 8) * 1000, who, m, fn]); if (who === 'Cloudflare' && dayOver(e)) cfOver = true; }
+  }
+  // Todas ocupadas: el límite por minuto de Groq se libera en segundos. Se espera a la primera en vez de rendirse.
+  for (const [at, who, m, fn] of soon.sort((a, b) => a[0] - b[0]).slice(0, 2)) {
+    const w = Math.max(0, at - Date.now()) + 400; if (left() < w + 6000) break; await (o.sleep || sleep)(w);
+    try { const text = clean(await fn(messages, Math.min(o.timeout || 55000, left()))); if (text && text.length > 1 && !looksBad(text)) { rest.delete(who + '|' + m); return {text, model: modelName(m) + ' · ' + who, used: idOf(m), tried}; } }
+    catch (e) { tried.push(m + ' (2.º intento): ' + String(e && e.message || e).slice(0, 60)); noteFail(who, m, e); }
   }
   if (tried.length) console.log('IA del servidor sin respuesta:', tried.join(' | '));
   return null;
@@ -199,8 +224,8 @@ export async function aiRoute(req, env, fetchFn = fetch) {
   const msgs = (Array.isArray(b.messages) ? b.messages.slice(-16) : []).map(m => ({role: ['system', 'user', 'assistant'].includes(m && m.role) ? m.role : 'user', content: typeof (m && m.content) === 'string' ? m.content : Array.isArray(m && m.content) ? m.content.filter(p => p && p.type === 'text').map(p => p.text).join('\n') : ''}));
   if (!msgs.length) return json({error: 'Sin mensajes'}, 400);
   const task = ['json', 'chat'].includes(b.task) ? b.task : (wantsJson(msgs) ? 'json' : 'chat');
-  const r = await serverChain(env, msgs, {task, max_tokens: b.max_tokens, temperature: b.temperature, pick: b.pick, budget: 80000, timeout: 30000}, fetchFn).catch(() => null);
-  if (!r) return json({error: 'Las IAs del servidor no respondieron'}, 503);
+  const tried = [], r = await serverChain(env, msgs, {tried, task, max_tokens: b.max_tokens, temperature: b.temperature, pick: b.pick, budget: 80000, timeout: 30000}, fetchFn).catch(() => null);
+  if (!r) return json({error: 'Las IAs del servidor no respondieron', tried}, 503);
   return json({object: 'chat.completion', model: r.model, used: r.used, tried: b.pick ? r.tried : undefined, choices: [{index: 0, message: {role: 'assistant', content: r.text}, finish_reason: 'stop'}]});
 }
 
