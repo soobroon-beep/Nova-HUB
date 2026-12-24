@@ -39,7 +39,6 @@ export const CATALOG = [
   {id: 'gemma', wai: '@cf/google/gemma-4-26b-a4b-it'},
   {id: 'glm', wai: '@cf/zai-org/glm-4.7-flash'},
   {id: 'mistral', wai: '@cf/mistralai/mistral-small-3.1-24b-instruct'},
-  {id: 'nemotron', wai: '@cf/nvidia/nemotron-3-120b-a12b'},
   {id: 'gpt-oss-mini', groq: 'openai/gpt-oss-20b', wai: '@cf/openai/gpt-oss-20b'}
 ];
 const idOf = m => (CATALOG.find(c => c.groq === m || c.wai === m) || {}).id || '';

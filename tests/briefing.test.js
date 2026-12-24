@@ -270,7 +270,7 @@ test('IA: sin cupo del día en Cloudflare no insiste con cada modelo, y el selec
   const AI = await import('../worker/ai.mjs'); AI.clearRest(); let n = 0;
   const env = {AI: {run: async () => { n++; throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); }}};
   assert.strictEqual(await AI.serverChain(env, [{role: 'user', content: 'x'}], {task: 'chat'}), null); assert.strictEqual(n, 1);
-  const st = (await (await AI.aiRoute(new Request('https://x/ai/models'), env)).json()).models; assert.ok(st.length >= 8 && st.every(m => m.state === 'rest')); AI.clearRest();
+  const st = (await (await AI.aiRoute(new Request('https://x/ai/models'), env)).json()).models; assert.ok(st.length >= 7 && st.every(m => m.state === 'rest')); AI.clearRest();
   assert.ok(AI.modelStates(env).every(m => m.state === 'ok'));
 });
 
