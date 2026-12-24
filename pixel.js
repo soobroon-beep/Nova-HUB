@@ -17,7 +17,6 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mobile = () => innerWidth <= 900;
   const nrm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const VX = 'https://vortex-push.soobroon.workers.dev'; // tu servidor (el mismo de VORTEX): reenvía la IA gratuita con la clave de la app
   const GEN_URL = 'https://gen.pollinations.ai/v1/chat/completions', POLLEN_KEY = 'sk_1XvEYtOmiFixsgMve0FAqQz5ghhy7FFT'; // respaldo directo (Pollinations, gratuito)
   const accent = () => { const c = CFG().color; if (c && c !== 'auto') return c; try { return H().accent() || '#38d9ff'; } catch { return '#38d9ff'; } };
 
@@ -237,7 +236,7 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
     const body = JSON.stringify({model: 'deepseek', messages, max_tokens: maxTokens, temperature: .4}); // modelo abierto
     const read = async r => { if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(), t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content; if (!t) throw new Error('vacía'); return t; };
     let last; // 1) tu servidor NOVA HUB (Groq / Cloudflare), 2) el de VORTEX, 3) Pollinations directo
-    for (const [url, key] of [['https://nova-hub-push.soobroon.workers.dev/ai', ''], [VX + '/ai', ''], [GEN_URL, POLLEN_KEY]]) {
+    for (const [url, key] of [['https://nova-hub-push.soobroon.workers.dev/ai', ''], [GEN_URL, POLLEN_KEY]]) {
       try { const t = await read(await fetchT(url, {method: 'POST', headers: Object.assign({'content-type': 'application/json'}, key ? {authorization: 'Bearer ' + key} : {}), body}, 35000)); if (/enough credits|top up|insufficient (balance|credits)/i.test(t) && t.length < 800) throw new Error('sin créditos'); return t; } catch (e) { last = e; }
     }
     throw last;
@@ -392,12 +391,7 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
   function relMic() { clearInterval(mTimer); mTimer = 0; try { mStream && mStream.getTracks().forEach(t => t.stop()); } catch {} mStream = null; try { mCtx && mCtx.close(); } catch {} mCtx = null; }
   async function transcribe(blob) {
     const wav = VL().wavBase64(await VL().audioSamples(blob));
-    const body = {model: 'openai-audio', temperature: 0, max_tokens: 300, messages: [{role: 'system', content: VL().TRANSCRIBE || 'Eres un transcriptor. Escribe EXACTAMENTE lo que dice la persona en el audio, en español, sin responderle, sin comillas y sin agregar nada. Si no se entiende nada, responde solo: ""'}, {role: 'user', content: [{type: 'text', text: 'Transcribe este audio.'}, {type: 'input_audio', input_audio: {data: wav, format: 'wav'}}]}]};
-    try { // 1) tu servidor NOVA HUB: Whisper open source gratis (Groq / Cloudflare)
-      return (await VL().whisper(wav)).replace(/^["«“\s]+|["»”\s]+$/g, '').trim();
-    } catch (e) { console.warn('Zelda voz (NOVA HUB)', e); }
-    const r = await fetchT(VX + '/ai', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}, 30000); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json(), m = j && j.choices && j.choices[0] && j.choices[0].message || {}; return String(m.content || (m.audio && m.audio.transcript) || '').replace(/^["«“\s]+|["»”\s]+$/g, '').trim();
+    return (await VL().whisper(wav)).replace(/^["«“\s]+|["»”\s]+$/g, '').trim(); // tu servidor NOVA HUB: Whisper abierto y gratis (Groq → Cloudflare)
   }
   async function recordVoice() {
     try { mStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}}); }

@@ -42,7 +42,7 @@ test('titulares reales: RSS de Google Noticias, sin repetidos y sin cripto en el
   assert.match(p, /sin titulares disponibles/);
 });
 
-test('IA en la app: primero tu servidor NOVA HUB, luego VORTEX y salta lo que pide créditos', async () => {
+test('IA en la app: primero tu servidor NOVA HUB, nunca el de VORTEX, y salta lo que pide créditos', async () => {
   const AI = await import('../worker/ai.mjs'), tried = [];
   const fake = async (url, init) => { const b = JSON.parse(init.body); const who = url.includes('nova-hub') ? 'nh' : url.includes('vortex') ? 'vx' : url.includes('gen.') ? 'gen' : 'old'; tried.push(b.model + '@' + who);
     if (who === 'nh') return new Response('{"error":"Las IAs del servidor no respondieron"}', {status: 503});
@@ -51,7 +51,7 @@ test('IA en la app: primero tu servidor NOVA HUB, luego VORTEX y salta lo que pi
     return new Response(JSON.stringify({choices: [{message: {content: '<think>x</think>Hola Payi'}}]})); };
   const r = await AI.chat([{role: 'user', content: 'hola'}], {fetchFn: fake});
   assert.deepStrictEqual(r, {text: 'Hola Payi', model: 'pollinations'});
-  assert.deepStrictEqual(tried, ['openai@nh', 'openai@vx', 'deepseek@gen', 'openai@old'], 'sin créditos en Pollinations no insiste con cada modelo');
+  assert.deepStrictEqual(tried, ['openai@nh', 'deepseek@gen', 'openai@old'], 'sin créditos en Pollinations no insiste con cada modelo');
 });
 
 test('IA en la app: si tu servidor contesta, no se prueba nada más', async () => {
@@ -78,7 +78,7 @@ test('ruta /ai del servidor: contesta como OpenAI, bloquea orígenes ajenos y qu
   assert.strictEqual(ok.status, 200); assert.strictEqual((await ok.json()).choices[0].message.content, 'listo'); assert.deepStrictEqual(got, [{role: 'user', content: 'hola'}]);
   assert.strictEqual((await AI.aiRoute(req('https://otra.com', {messages: [{role: 'user', content: 'x'}]}), env)).status, 403);
   const st = await AI.aiRoute(new Request('https://x/ai/status', {headers: {origin: 'https://soobroon-beep.github.io'}}), env);
-  assert.deepStrictEqual(await st.json(), {ok: true, ready: true, groq: false, cloudflare: true});
+  assert.deepStrictEqual(await st.json(), {ok: true, ready: true, groq: false, cloudflare: true, separada: false});
 });
 
 test('la lista guarda 7, la más nueva primero, una por día y sin briefings viejos de cripto', async () => {
@@ -279,4 +279,14 @@ test('IA: Groq en su límite pasa al siguiente y deja descansando solo a ese', a
   const f = async (u, o) => { const m = JSON.parse(o.body).model; seen.push(m); return m.includes('120b') ? new Response('{}', {status: 429, headers: {'retry-after': '600'}}) : new Response(JSON.stringify({choices: [{message: {content: 'sí, claro'}}]})); };
   const env = {GROQ_KEY: 'k'}; for (let i = 0; i < 2; i++) assert.strictEqual((await AI.serverChain(env, [{role: 'user', content: 'x'}], {task: 'chat'}, f)).used, 'qwen');
   assert.deepStrictEqual(seen, ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'qwen/qwen3.8-27b']); AI.clearRest();
+});
+
+test('IA: con la cuenta propia de Cloudflare nunca toca la cuenta compartida con VORTEX', async () => {
+  const AI = await import('../worker/ai.mjs'); AI.clearRest(); let shared = 0, got;
+  const env = {AI: {run: async () => { shared++; return {response: 'compartida'}; }}, AI_CF_TOKEN: 'tk', AI_CF_ACCOUNT: 'acc'};
+  const f = async (u, o) => { got = [u, o.headers.authorization]; return new Response(JSON.stringify({success: true, result: {response: 'propia'}})); };
+  const r = await AI.serverChain(env, [{role: 'user', content: 'x'}], {task: 'chat', pick: 'llama'}, f);
+  assert.strictEqual(r.text, 'propia'); assert.match(got[0], /accounts\/acc\/ai\/run\/@cf\/meta\/llama-3\.3/); assert.strictEqual(got[1], 'Bearer tk');
+  const lim = async () => new Response(JSON.stringify({success: false, errors: [{code: 4006, message: 'you have used up your daily free allocation of 10,000 neurons'}]}), {status: 429});
+  assert.strictEqual(await AI.serverChain(env, [{role: 'user', content: 'x'}], {task: 'chat'}, lim), null); assert.strictEqual(shared, 0); assert.ok(AI.modelStates(env).every(m => m.state === 'rest')); AI.clearRest();
 });

@@ -273,7 +273,7 @@ export async function generateBriefing({name, nowMs = Date.now(), tz, place = DE
   const zone = tz || place.tz;
   const {dateStr, dateLabel} = localDate(nowMs, zone);
   const [weather, heads] = await Promise.all([fetchWeather(fetchFn, place), headlines ? Promise.resolve(headlines) : fetchHeadlines(fetchFn)]);
-  const aiEnv = env && (env.AI || env.GROQ_KEY) ? env : undefined;
+  const aiEnv = env && (env.AI || env.AI_CF_TOKEN || env.GROQ_KEY) ? env : undefined;
   const msgs = [{role: 'system', content: SYSTEM}, {role: 'user', content: buildPrompt({name, dateLabel, dateStr, weather, place, headlines: heads, agenda, projects})}];
   let raw = (await AI.chat(msgs, {fetchFn, server, env: aiEnv, task: 'json', maxTokens: 4000, temperature: .55, budget: server ? 240000 : 120000, timeout: 90000})).text;
   if (!parseBriefing(raw)) { // a veces el modelo se sale del formato: un segundo intento pidiendo solo el JSON

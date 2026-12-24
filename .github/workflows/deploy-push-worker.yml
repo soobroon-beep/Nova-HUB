@@ -26,6 +26,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          AI_CF_TOKEN: ${{ secrets.AI_CF_TOKEN }}
+          AI_CF_ACCOUNT: ${{ secrets.AI_CF_ACCOUNT }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Falta el secreto CLOUDFLARE_API_TOKEN. No se publica nada."; exit 0; fi
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "Falta el secreto FIREBASE_SERVICE_ACCOUNT."; exit 1; fi
@@ -34,10 +36,16 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | npx --yes wrangler@4 secret put FIREBASE_SERVICE_ACCOUNT --config worker/wrangler.toml
           # IA gratis extra (Groq, cuenta gratuita): solo si existe el secreto GROQ_KEY
           if [ -n "$GROQ_KEY" ]; then printf '%s' "$GROQ_KEY" | npx --yes wrangler@4 secret put GROQ_KEY --config worker/wrangler.toml; fi
+          # Cuenta de Cloudflare solo para la IA de las apps personales (aparte de VORTEX)
+          if [ -n "$AI_CF_TOKEN" ] && [ -n "$AI_CF_ACCOUNT" ]; then
+            printf '%s' "$AI_CF_TOKEN" | npx --yes wrangler@4 secret put AI_CF_TOKEN --config worker/wrangler.toml
+            printf '%s' "$AI_CF_ACCOUNT" | npx --yes wrangler@4 secret put AI_CF_ACCOUNT --config worker/wrangler.toml
+          else echo "Aviso: faltan AI_CF_TOKEN y AI_CF_ACCOUNT; la IA sigue en la cuenta compartida."; fi
       - name: Probar cada IA del selector (solo informa)
         continue-on-error: true
         run: |
           sleep 8
+          curl -s https://nova-hub-push.soobroon.workers.dev/ai/status; echo
           for m in gpt-oss qwen llama gemma glm mistral gpt-oss-mini; do
             curl -s -m 60 https://nova-hub-push.soobroon.workers.dev/ai -H 'content-type: application/json' -d "{\"pick\":\"$m\",\"task\":\"chat\",\"max_tokens\":300,\"messages\":[{\"role\":\"user\",\"content\":\"Responde solo: hola\"}]}" \
               | jq -r --arg m "$m" 'if .used == $m then "✓ \($m) → \(.model) · \(.tried)" else "✗ \($m) no contestó (respondió \(.model // .error)) · \(.tried)" end' || echo "✗ $m sin respuesta"

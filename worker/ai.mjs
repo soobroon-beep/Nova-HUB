@@ -2,16 +2,15 @@
 // Nadie escribe claves. Orden (cada paso solo si el anterior no contesta):
 //   1) tu servidor NOVA HUB (/ai en nova-hub-push): Groq (si existe el secreto GROQ_KEY) → Cloudflare Workers AI
 //      (cupo diario gratis: gpt-oss-120b, Llama 3.3 70B, Llama 4 Scout, Mistral Small, Gemma 3, Qwen…)
-//   2) el servidor de VORTEX (/ai en vortex-push): su propia cadena Groq → Workers AI → Pollinations
-//   3) Pollinations con la clave de la app (se acabaron los créditos, pero si vuelven a darlos se usa sola)
-//   4) el servicio antiguo de Pollinations sin clave
+//   2) Pollinations con la clave de la app (se acabaron los créditos, pero si vuelven a darlos se usa sola)
+//   3) el servicio antiguo de Pollinations sin clave
 // Si un servicio contesta «sin créditos» o con un filtro de seguridad en vez de la respuesta, se salta en el acto.
 // Lo usan: index.html (chat, Agregar con IA, Resumen del día, briefing), pixel.js (Cortex) y el servidor de avisos (briefing 8:30).
 
 export const POLLEN_KEY = 'sk_1XvEYtOmiFixsgMve0FAqQz5ghhy7FFT';      // clave de la app (Pollinations)
 export const GEN_URL = 'https://gen.pollinations.ai/v1/chat/completions';
 export const NH_URL = 'https://nova-hub-push.soobroon.workers.dev/ai';    // tu servidor de NOVA HUB
-export const VX_URL = 'https://vortex-push.soobroon.workers.dev/ai';     // el servidor de VORTEX
+// VORTEX va aparte (es para el público): estas apps personales NUNCA usan su servidor ni gastan su cupo.
 export const OLD_URL = 'https://text.pollinations.ai/openai';            // servicio antiguo, sin clave
 export const APP_ORIGIN = 'https://soobroon-beep.github.io';             // origen permitido por los servidores (para llamadas desde el servidor)
 export const OPEN_MODELS = ['deepseek', 'mistral', 'qwen-coder'];        // Pollinations: open source, en orden de preferencia
@@ -55,7 +54,7 @@ function noteFail(who, m, e, now = Date.now()) {
   else if (e && e.status && [401, 403, 404].includes(e.status)) rest.set(who + '|' + m, now + 3600e3);
 }
 export function modelStates(env, now = Date.now()) {
-  return CATALOG.map(c => { const r = [env && env.GROQ_KEY && c.groq && ['Groq', c.groq], env && env.AI && c.wai && ['Cloudflare', c.wai]].filter(Boolean); return {id: c.id, state: !r.length ? 'off' : r.every(([w, m]) => resting(w, m, now)) ? 'rest' : 'ok'}; });
+  return CATALOG.map(c => { const r = [env && env.GROQ_KEY && c.groq && ['Groq', c.groq], hasCF(env) && c.wai && ['Cloudflare', c.wai]].filter(Boolean); return {id: c.id, state: !r.length ? 'off' : r.every(([w, m]) => resting(w, m, now)) ? 'rest' : 'ok'}; });
 }
 
 export class AIError extends Error { constructor(msg, kind, status) { super(msg); this.kind = kind || 'other'; this.status = status || 0; } }
@@ -76,6 +75,19 @@ const modelName = m => String(m).replace(/^@cf\/[^/]+\//, '').replace(/^(openai|
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const wantsJson = msgs => (msgs || []).some(m => m && m.role === 'system' && /json/i.test(typeof m.content === 'string' ? m.content : ''));
 
+/* ───────── Cloudflare Workers AI ─────────
+   Con AI_CF_TOKEN y AI_CF_ACCOUNT (secretos de este repo) usa la cuenta de tus apps personales, con su propio cupo diario.
+   Mientras no existan, usa el enlace AI de la cuenta donde vive este servidor (la misma de VORTEX). Nunca mezcla las dos. */
+export const ownCF = env => !!(env && env.AI_CF_TOKEN && env.AI_CF_ACCOUNT);
+export const hasCF = env => ownCF(env) || !!(env && env.AI);
+export async function cfRun(env, model, input, fetchFn = fetch) {
+  if (!ownCF(env)) return env.AI.run(model, input);
+  const r = await fetchFn(`https://api.cloudflare.com/client/v4/accounts/${env.AI_CF_ACCOUNT}/ai/run/${model}`, {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + env.AI_CF_TOKEN}, body: JSON.stringify(input), signal: AbortSignal.timeout(60000)});
+  const j = await r.json().catch(() => ({})), er = j.errors && j.errors[0];
+  if (!r.ok || j.success === false) throw new AIError(er ? `${er.code}: ${er.message}` : 'cloudflare ' + r.status, kindOf(r.status), r.status);
+  return j.result;
+}
+
 /* ───────── En el servidor: Groq y Cloudflare Workers AI directo (sin pasar por internet) ───────── */
 export async function serverChain(env, messages, o = {}, fetchFn = fetch) {
   const json = o.task === 'json' || (!o.task && wantsJson(messages)), T = OPEN_AI[json ? 'json' : 'chat']; // json: Groq valida que la respuesta sea JSON correcto
@@ -86,8 +98,8 @@ export async function serverChain(env, messages, o = {}, fetchFn = fetch) {
     const r = await fetchFn('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + env.GROQ_KEY}, body: JSON.stringify(Object.assign({model: m, messages: msgs, max_tokens, temperature}, /gpt-oss/.test(m) ? {reasoning_effort: 'low'} : /qwen/.test(m) ? {reasoning_effort: 'none'} : {}, json ? {response_format: {type: 'json_object'}} : {})), signal: AbortSignal.timeout(ms)});
     if (!r.ok) { const e = new AIError('groq ' + r.status, kindOf(r.status), r.status); e.retry = +(r.headers.get('retry-after') || 0); throw e; } return textOf(await r.json());
   }]);
-  const wai = m => env && env.AI && !seen.has('c' + m) && seen.add('c' + m) && routes.push(['Cloudflare', m, async (msgs, ms) => {
-    const stop = Date.now() + ms, run = extra => { let t; return Promise.race([env.AI.run(m, Object.assign({messages: msgs, max_tokens, temperature}, extra)), new Promise((_, no) => { t = setTimeout(() => no(new AIError('tiempo', 'abort')), Math.max(1000, stop - Date.now())); })]).finally(() => clearTimeout(t)).then(textOf); };
+  const wai = m => hasCF(env) && !seen.has('c' + m) && seen.add('c' + m) && routes.push(['Cloudflare', m, async (msgs, ms) => {
+    const stop = Date.now() + ms, run = extra => { let t; return Promise.race([cfRun(env, m, Object.assign({messages: msgs, max_tokens, temperature}, extra), fetchFn), new Promise((_, no) => { t = setTimeout(() => no(new AIError('tiempo', 'abort')), Math.max(1000, stop - Date.now())); })]).finally(() => clearTimeout(t)).then(textOf); };
     if (!think(m)) return run();
     try { return await run({chat_template_kwargs: {enable_thinking: false}}); } catch (e) { if (dayOver(e) || (e && e.kind === 'abort')) throw e; return run(); }
   }]);
@@ -135,21 +147,21 @@ export async function chat(messages, o = {}) {
   const task = o.task || (wantsJson(messages) ? 'json' : 'chat');
   // 1) Servidor: directo a Groq / Workers AI
   if (o.env) { try { const r = await serverChain(o.env, messages, Object.assign({}, o, {task, budget: Math.min(left() - 5000, 150000)}), fetchFn); if (r) return r; } catch (e) { errs.push(e); } }
-  // 2) Servidores propios (cada uno elige sus IAs abiertas). En el servidor de avisos se salta el propio (sería llamarse a sí mismo)
-  const servers = o.env || o.server ? [VX_URL] : [NH_URL, VX_URL];
+  // Desde la app: tu servidor NOVA HUB (él elige la IA abierta). En el servidor de avisos se salta (sería llamarse a sí mismo)
+  const servers = o.env || o.server ? [] : [NH_URL];
   for (const url of servers) {
     if (left() < 5000) break;
-    try { const text = await call(url, '', 'openai', messages, o, fetchFn, Math.min(o.timeout || 60000, left()), Object.assign({task: url === NH_URL ? task : 'chat'}, url === NH_URL && o.pick ? {pick: o.pick} : {})); return {text, model: url === NH_URL ? 'servidor NOVA HUB' : 'servidor VORTEX'}; }
+    try { const text = await call(url, '', 'openai', messages, o, fetchFn, Math.min(o.timeout || 60000, left()), Object.assign({task}, o.pick ? {pick: o.pick} : {})); return {text, model: 'servidor NOVA HUB'}; }
     catch (e) { errs.push(e); }
   }
-  // 3) Pollinations con la clave de la app
+  // 2) Pollinations con la clave de la app
   let gen = true;
   for (const model of [...OPEN_MODELS, ...BACKUP_MODELS]) {
     if (!gen || left() < 4000) break;
     try { return {text: await call(GEN_URL, POLLEN_KEY, model, messages, o, fetchFn, Math.min(o.timeout || 45000, left())), model}; }
     catch (e) { errs.push(e); if (e.kind === 'credit' || e.kind === 'auth' || e.status === 402 || e.kind === 'network') gen = false; else if (e.kind === 'rate') await sleep(1200); } // sin créditos: no insistir con otros modelos
   }
-  // 4) Último recurso: el servicio antiguo sin clave
+  // 3) Último recurso: el servicio antiguo sin clave
   if (left() > 6000) { try { return {text: await call(OLD_URL, '', 'openai', messages, o, fetchFn, Math.min(40000, left())), model: 'pollinations'}; } catch (e) { errs.push(e); } }
   const e = errs.find(x => x.kind === 'network') || errs[errs.length - 1] || new AIError('La IA no respondió a tiempo', 'abort');
   throw new AIError(e.kind === 'network' ? 'No hay conexión con la IA. Revisa tu internet.' : e.kind === 'rate' ? 'La IA gratuita está saturada, intenta en unos segundos.' : 'La IA no respondió: ' + e.message, e.kind, e.status);
@@ -172,7 +184,7 @@ export async function aiRoute(req, env, fetchFn = fetch) {
   if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
   if (!ok) return json({error: 'Origen no permitido'}, 403);
   const path = new URL(req.url).pathname;
-  if (path === '/ai/status') return json({ok: true, ready: !!(env.AI || env.GROQ_KEY), groq: !!env.GROQ_KEY, cloudflare: !!env.AI});
+  if (path === '/ai/status') return json({ok: true, ready: !!(hasCF(env) || env.GROQ_KEY), groq: !!env.GROQ_KEY, cloudflare: hasCF(env), separada: ownCF(env)});
   if (path === '/ai/models') return json({ok: true, models: modelStates(env)}); // selector de IA: cuáles están disponibles ahora
   if (req.method !== 'POST') return json({error: 'Usa POST'}, 405);
   if (!allowed(req.headers.get('cf-connecting-ip') || 'x')) return json({error: 'Demasiadas consultas seguidas; espera un minuto'}, 429);
@@ -202,11 +214,11 @@ export async function transcribe(env, audioB64, language = 'es', fetchFn = fetch
       if (r.ok) { const j = await r.json(); if (typeof j.text === 'string') return j.text.trim(); }
     } catch {}
   }
-  if (env && env.AI) {
+  if (hasCF(env)) {
     for (const m of ['@cf/openai/whisper-large-v3-turbo', '@cf/openai/whisper']) {
       try {
         const inp = m.endsWith('turbo') ? {audio: audioB64, language, task: 'transcribe'} : {audio: [...Uint8Array.from(atob(audioB64), c => c.charCodeAt(0))]};
-        const r = await env.AI.run(m, inp); if (r && typeof r.text === 'string') return r.text.trim();
+        const r = await cfRun(env, m, inp, fetchFn); if (r && typeof r.text === 'string') return r.text.trim();
       } catch {}
     }
   }
