@@ -102,7 +102,7 @@ export async function serverChain(env, messages, o = {}, fetchFn = fetch) {
     if (cfOver && who === 'Cloudflare') continue; // sin cupo hoy: no insistir con cada modelo
     try {
       const text = clean(await fn(messages, Math.min(o.timeout || 55000, left())));
-      if (text && text.length > 1 && !looksBad(text) && !noCredit(text)) { rest.delete(who + '|' + m); return {text, model: modelName(m) + ' · ' + who, used: idOf(m)}; }
+      if (text && text.length > 1 && !looksBad(text) && !noCredit(text)) { rest.delete(who + '|' + m); return {text, model: modelName(m) + ' · ' + who, used: idOf(m), tried}; }
       tried.push(m + ': vacío');
     } catch (e) { tried.push(m + ': ' + String(e && e.message || e).slice(0, 60)); noteFail(who, m, e); if (who === 'Cloudflare' && dayOver(e)) cfOver = true; }
   }
@@ -190,7 +190,7 @@ export async function aiRoute(req, env, fetchFn = fetch) {
   const task = ['json', 'chat'].includes(b.task) ? b.task : (wantsJson(msgs) ? 'json' : 'chat');
   const r = await serverChain(env, msgs, {task, max_tokens: b.max_tokens, temperature: b.temperature, pick: b.pick, budget: 80000, timeout: 30000}, fetchFn).catch(() => null);
   if (!r) return json({error: 'Las IAs del servidor no respondieron'}, 503);
-  return json({object: 'chat.completion', model: r.model, used: r.used, choices: [{index: 0, message: {role: 'assistant', content: r.text}, finish_reason: 'stop'}]});
+  return json({object: 'chat.completion', model: r.model, used: r.used, tried: b.pick ? r.tried : undefined, choices: [{index: 0, message: {role: 'assistant', content: r.text}, finish_reason: 'stop'}]});
 }
 
 // Whisper: Groq (si hay clave) → Cloudflare Workers AI. audio = WAV en base64. Devuelve el texto (o null)

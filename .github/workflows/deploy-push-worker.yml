@@ -40,5 +40,5 @@ jobs:
           sleep 8
           for m in gpt-oss qwen llama gemma glm mistral nemotron gpt-oss-mini; do
             curl -s -m 60 https://nova-hub-push.soobroon.workers.dev/ai -H 'content-type: application/json' -d "{\"pick\":\"$m\",\"task\":\"chat\",\"max_tokens\":300,\"messages\":[{\"role\":\"user\",\"content\":\"Responde solo: hola\"}]}" \
-              | jq -r --arg m "$m" 'if .used == $m then "✓ \($m) → \(.model)" else "✗ \($m) no contestó (respondió \(.model // .error))" end' || echo "✗ $m sin respuesta"
+              | jq -r --arg m "$m" 'if .used == $m then "✓ \($m) → \(.model) · \(.tried)" else "✗ \($m) no contestó (respondió \(.model // .error)) · \(.tried)" end' || echo "✗ $m sin respuesta"
           done
