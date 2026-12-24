@@ -18,17 +18,46 @@ export const OPEN_MODELS = ['deepseek', 'mistral', 'qwen-coder'];        // Poll
 export const BACKUP_MODELS = ['openai-fast', 'openai'];                  // Pollinations: solo si los abiertos no responden
 export const LABEL = 'IA gratuita · modelos abiertos';
 
-// IAs open source del servidor, por uso. Groq (rapidísimo, cuenta gratis) y Cloudflare Workers AI (cupo diario gratis).
+// IAs open source del servidor, por uso (automático). Groq (rapidísimo, cuenta gratis) y Cloudflare Workers AI (cupo diario gratis).
+// Revisado el 23 dic 2026: Llama 3.3/4 ya no están en el plan gratis de Groq; DeepSeek, Kimi y GLM 5 son de pago en Cloudflare.
 export const OPEN_AI = {
   chat: {
-    groq: ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'meta-llama/llama-4-scout-17b-16e-instruct'],
-    wai: ['@cf/openai/gpt-oss-120b', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/google/gemma-3-12b-it', '@cf/qwen/qwq-32b']
+    groq: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'],
+    wai: ['@cf/openai/gpt-oss-120b', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/openai/gpt-oss-20b']
   },
   json: { // respuestas que deben ser JSON (briefing, Agregar con IA): modelos que respetan mejor el formato
-    groq: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b'],
-    wai: ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/openai/gpt-oss-120b', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct']
+    groq: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'],
+    wai: ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/openai/gpt-oss-120b', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct']
   }
 };
+// IAs que se pueden ELEGIR (selector de Mi IA y de Nova Agents): el mismo id está en MODELS de brain-learn.js (Neural Brain) y en js/ai.js (Nova Agents).
+// La elegida va primero; si no contesta, sigue la lista automática para que siempre haya respuesta.
+export const CATALOG = [
+  {id: 'gpt-oss', groq: 'openai/gpt-oss-120b', wai: '@cf/openai/gpt-oss-120b'},
+  {id: 'qwen', groq: 'qwen/qwen3.8-27b', wai: '@cf/qwen/qwen3.8-27b'},
+  {id: 'llama', wai: '@cf/meta/llama-3.3-70b-instruct-fp8-fast'},
+  {id: 'gemma', wai: '@cf/google/gemma-4-26b-a4b-it'},
+  {id: 'glm', wai: '@cf/zai-org/glm-4.7-flash'},
+  {id: 'mistral', wai: '@cf/mistralai/mistral-small-3.1-24b-instruct'},
+  {id: 'nemotron', wai: '@cf/nvidia/nemotron-3-120b-a12b'},
+  {id: 'gpt-oss-mini', groq: 'openai/gpt-oss-20b', wai: '@cf/openai/gpt-oss-20b'}
+];
+const idOf = m => (CATALOG.find(c => c.groq === m || c.wai === m) || {}).id || '';
+
+// Descansos: si una IA llegó a su límite o ya no existe, se deja al final un rato en vez de perder tiempo con ella en cada mensaje.
+const rest = new Map(); // «Groq|modelo», «Cloudflare|modelo» o «Cloudflare|*» → hasta cuándo
+const nextUTC = now => { const d = new Date(now); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1); };
+export const resting = (who, m, now = Date.now()) => Math.max(rest.get(who + '|' + m) || 0, rest.get(who + '|*') || 0) > now;
+export const clearRest = () => rest.clear();
+const dayOver = e => /\b4006\b|daily free allocation|10,?000 neurons/i.test(String(e && e.message || e)); // se acabó el cupo gratis de hoy en Cloudflare (se renueva a las 00:00 UTC)
+function noteFail(who, m, e, now = Date.now()) {
+  if (who === 'Cloudflare' && dayOver(e)) rest.set('Cloudflare|*', nextUTC(now));
+  else if (e && e.kind === 'rate') rest.set(who + '|' + m, now + Math.min(Math.max((e.retry || 30) * 1000, 10000), 6 * 3600e3));
+  else if (e && e.status && [401, 403, 404].includes(e.status)) rest.set(who + '|' + m, now + 3600e3);
+}
+export function modelStates(env, now = Date.now()) {
+  return CATALOG.map(c => { const r = [env && env.GROQ_KEY && c.groq && ['Groq', c.groq], env && env.AI && c.wai && ['Cloudflare', c.wai]].filter(Boolean); return {id: c.id, state: !r.length ? 'off' : r.every(([w, m]) => resting(w, m, now)) ? 'rest' : 'ok'}; });
+}
 
 export class AIError extends Error { constructor(msg, kind, status) { super(msg); this.kind = kind || 'other'; this.status = status || 0; } }
 const kindOf = s => s === 429 ? 'rate' : s === 401 || s === 403 ? 'auth' : s === 402 || s === 404 || s === 400 || s === 422 ? 'model' : s >= 500 ? 'server' : 'other';
@@ -53,19 +82,29 @@ export async function serverChain(env, messages, o = {}, fetchFn = fetch) {
   const json = o.task === 'json' || (!o.task && wantsJson(messages)), T = OPEN_AI[json ? 'json' : 'chat']; // json: Groq valida que la respuesta sea JSON correcto
   const max_tokens = Math.min(+o.maxTokens || +o.max_tokens || 1200, 4000), temperature = Number.isFinite(+o.temperature) ? +o.temperature : .5;
   const end = Date.now() + (o.budget || 90000), left = () => end - Date.now(), tried = [];
-  const routes = [];
-  if (env && env.GROQ_KEY) for (const m of T.groq) routes.push(['Groq', m, async (msgs, ms) => {
-    const r = await fetchFn('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + env.GROQ_KEY}, body: JSON.stringify(Object.assign({model: m, messages: msgs, max_tokens, temperature}, json ? {response_format: {type: 'json_object'}} : {})), signal: AbortSignal.timeout(ms)});
-    if (!r.ok) throw new AIError('groq ' + r.status, kindOf(r.status), r.status); return textOf(await r.json());
+  const routes = [], seen = new Set(), think = m => /qwen3|glm-|gemma-4|nemotron/.test(m); // modelos que «piensan»: sin apagarlo gastan los tokens pensando y contestan vacío
+  const groq = m => env && env.GROQ_KEY && !seen.has('g' + m) && seen.add('g' + m) && routes.push(['Groq', m, async (msgs, ms) => {
+    const r = await fetchFn('https://api.groq.com/openai/v1/chat/completions', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + env.GROQ_KEY}, body: JSON.stringify(Object.assign({model: m, messages: msgs, max_tokens, temperature}, /gpt-oss/.test(m) ? {reasoning_effort: 'low'} : /qwen/.test(m) ? {reasoning_effort: 'none'} : {}, json ? {response_format: {type: 'json_object'}} : {})), signal: AbortSignal.timeout(ms)});
+    if (!r.ok) { const e = new AIError('groq ' + r.status, kindOf(r.status), r.status); e.retry = +(r.headers.get('retry-after') || 0); throw e; } return textOf(await r.json());
   }]);
-  if (env && env.AI) for (const m of T.wai) routes.push(['Cloudflare', m, (msgs, ms) => { let t; return Promise.race([env.AI.run(m, {messages: msgs, max_tokens, temperature}), new Promise((_, no) => { t = setTimeout(() => no(new AIError('tiempo', 'abort')), ms); })]).finally(() => clearTimeout(t)).then(textOf); }]);
+  const wai = m => env && env.AI && !seen.has('c' + m) && seen.add('c' + m) && routes.push(['Cloudflare', m, async (msgs, ms) => {
+    const stop = Date.now() + ms, run = extra => { let t; return Promise.race([env.AI.run(m, Object.assign({messages: msgs, max_tokens, temperature}, extra)), new Promise((_, no) => { t = setTimeout(() => no(new AIError('tiempo', 'abort')), Math.max(1000, stop - Date.now())); })]).finally(() => clearTimeout(t)).then(textOf); };
+    if (!think(m)) return run();
+    try { return await run({chat_template_kwargs: {enable_thinking: false}}); } catch (e) { if (dayOver(e) || (e && e.kind === 'abort')) throw e; return run(); }
+  }]);
+  const pick = CATALOG.find(c => c.id === o.pick);
+  if (pick) { if (pick.groq) groq(pick.groq); if (pick.wai) wai(pick.wai); }
+  const first = routes.length; T.groq.forEach(groq); T.wai.forEach(wai);
+  const auto = routes.splice(first); routes.push(...auto.filter(r => !resting(r[0], r[1])), ...auto.filter(r => resting(r[0], r[1])));
+  let cfOver = false;
   for (const [who, m, fn] of routes) {
     if (left() < 4000) break;
+    if (cfOver && who === 'Cloudflare') continue; // sin cupo hoy: no insistir con cada modelo
     try {
       const text = clean(await fn(messages, Math.min(o.timeout || 55000, left())));
-      if (text && text.length > 1 && !looksBad(text) && !noCredit(text)) return {text, model: modelName(m) + ' · ' + who};
+      if (text && text.length > 1 && !looksBad(text) && !noCredit(text)) { rest.delete(who + '|' + m); return {text, model: modelName(m) + ' · ' + who, used: idOf(m)}; }
       tried.push(m + ': vacío');
-    } catch (e) { tried.push(m + ': ' + String(e && e.message || e).slice(0, 60)); if (e && e.kind === 'rate') await sleep(800); }
+    } catch (e) { tried.push(m + ': ' + String(e && e.message || e).slice(0, 60)); noteFail(who, m, e); if (who === 'Cloudflare' && dayOver(e)) cfOver = true; }
   }
   if (tried.length) console.log('IA del servidor sin respuesta:', tried.join(' | '));
   return null;
@@ -101,7 +140,7 @@ export async function chat(messages, o = {}) {
   const servers = o.env || o.server ? [VX_URL] : [NH_URL, VX_URL];
   for (const url of servers) {
     if (left() < 5000) break;
-    try { const text = await call(url, '', 'openai', messages, o, fetchFn, Math.min(o.timeout || 60000, left()), {task: url === NH_URL ? task : 'chat'}); return {text, model: url === NH_URL ? 'servidor NOVA HUB' : 'servidor VORTEX'}; }
+    try { const text = await call(url, '', 'openai', messages, o, fetchFn, Math.min(o.timeout || 60000, left()), Object.assign({task: url === NH_URL ? task : 'chat'}, url === NH_URL && o.pick ? {pick: o.pick} : {})); return {text, model: url === NH_URL ? 'servidor NOVA HUB' : 'servidor VORTEX'}; }
     catch (e) { errs.push(e); }
   }
   // 3) Pollinations con la clave de la app
@@ -135,6 +174,7 @@ export async function aiRoute(req, env, fetchFn = fetch) {
   if (!ok) return json({error: 'Origen no permitido'}, 403);
   const path = new URL(req.url).pathname;
   if (path === '/ai/status') return json({ok: true, ready: !!(env.AI || env.GROQ_KEY), groq: !!env.GROQ_KEY, cloudflare: !!env.AI});
+  if (path === '/ai/models') return json({ok: true, models: modelStates(env)}); // selector de IA: cuáles están disponibles ahora
   if (req.method !== 'POST') return json({error: 'Usa POST'}, 405);
   if (!allowed(req.headers.get('cf-connecting-ip') || 'x')) return json({error: 'Demasiadas consultas seguidas; espera un minuto'}, 429);
   if (path === '/ai/transcribe') { // dictado por voz (Cortex en la PC): Whisper open source, gratis
@@ -147,10 +187,10 @@ export async function aiRoute(req, env, fetchFn = fetch) {
   let b; try { b = JSON.parse(raw); } catch { return json({error: 'JSON inválido'}, 400); }
   const msgs = (Array.isArray(b.messages) ? b.messages.slice(-16) : []).map(m => ({role: ['system', 'user', 'assistant'].includes(m && m.role) ? m.role : 'user', content: typeof (m && m.content) === 'string' ? m.content : Array.isArray(m && m.content) ? m.content.filter(p => p && p.type === 'text').map(p => p.text).join('\n') : ''}));
   if (!msgs.length) return json({error: 'Sin mensajes'}, 400);
-  const task = b.task === 'json' ? 'json' : (wantsJson(msgs) ? 'json' : 'chat');
-  const r = await serverChain(env, msgs, {task, max_tokens: b.max_tokens, temperature: b.temperature, budget: 80000}, fetchFn).catch(() => null);
+  const task = ['json', 'chat'].includes(b.task) ? b.task : (wantsJson(msgs) ? 'json' : 'chat');
+  const r = await serverChain(env, msgs, {task, max_tokens: b.max_tokens, temperature: b.temperature, pick: b.pick, budget: 80000, timeout: 30000}, fetchFn).catch(() => null);
   if (!r) return json({error: 'Las IAs del servidor no respondieron'}, 503);
-  return json({object: 'chat.completion', model: r.model, choices: [{index: 0, message: {role: 'assistant', content: r.text}, finish_reason: 'stop'}]});
+  return json({object: 'chat.completion', model: r.model, used: r.used, choices: [{index: 0, message: {role: 'assistant', content: r.text}, finish_reason: 'stop'}]});
 }
 
 // Whisper: Groq (si hay clave) → Cloudflare Workers AI. audio = WAV en base64. Devuelve el texto (o null)

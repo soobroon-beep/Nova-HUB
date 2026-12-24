@@ -34,3 +34,11 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | npx --yes wrangler@4 secret put FIREBASE_SERVICE_ACCOUNT --config worker/wrangler.toml
           # IA gratis extra (Groq, cuenta gratuita): solo si existe el secreto GROQ_KEY
           if [ -n "$GROQ_KEY" ]; then printf '%s' "$GROQ_KEY" | npx --yes wrangler@4 secret put GROQ_KEY --config worker/wrangler.toml; fi
+      - name: Probar cada IA del selector (solo informa)
+        continue-on-error: true
+        run: |
+          sleep 8
+          for m in gpt-oss qwen llama gemma glm mistral nemotron gpt-oss-mini; do
+            curl -s -m 60 https://nova-hub-push.soobroon.workers.dev/ai -H 'content-type: application/json' -d "{\"pick\":\"$m\",\"task\":\"chat\",\"max_tokens\":300,\"messages\":[{\"role\":\"user\",\"content\":\"Responde solo: hola\"}]}" \
+              | jq -r --arg m "$m" 'if .used == $m then "✓ \($m) → \(.model)" else "✗ \($m) no contestó (respondió \(.model // .error))" end' || echo "✗ $m sin respuesta"
+          done

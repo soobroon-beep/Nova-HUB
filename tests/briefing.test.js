@@ -257,3 +257,26 @@ test('sin repetidos: el mismo evento no sale dos veces ni en noticias locales', 
   const s = B.dedupeSections({orizaba: [{titulo: 'Festival del Café en Orizaba este sábado'}, {titulo: 'Llega el Festival del Café a Orizaba'}], local: [{titulo: 'Festival del Café Orizaba sábado'}, {titulo: 'Obras en Oriente 6'}], planes: []});
   assert.strictEqual(s.orizaba.length, 1); assert.strictEqual(s.local.length, 1);
 });
+
+test('IA elegida: contesta primero esa; si falla sigue otra y dice cuál contestó', async () => {
+  const AI = await import('../worker/ai.mjs'); AI.clearRest(); const runs = []; let bad = '';
+  const env = {AI: {run: async m => { runs.push(m); if (m.includes(bad || '#')) throw new Error('caída'); return {choices: [{message: {content: 'hola desde ' + m}}]}; }}};
+  const go = pick => AI.aiRoute(new Request('https://x/ai', {method: 'POST', headers: {origin: 'https://soobroon-beep.github.io'}, body: JSON.stringify({pick, task: 'chat', messages: [{role: 'system', content: 'habla de json'}, {role: 'user', content: 'x'}]})}), env).then(r => r.json());
+  assert.strictEqual((await go('gemma')).used, 'gemma'); assert.deepStrictEqual(runs, ['@cf/google/gemma-4-26b-a4b-it']);
+  bad = 'gemma'; const r = await go('gemma'); assert.strictEqual(r.used, 'gpt-oss'); assert.match(r.choices[0].message.content, /gpt-oss-120b/);
+});
+
+test('IA: sin cupo del día en Cloudflare no insiste con cada modelo, y el selector lo muestra descansando', async () => {
+  const AI = await import('../worker/ai.mjs'); AI.clearRest(); let n = 0;
+  const env = {AI: {run: async () => { n++; throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); }}};
+  assert.strictEqual(await AI.serverChain(env, [{role: 'user', content: 'x'}], {task: 'chat'}), null); assert.strictEqual(n, 1);
+  const st = (await (await AI.aiRoute(new Request('https://x/ai/models'), env)).json()).models; assert.ok(st.length >= 8 && st.every(m => m.state === 'rest')); AI.clearRest();
+  assert.ok(AI.modelStates(env).every(m => m.state === 'ok'));
+});
+
+test('IA: Groq en su límite pasa al siguiente y deja descansando solo a ese', async () => {
+  const AI = await import('../worker/ai.mjs'); AI.clearRest(); const seen = [];
+  const f = async (u, o) => { const m = JSON.parse(o.body).model; seen.push(m); return m.includes('120b') ? new Response('{}', {status: 429, headers: {'retry-after': '600'}}) : new Response(JSON.stringify({choices: [{message: {content: 'sí, claro'}}]})); };
+  const env = {GROQ_KEY: 'k'}; for (let i = 0; i < 2; i++) assert.strictEqual((await AI.serverChain(env, [{role: 'user', content: 'x'}], {task: 'chat'}, f)).used, 'qwen');
+  assert.deepStrictEqual(seen, ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'qwen/qwen3.8-27b']); AI.clearRest();
+});
