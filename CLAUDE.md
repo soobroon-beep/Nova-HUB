@@ -38,4 +38,4 @@ App todo en uno para su vida personal: notas, proyectos, hábitos, agenda (PWA, 
 
 ## Mapa
 - `index.html` (≈760 KB: casi toda la app; solo grep) · `nova-pro.*` (metas, revisión semanal, vistas) · `nova-flow.*` · `agenda.*` · `pixel.js` (Zelda) · `zelda/` (personaje 3D, igual en las cuatro apps) · `dictado.js`, `voz-limpia.js`
-- Servidor: `worker/` (briefing, recordatorios, widget) · `scripts/` (respaldo, recordatorios, `brain-sync.js` hacia Neural Brain) · guía en `SETUP.md`
+- Servidor: `worker/` (briefing, recordatorios, widget; `ias.mjs` = conector MCP «Mis IAs» de Neural Brain para Claude, ChatGPT y Gemini) · `scripts/` (respaldo, recordatorios, `brain-sync.js` hacia Neural Brain) · guía en `SETUP.md`

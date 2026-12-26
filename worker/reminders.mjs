@@ -15,6 +15,7 @@ import * as B from './briefing.mjs';
 import * as AI from './ai.mjs';
 import { widgetRoute } from './widget.mjs';
 import { widgetIaRoute } from './widget-ia.mjs';
+import { iasRoute } from './ias.mjs';
 
 const TZ_DEFAULT = 'America/Mexico_City', WINDOW_MIN = 3, APP_URL = 'https://soobroon-beep.github.io/Nova-HUB/';
 const FIELDS = ['reminders', 'routines', 'fcmTokens', 'routineNotified', 'tz', 'settings', 'briefings', 'briefingLock'];
@@ -262,6 +263,11 @@ export default {
         return await widgetRoute(req, deps);
       }
       catch (e) { console.error('widget', e.message); return new Response(JSON.stringify({error: 'El servidor falló, inténtalo otra vez'}), {status: 500, headers: {'content-type': 'application/json', 'access-control-allow-origin': 'https://soobroon-beep.github.io'}}); }
+    }
+    // «Mis IAs» de Neural Brain: Claude, ChatGPT y Gemini guardan ahí lo que avanzas (conector MCP)
+    if (req && new URL(req.url).pathname.startsWith('/ias/')) {
+      try { return await iasRoute(req, {service: () => serviceHeaders(env || {}), decode, encode}); }
+      catch (e) { console.error('ias', String(e && e.name)); return new Response(JSON.stringify({error: 'El servidor falló, inténtalo otra vez'}), {status: 500, headers: {'content-type': 'application/json', 'access-control-allow-origin': 'https://soobroon-beep.github.io'}}); }
     }
     // Titulares reales para «Generar ahora» en la app (el navegador no puede leer Google Noticias directo)
     if (req && new URL(req.url).pathname === '/briefing/feeds') {
