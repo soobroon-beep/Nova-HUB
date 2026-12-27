@@ -53,8 +53,8 @@ test('solo tu sesión puede conectar o desconectar', async () => {
   assert.strictEqual((await call('link', {auth: good, body: {id: '../users/U1'}})).status, 400);
   await call('link', {auth: good, body: {id: w.id}});
   assert.strictEqual((await call('link', {auth: await token({sub: 'U2'}), body: {id: w.id}})).status, 409, 'otra cuenta no puede tomar tu widget');
-  for (let i = 0; i < 6; i++) await call('link', {auth: good, body: {id: (await call('new')).id}});
-  assert.ok(Object.keys(db.links).length <= 5, 'se conservan los últimos 5');
+  for (let i = 0; i < 12; i++) await call('link', {auth: good, body: {id: (await call('new')).id}});
+  assert.ok(Object.keys(db.links).length <= 10, 'se conservan los últimos 10');
   await call('unlink', {auth: good, body: {}}); assert.deepStrictEqual(db.links, {});
   assert.strictEqual((await call('inbox', {auth: w.key, body: {text: 'x'}})).status, 403);
 });

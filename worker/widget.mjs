@@ -11,7 +11,7 @@
 //   GET /widget/quien   → huella de tu correo, para que el servidor de Nova Agents compruebe que el widget es tuyo.
 // En Firestore solo se guarda la huella, nunca la llave.
 
-export const MAX_TEXT = 4000, MAX_LINKS = 5;
+export const MAX_TEXT = 4000, MAX_LINKS = 10;
 const ORIGIN = 'https://soobroon-beep.github.io';
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const enc = new TextEncoder();
