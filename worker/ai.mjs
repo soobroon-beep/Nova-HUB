@@ -212,7 +212,10 @@ export async function aiRoute(req, env, fetchFn = fetch) {
   if (path === '/ai/status') return json({ok: true, ready: !!(hasCF(env) || env.GROQ_KEY), groq: !!env.GROQ_KEY, cloudflare: hasCF(env), separada: ownCF(env)});
   if (path === '/ai/models') return json({ok: true, models: modelStates(env)}); // selector de IA: cuáles están disponibles ahora
   if (req.method !== 'POST') return json({error: 'Usa POST'}, 405);
-  if (!allowed(req.headers.get('cf-connecting-ip') || 'x')) return json({error: 'Demasiadas consultas seguidas; espera un minuto'}, 429);
+  if (!origin) return json({error: 'Origen no permitido'}, 403); // tus apps y tus servidores siempre dicen de dónde vienen: sin eso, es alguien de fuera gastando tu cupo
+  const ip = req.headers.get('cf-connecting-ip') || ''; // no viene en las llamadas internas (enlace NOVA de Nova Agents)
+  if (ip && env.RL) { const l = await env.RL.limit({key: ip}).catch(() => null); if (l && l.success === false) return json({error: 'Demasiadas consultas seguidas; espera un minuto'}, 429); }
+  if (!allowed(ip || 'x')) return json({error: 'Demasiadas consultas seguidas; espera un minuto'}, 429);
   if (path === '/ai/transcribe') { // dictado por voz (Cortex en la PC): Whisper open source, gratis
     let b; try { b = JSON.parse(await req.text()); } catch { return json({error: 'JSON inválido'}, 400); }
     const audio = String(b.audio || ''); if (!audio || audio.length > 6000000) return json({error: 'Audio vacío o muy largo'}, 400);

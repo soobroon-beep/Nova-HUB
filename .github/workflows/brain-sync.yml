@@ -45,11 +45,17 @@ jobs:
           start=$(date +%s)
           while :; do
             echo "── $(TZ=America/Mexico_City date '+%d/%m %H:%M') sincronizando…"
-            node scripts/brain-sync.js || echo "La sincronización falló; se reintenta en la siguiente vuelta."
+            falla=1
+            for i in 1 2 3; do   # hasta 3 intentos por vuelta
+              if node scripts/brain-sync.js; then falla=0; break; fi
+              echo "Falló (intento $i de 3)."
+              if [ $i -lt 3 ]; then sleep $(( i*60 )); fi
+            done
             left=$(( RUN_MIN*60 - ($(date +%s) - start) ))
             if [ $left -le $(( EVERY_MIN*60 )) ]; then [ $left -gt 0 ] && sleep $left; break; fi  # la próxima la hace el relevo
             sleep $(( EVERY_MIN*60 ))
           done
+          exit $falla   # si la última vuelta no llegó, la tarea sale en rojo (el relevo se lanza igual)
         env:
           BRAIN_APP: novahub
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

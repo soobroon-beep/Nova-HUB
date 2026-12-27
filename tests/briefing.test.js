@@ -310,3 +310,10 @@ test('IA: si todas están en el límite por minuto, espera a que se libere una; 
   const day = async () => new Response('{}', {status: 429, headers: {'retry-after': '9000'}}), tried = [];
   assert.strictEqual(await AI.serverChain({GROQ_KEY: 'k'}, [{role: 'user', content: 'x'}], {task: 'chat', tried, sleep: async ms => { slept = ms; }}, day), null); assert.strictEqual(slept, 0); assert.strictEqual(tried.length, 3); AI.clearRest();
 });
+test('IA personal: sin origen conocido o pasando el límite por IP no se gasta el cupo', async () => {
+  const AI = await import('../worker/ai.mjs'); let usos = 0, keys = [];
+  const env = {GROQ_KEY: 'x', RL: {limit: async ({key}) => { keys.push(key); return {success: key !== '9.9.9.9'}; }}}, f = async () => { usos++; return new Response(JSON.stringify({choices: [{message: {content: 'hola'}}]})); };
+  const go = h => AI.aiRoute(new Request('https://x/ai', {method: 'POST', headers: h, body: JSON.stringify({task: 'chat', messages: [{role: 'user', content: 'hola'}]})}), env, f), O = {origin: 'https://soobroon-beep.github.io'};
+  assert.strictEqual((await go({})).status, 403); assert.strictEqual((await go({...O, 'cf-connecting-ip': '9.9.9.9'})).status, 429); assert.strictEqual(usos, 0);
+  assert.strictEqual((await go({...O, 'cf-connecting-ip': '1.1.1.1'})).status, 200); assert.strictEqual((await go(O)).status, 200, 'las llamadas internas no traen IP'); assert.deepStrictEqual(keys, ['9.9.9.9', '1.1.1.1']);
+});

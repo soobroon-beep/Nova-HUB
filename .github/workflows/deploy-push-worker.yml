@@ -34,7 +34,11 @@ jobs:
           if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; fi
           # Si en AI_CF_TOKEN se pegó el comando «curl» que muestra Cloudflare, se toma solo el token que trae dentro (y se oculta en el registro)
           if [[ "$AI_CF_TOKEN" == *Bearer* ]]; then AI_CF_TOKEN=$(printf '%s' "$AI_CF_TOKEN" | tr '\n' ' ' | sed -E 's/.*Bearer[[:space:]]+([A-Za-z0-9_-]+).*/\1/'); echo "::add-mask::$AI_CF_TOKEN"; fi
-          npx --yes wrangler@4 deploy --config worker/wrangler.toml
+          if ! npx --yes wrangler@4 deploy --config worker/wrangler.toml; then
+            echo "::warning::No se pudo publicar con el límite por IP de Cloudflare: se intenta sin él (queda el límite en memoria)."
+            sed -i '/# >>> RL/,/# <<< RL/d' worker/wrangler.toml
+            npx --yes wrangler@4 deploy --config worker/wrangler.toml
+          fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | npx --yes wrangler@4 secret put FIREBASE_SERVICE_ACCOUNT --config worker/wrangler.toml
           # IA gratis extra (Groq, cuenta gratuita): solo si existe el secreto GROQ_KEY
           if [ -n "$GROQ_KEY" ]; then printf '%s' "$GROQ_KEY" | npx --yes wrangler@4 secret put GROQ_KEY --config worker/wrangler.toml; fi
@@ -49,6 +53,6 @@ jobs:
           sleep 30
           curl -s https://nova-hub-push.soobroon.workers.dev/ai/status; echo
           for m in gpt-oss qwen llama gemma glm mistral gpt-oss-mini; do
-            curl -s -m 60 https://nova-hub-push.soobroon.workers.dev/ai -H 'content-type: application/json' -d "{\"pick\":\"$m\",\"task\":\"chat\",\"max_tokens\":300,\"messages\":[{\"role\":\"user\",\"content\":\"Responde solo: hola\"}]}" \
+            curl -s -m 60 https://nova-hub-push.soobroon.workers.dev/ai -H 'origin: https://soobroon-beep.github.io' -H 'content-type: application/json' -d "{\"pick\":\"$m\",\"task\":\"chat\",\"max_tokens\":300,\"messages\":[{\"role\":\"user\",\"content\":\"Responde solo: hola\"}]}" \
               | jq -r --arg m "$m" 'if .used == $m then "✓ \($m) → \(.model) · \(.tried)" else "✗ \($m) no contestó (respondió \(.model // .error)) · \(.tried)" end' || echo "✗ $m sin respuesta"
           done
