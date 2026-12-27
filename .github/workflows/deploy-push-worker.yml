@@ -17,8 +17,8 @@ jobs:
           AI_CF_ACCOUNT: ${{ secrets.AI_CF_ACCOUNT }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          sh_() { printf '%s' "$1"; }
-          sp=$(sh_ "$GROQ_KEY" | grep -c '[[:space:]]'); [[ "$GROQ_KEY" =~ ^gsk_[A-Za-z0-9]{40,}$ ]] && echo "RES groq forma: bien" || echo "RES groq forma: mal (vacía: $([ -z "$GROQ_KEY" ] && echo si || echo no))"
+          set +e +o pipefail
+          [[ "$GROQ_KEY" =~ ^gsk_[A-Za-z0-9]{40,}$ ]] && echo "RES groq forma: bien" || echo "RES groq forma: mal (vacía: $([ -z "$GROQ_KEY" ] && echo si || echo no))"
           echo "RES groq responde: $(curl -s -o /dev/null -w '%{http_code}' https://api.groq.com/openai/v1/models -H "authorization: Bearer $GROQ_KEY")"
           echo "RES groq huella: $(printf 'comparar-llaves:%s' "$GROQ_KEY" | sha256sum | cut -c1-6)"
           if [ "$CF" = 1 ]; then
