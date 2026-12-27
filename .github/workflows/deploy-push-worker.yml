@@ -32,6 +32,8 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Falta el secreto CLOUDFLARE_API_TOKEN. No se publica nada."; exit 0; fi
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "Falta el secreto FIREBASE_SERVICE_ACCOUNT."; exit 1; fi
           if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; fi
+          # Si en AI_CF_TOKEN se pegó el comando «curl» que muestra Cloudflare, se toma solo el token que trae dentro (y se oculta en el registro)
+          if [[ "$AI_CF_TOKEN" == *Bearer* ]]; then AI_CF_TOKEN=$(printf '%s' "$AI_CF_TOKEN" | tr '\n' ' ' | sed -E 's/.*Bearer[[:space:]]+([A-Za-z0-9_-]+).*/\1/'); echo "::add-mask::$AI_CF_TOKEN"; fi
           npx --yes wrangler@4 deploy --config worker/wrangler.toml
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | npx --yes wrangler@4 secret put FIREBASE_SERVICE_ACCOUNT --config worker/wrangler.toml
           # IA gratis extra (Groq, cuenta gratuita): solo si existe el secreto GROQ_KEY
@@ -44,7 +46,7 @@ jobs:
       - name: Probar cada IA del selector (solo informa)
         continue-on-error: true
         run: |
-          sleep 8
+          sleep 30
           curl -s https://nova-hub-push.soobroon.workers.dev/ai/status; echo
           for m in gpt-oss qwen llama gemma glm mistral gpt-oss-mini; do
             curl -s -m 60 https://nova-hub-push.soobroon.workers.dev/ai -H 'content-type: application/json' -d "{\"pick\":\"$m\",\"task\":\"chat\",\"max_tokens\":300,\"messages\":[{\"role\":\"user\",\"content\":\"Responde solo: hola\"}]}" \
