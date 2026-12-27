@@ -1,52 +1,36 @@
-name: Publicar servidor de avisos (nova-hub-push)
-# Publica worker/reminders.mjs (+ worker/briefing.mjs, el briefing de las 8:30) en tu Cloudflare como el Worker «nova-hub-push» (cron cada minuto) y le pasa
-# la cuenta de servicio de Firebase (el mismo secreto FIREBASE_SERVICE_ACCOUNT que ya usan los demás flujos).
-# Requiere el secreto CLOUDFLARE_API_TOKEN (plantilla «Edit Cloudflare Workers»). Sin él no hace nada.
+name: Revisar llaves (temporal)
 on:
-  push:
-    branches: [main]
-    paths: ['worker/**', '.github/workflows/deploy-push-worker.yml']
   workflow_dispatch: {}
 permissions:
   contents: read
-concurrency: {group: deploy-push-worker, cancel-in-progress: false}
 jobs:
-  deploy:
+  revisar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: {node-version: 22}
-      - name: Pruebas del Worker
-        run: node --test tests/push-worker.test.js tests/briefing.test.js tests/widget.test.js tests/widget-ia.test.js tests/ias.test.js
-      - name: Publicar en Cloudflare
+      - name: Revisar
+        shell: bash
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          CF: '1'
           GROQ_KEY: ${{ secrets.GROQ_KEY }}
           AI_CF_TOKEN: ${{ secrets.AI_CF_TOKEN }}
           AI_CF_ACCOUNT: ${{ secrets.AI_CF_ACCOUNT }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Falta el secreto CLOUDFLARE_API_TOKEN. No se publica nada."; exit 0; fi
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "Falta el secreto FIREBASE_SERVICE_ACCOUNT."; exit 1; fi
-          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; fi
-          npx --yes wrangler@4 deploy --config worker/wrangler.toml
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | npx --yes wrangler@4 secret put FIREBASE_SERVICE_ACCOUNT --config worker/wrangler.toml
-          # IA gratis extra (Groq, cuenta gratuita): solo si existe el secreto GROQ_KEY
-          if [ -n "$GROQ_KEY" ]; then printf '%s' "$GROQ_KEY" | npx --yes wrangler@4 secret put GROQ_KEY --config worker/wrangler.toml; fi
-          # Cuenta de Cloudflare solo para la IA de las apps personales (aparte de VORTEX)
-          if [ -n "$AI_CF_TOKEN" ] && [ -n "$AI_CF_ACCOUNT" ]; then
-            printf '%s' "$AI_CF_TOKEN" | npx --yes wrangler@4 secret put AI_CF_TOKEN --config worker/wrangler.toml
-            printf '%s' "$AI_CF_ACCOUNT" | npx --yes wrangler@4 secret put AI_CF_ACCOUNT --config worker/wrangler.toml
-          else echo "Aviso: faltan AI_CF_TOKEN y AI_CF_ACCOUNT; por ahora solo contesta Groq (y Pollinations de respaldo)."; fi
-      - name: Probar cada IA del selector (solo informa)
-        continue-on-error: true
-        run: |
-          sleep 8
-          curl -s https://nova-hub-push.soobroon.workers.dev/ai/status; echo
-          for m in gpt-oss qwen llama gemma glm mistral gpt-oss-mini; do
-            curl -s -m 60 https://nova-hub-push.soobroon.workers.dev/ai -H 'content-type: application/json' -d "{\"pick\":\"$m\",\"task\":\"chat\",\"max_tokens\":300,\"messages\":[{\"role\":\"user\",\"content\":\"Responde solo: hola\"}]}" \
-              | jq -r --arg m "$m" 'if .used == $m then "✓ \($m) → \(.model) · \(.tried)" else "✗ \($m) no contestó (respondió \(.model // .error)) · \(.tried)" end' || echo "✗ $m sin respuesta"
-          done
+          sh_() { printf '%s' "$1"; }
+          sp=$(sh_ "$GROQ_KEY" | grep -c '[[:space:]]'); [[ "$GROQ_KEY" =~ ^gsk_[A-Za-z0-9]{40,}$ ]] && echo "RES groq forma: bien" || echo "RES groq forma: mal (vacía: $([ -z "$GROQ_KEY" ] && echo si || echo no))"
+          echo "RES groq responde: $(curl -s -o /dev/null -w '%{http_code}' https://api.groq.com/openai/v1/models -H "authorization: Bearer $GROQ_KEY")"
+          echo "RES groq huella: $(printf 'comparar-llaves:%s' "$GROQ_KEY" | sha256sum | cut -c1-6)"
+          if [ "$CF" = 1 ]; then
+            [[ "$AI_CF_ACCOUNT" =~ ^[0-9a-f]{32}$ ]] && echo "RES cuenta forma: bien" || echo "RES cuenta forma: mal (empieza con curl: $([[ "$AI_CF_ACCOUNT" == curl* ]] && echo si || echo no))"
+            ID=$(printf '%s' "$AI_CF_ACCOUNT" | grep -oE 'accounts/[0-9a-f]{32}' | head -1 | cut -d/ -f2); [ -n "$ID" ] && { echo "::add-mask::$ID"; echo "RES el comando trae dentro un Account ID: si"; } || echo "RES el comando trae dentro un Account ID: no"
+            [[ "$AI_CF_TOKEN" =~ ^[A-Za-z0-9_-]{35,100}$ ]] && echo "RES token forma: bien" || echo "RES token forma: mal (curl: $([[ "$AI_CF_TOKEN" == *curl* ]] && echo si || echo no))"
+            echo "RES token verifica como de usuario: $(curl -s https://api.cloudflare.com/client/v4/user/tokens/verify -H "authorization: Bearer $AI_CF_TOKEN" | jq -r '.success')"
+            [[ "$AI_CF_ACCOUNT" =~ ^[0-9a-f]{32}$ ]] && ID=$AI_CF_ACCOUNT
+            if [ -n "$ID" ]; then
+              echo "RES token verifica en esa cuenta: $(curl -s https://api.cloudflare.com/client/v4/accounts/$ID/tokens/verify -H "authorization: Bearer $AI_CF_TOKEN" | jq -r '.success')"
+              echo "RES IA de Cloudflare contesta: $(curl -s https://api.cloudflare.com/client/v4/accounts/$ID/ai/run/@cf/google/gemma-4-26b-a4b-it -H "authorization: Bearer $AI_CF_TOKEN" -d '{"messages":[{"role":"user","content":"hola"}],"max_tokens":20}' | jq -r '"\(.success) \(.errors[0].code // "")"')"
+            fi
+            [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ "$ID" = "$CLOUDFLARE_ACCOUNT_ID" ] && echo "RES ojo: es la misma cuenta de los servidores"
+          fi
+          true
