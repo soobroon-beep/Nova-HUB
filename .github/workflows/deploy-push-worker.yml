@@ -18,6 +18,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set +e +o pipefail
+          [[ "$AI_CF_TOKEN" =~ ^[0-9a-f]{32}$ ]] && echo "RES AI_CF_TOKEN parece un Account ID: si" || echo "RES AI_CF_TOKEN parece un Account ID: no"
+          [[ "$AI_CF_TOKEN" =~ [[:space:]] ]] && echo "RES AI_CF_TOKEN trae espacios o saltos: si"
+          T=$(printf '%s' "$AI_CF_TOKEN" | tr -d '[:space:]'); [[ "$T" =~ ^[0-9a-f]{32}$ ]] && echo "RES sin espacios es un Account ID: si"
+          C=$(printf '%s' "$AI_CF_ACCOUNT" | grep -oE 'https://[a-z.]*/client/v4/(user|accounts)' | head -1); echo "RES AI_CF_ACCOUNT comando de: $C"
+          [[ "$AI_CF_ACCOUNT" == *Bearer* ]] && echo "RES AI_CF_ACCOUNT incluye un token: si" || echo "RES AI_CF_ACCOUNT incluye un token: no"
           [[ "$GROQ_KEY" =~ ^gsk_[A-Za-z0-9]{40,}$ ]] && echo "RES groq forma: bien" || echo "RES groq forma: mal (vacía: $([ -z "$GROQ_KEY" ] && echo si || echo no))"
           echo "RES groq responde: $(curl -s -o /dev/null -w '%{http_code}' https://api.groq.com/openai/v1/models -H "authorization: Bearer $GROQ_KEY")"
           echo "RES groq huella: $(printf 'comparar-llaves:%s' "$GROQ_KEY" | sha256sum | cut -c1-6)"
