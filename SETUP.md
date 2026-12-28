@@ -168,3 +168,12 @@ El widget «Nova Hub Captura» guarda en tu Bandeja lo que escribes en él y, co
 - Los widgets «Cabina Nahual» (`para=nahual`) y «Mi vida» (`para=vida`) se conectan igual, con permiso de lectura; sus datos los da el servidor de Nova Agents. Se conservan los últimos 10 widgets conectados.
 - El widget «Zelda» se conecta desde Mi IA (`worker/widget-ia.mjs`, rutas `/widget/ia*`): lee tu último resumen, los avisos, cuántas mejoras faltan por aprobar, tus citas del calendario de tatuajes, tu calendario «Horario» de los próximos 3 días (nunca los demás) y tu briefing (si es la misma cuenta de Google), y Zelda contesta lo que le escribes. Se desconecta en Mi IA → Conexiones.
 - Para cortarlo: Ajustes → Cuenta y nube → Captura rápida → **Desconectar**.
+
+## Google Calendar siempre conectado
+El permiso que Google da a una página web dura una hora y no se renueva solo. Por eso el calendario se conecta por el servidor (`worker/calendario.mjs`):
+
+- Al tocar **Conectar / Reconectar**, Google pide permiso para leer tus calendarios y para compartirlos. La app los comparte, solo para leer, con la cuenta de servicio de Firebase, y el servidor guarda la lista en `calLinks/{uid}` (cerrada para las apps). Queda conectado en todos tus dispositivos.
+- El servidor los lee cada vez que abres la app, y cada 15 minutos pone al día `gcalAgenda` (hoy y 3 días) para el briefing y los widgets.
+- Si creas un calendario nuevo, toca **Reconectar** para sumarlo.
+- Para cortarlo: Ajustes → Google Calendar → **Desconectar**. Para quitar también el permiso en Google: Google Calendar → Configuración del calendario → Compartido con.
+- Necesita la Google Calendar API activa en el proyecto de Google Cloud de Nova Hub (es la misma que ya usaba la app).

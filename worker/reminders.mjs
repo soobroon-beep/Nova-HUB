@@ -16,6 +16,7 @@ import * as AI from './ai.mjs';
 import { widgetRoute } from './widget.mjs';
 import { widgetIaRoute } from './widget-ia.mjs';
 import { iasRoute } from './ias.mjs';
+import { calendarioRoute, calendarioTick } from './calendario.mjs';
 
 const TZ_DEFAULT = 'America/Mexico_City', WINDOW_MIN = 3, APP_URL = 'https://soobroon-beep.github.io/Nova-HUB/';
 const FIELDS = ['reminders', 'routines', 'fcmTokens', 'routineNotified', 'tz', 'settings', 'briefings', 'briefingLock'];
@@ -196,6 +197,16 @@ async function serviceHeaders(env, fetchFn = fetch) {
   return {pid: sa.project_id, base: `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents`, H: {authorization: 'Bearer ' + await accessToken(sa, fetchFn), 'content-type': 'application/json'}};
 }
 
+// Llave para leer los calendarios que compartiste con la cuenta de servicio (se renueva sola cada hora)
+let calTok = null;
+async function calendarAuth(env, fetchFn = fetch) {
+  const sa = typeof env.FIREBASE_SERVICE_ACCOUNT === 'string' ? JSON.parse(env.FIREBASE_SERVICE_ACCOUNT) : env.FIREBASE_SERVICE_ACCOUNT;
+  if (!sa || !sa.private_key) throw new Error('Falta el secreto FIREBASE_SERVICE_ACCOUNT');
+  if (!calTok || calTok.exp - 120 < Date.now() / 1000 || calTok.email !== sa.client_email) calTok = await signToken(sa, 'https://www.googleapis.com/auth/calendar.readonly', fetchFn);
+  return {mail: sa.client_email, token: calTok.tok};
+}
+const calDeps = env => ({service: () => serviceHeaders(env), google: () => calendarAuth(env), decode, encode});
+
 // Genera el briefing, lo guarda en users/{uid}.briefings (solo ese campo) y avisa por push
 async function runBriefing(base, name, H, fetchFn, pid, user, bj, nowMs, env) {
   const patch = (fields) => fetchFn(`https://firestore.googleapis.com/v1/${name}?${Object.keys(fields).map(f => 'updateMask.fieldPaths=' + f).join('&')}&currentDocument.exists=true`, {method: 'PATCH', headers: H, body: JSON.stringify({fields})});
@@ -264,6 +275,11 @@ export default {
       }
       catch (e) { console.error('widget', e.message); return new Response(JSON.stringify({error: 'El servidor falló, inténtalo otra vez'}), {status: 500, headers: {'content-type': 'application/json', 'access-control-allow-origin': 'https://soobroon-beep.github.io'}}); }
     }
+    // Google Calendar siempre conectado (los calendarios se comparten con la cuenta de servicio)
+    if (req && new URL(req.url).pathname.startsWith('/calendario/')) {
+      try { return await calendarioRoute(req, calDeps(env || {})); }
+      catch (e) { console.error('calendario', e.message); return new Response(JSON.stringify({error: 'El servidor falló, inténtalo otra vez'}), {status: 500, headers: {'content-type': 'application/json', 'access-control-allow-origin': 'https://soobroon-beep.github.io'}}); }
+    }
     // «Mis IAs» de Neural Brain: Claude, ChatGPT y Gemini guardan ahí lo que avanzas (conector MCP)
     if (req && new URL(req.url).pathname.startsWith('/ias/')) {
       try { return await iasRoute(req, {service: () => serviceHeaders(env || {}), decode, encode}); }
@@ -278,5 +294,8 @@ export default {
       return new Response(JSON.stringify(h), {headers: {'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300'}});
     }
     return new Response(JSON.stringify({ok: true, app: 'NOVA HUB push', note: 'Recordatorios, horario y briefing de las 8:30 con la app cerrada (cron cada minuto)'}), {headers: {'content-type': 'application/json'}}); },
-  async scheduled(event, env, ctx) { ctx.waitUntil(tick(env, event.scheduledTime || Date.now()).then(r => console.log('ronda', JSON.stringify(r))).catch(e => console.error('ronda', e.message))); }
+  async scheduled(event, env, ctx) {
+    // Minutos 7, 22, 37 y 52: así la agenda ya está fresca antes del briefing de las 8:30 y no se junta con él
+    if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 15 === 7) ctx.waitUntil(calendarioTick(calDeps(env)).catch(e => console.error('calendario', e.message)));
+    ctx.waitUntil(tick(env, event.scheduledTime || Date.now()).then(r => console.log('ronda', JSON.stringify(r))).catch(e => console.error('ronda', e.message))); }
 };

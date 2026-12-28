@@ -5201,11 +5201,16 @@ const restoreSafetyCopy = () => {
 // Se conecta con la misma cuenta de Google del inicio de sesión. Los eventos se
 // guardan SOLO en este dispositivo (localStorage); no se suben a Firestore ni se
 // mezclan con tus eventos propios, así que nunca se duplican ni se borran.
-// El token de acceso de Google dura ~1 h: al vencer, basta un toque en
-// "Reconectar" (la ventana de Google se abre y se cierra sola si ya diste permiso).
+// El token de acceso de Google dura ~1 h y una página web no puede renovarlo sola: por eso
+// se "desconectaba". Ahora, al conectar, la app comparte tus calendarios (solo lectura) con el
+// servidor de Nova Hub (worker/calendario.mjs), que sí renueva su llave: queda fijo en todos
+// tus dispositivos. El token de 1 h solo se usa si esa conexión fija todavía no existe.
 // ══════════════════════════════════════════════
 const gcal = {
   SCOPE: 'https://www.googleapis.com/auth/calendar.readonly',
+  SHARE_SCOPE: 'https://www.googleapis.com/auth/calendar.acls',   // solo al conectar: para compartir tus calendarios con el servidor
+  SERVER: 'https://nova-hub-push.soobroon.workers.dev/calendario/', FIJO_KEY: 'nh_gcal_fijo',
+  fijo: false, faltan: [],   // fijo = conectado por el servidor (no vence) · faltan = calendarios que Google ya no deja leer
   TOKEN_KEY: 'nh_gcal_token', CACHE_KEY: 'nh_gcal_events',
   events: [], status: 'off', lastSync: 0, _busy: false, _timer: null,
   // off = nunca conectado · loading · ok · expired = token vencido · api-disabled · no-scope · error
@@ -5230,8 +5235,9 @@ const gcal = {
     const cache = this._read(this.CACHE_KEY);
     if (cache && cache.uid === fb.uid && Array.isArray(cache.events)) { this.events = cache.events; this.lastSync = cache.at || 0; }
     else { this.events = []; }
-    if (this._token()) this.sync(true);
-    else { this.status = (cache && cache.uid === fb.uid) ? 'expired' : (this._read(this.TOKEN_KEY) ? 'expired' : 'off'); this.refreshUI(); }
+    const f = this._read(this.FIJO_KEY); this.fijo = !!(f && f.uid === fb.uid);
+    this.status = this.fijo && this.lastSync ? 'ok' : 'loading'; this.refreshUI();
+    this.sync(true);   // primero pregunta al servidor si ya está fijo (aunque lo hayas conectado en otro dispositivo)
     if (!this._timer) {
       this._timer = setInterval(() => this.sync(false), 10 * 60 * 1000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - this.lastSync > 5 * 60 * 1000) this.sync(false); });
@@ -5240,24 +5246,96 @@ const gcal = {
   // Sin sesión (pero sin que el usuario la cerrara): solo se quita de la pantalla; lo guardado vuelve al recuperar la sesión.
   pause() { this.events = []; this.status = 'off'; this.lastSync = 0; this.refreshUI(); },
   clear() {
-    try { localStorage.removeItem(this.TOKEN_KEY); localStorage.removeItem(this.CACHE_KEY); } catch (e) {}
-    this.events = []; this.status = 'off'; this.lastSync = 0; this.refreshUI();
+    try { localStorage.removeItem(this.TOKEN_KEY); localStorage.removeItem(this.CACHE_KEY); localStorage.removeItem(this.FIJO_KEY); } catch (e) {}
+    this.events = []; this.fijo = false; this.faltan = []; this.status = 'off'; this.lastSync = 0; this.refreshUI();
   },
   // Abre la ventana de Google (hay que llamarlo directo desde un clic)
   async connect() {
     if (!window.fbSDK) { toast('⏳ Firebase aún está cargando, intenta de nuevo.'); return; }
     const provider = new window.fbSDK.GoogleAuthProvider();
-    provider.addScope(this.SCOPE);
+    provider.addScope(this.SCOPE); provider.addScope(this.SHARE_SCOPE);
     provider.setCustomParameters(fb.email ? { login_hint: fb.email } : { prompt: 'select_account' });
     try {
       if (!(await fb._googleReady())) return;
       const result = await window.fbSDK.popupSignIn(window.fbSDK.auth, provider);
       if (fb.uid && result.user && result.user.uid !== fb.uid) toast('⚠️ Elegiste otra cuenta de Google; se cambió la sesión.');
-      if (!this.captureFromResult(result)) toast('⚠️ Google no entregó permiso para el calendario.');
+      if (!this.captureFromResult(result)) { toast('⚠️ Google no entregó permiso para el calendario.'); return; }
+      await this._fijar();
     } catch (e) { fb._handleAuthError(e); }
   },
-  disconnect() {
-    this.clear(); toast('📅 Calendario desconectado de este dispositivo');
+  // Llama al servidor de Nova Hub con tu sesión (Firebase la renueva sola)
+  async _srv(path, body) {
+    const u = window.fbSDK.auth.currentUser; if (!u) throw new Error('sin sesión');
+    const r = await fetch(this.SERVER + path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    return j;
+  },
+  _picked(list) { return (list.items || []).filter(c => c.selected !== false).slice(0, 10); },
+  // Deja la conexión fija: comparte tus calendarios (solo lectura) con el servidor y él confirma que ya los puede leer
+  async _fijar() {
+    const uid = fb.uid, t = this._read(this.TOKEN_KEY); if (!t || !t.token) return false;
+    try {
+      toast('📅 Dejando tu calendario conectado…');
+      const { mail } = await this._srv('correo');
+      const cals = this._picked(await this._api('users/me/calendarList', { minAccessRole: 'reader', maxResults: 50 }, t.token));
+      for (const c of cals.filter(c => c.accessRole === 'owner')) {
+        const acl = 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(c.id) + '/acl', H = { Authorization: 'Bearer ' + t.token, 'content-type': 'application/json' };
+        const ya = await fetch(acl + '/' + encodeURIComponent('user:' + mail), { headers: H });
+        if (ya.ok && ['reader', 'writer', 'owner'].includes(((await ya.json().catch(() => ({}))) || {}).role)) continue;   // ya estaba compartido
+        const r = await fetch(acl + '?sendNotifications=false', { method: 'POST', headers: H, body: JSON.stringify({ role: 'reader', scope: { type: 'user', value: mail } }) });
+        if (!r.ok) { console.warn('[NOVA HUB] No se pudo compartir un calendario:', r.status); if (r.status === 401) break; }
+      }
+      let res = null;   // Google tarda unos segundos en aplicar el permiso
+      for (let i = 0; i < 4; i++) {
+        if (i) await new Promise(ok => setTimeout(ok, 2500));
+        res = await this._srv('link', { token: t.token, ids: cals.map(c => c.id), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, parcial: i === 3 });
+        if (res.ok) break;
+      }
+      if (fb.uid !== uid) return false;
+      if (!res || !res.ok) { toast('⚠️ Quedó conectado solo por una hora. Vuelve a tocar Reconectar y marca todas las casillas de Google.'); return false; }
+      const no = (res.fuera || []).map(c => c.name);
+      toast(no.length ? '📅 Calendario conectado. Sin conexión fija: ' + no.join(', ') : '📅 Listo: tu calendario queda conectado siempre');
+      this._setFijo(true);
+      for (let i = 0; this._busy && i < 60; i++) await new Promise(ok => setTimeout(ok, 250));   // deja terminar la lectura en curso
+      await this.sync(true);
+      return true;
+    } catch (e) {
+      console.warn('[NOVA HUB] Conexión fija del calendario:', e.message);
+      toast('⚠️ El calendario quedó conectado solo por una hora: ' + e.message); return false;
+    }
+  },
+  _setFijo(on) { this.fijo = on; if (on) this._write(this.FIJO_KEY, { uid: fb.uid }); else { this.faltan = []; try { localStorage.removeItem(this.FIJO_KEY); } catch (e) {} } },
+  _range() {
+    const from = new Date(); from.setDate(from.getDate() - 31); from.setHours(0, 0, 0, 0);
+    const to = new Date(); to.setDate(to.getDate() + 90); to.setHours(23, 59, 59, 999);
+    return { from, to };
+  },
+  // Lee tus eventos por el servidor. true = listo (o sin red: se queda lo último guardado) · false = todavía no hay conexión fija
+  async _syncFijo(uid) {
+    let j; const { from, to } = this._range();
+    try { j = await this._srv('eventos', { desde: from.getTime(), hasta: to.getTime(), ocultos: [...this._hidden()] }); }
+    catch (e) {
+      console.warn('[NOVA HUB] Calendario por el servidor:', e.message); if (!this.fijo) return false;
+      if (fb.uid === uid) this.status = this.lastSync ? 'ok' : 'error'; return true;   // se reintenta solo
+    }
+    if (fb.uid !== uid) return true;
+    if (!j.linked) { this._setFijo(false); return false; }
+    this._setFijo(true);
+    const hid = this._hidden(), all = [], prev = this.events; this.faltan = [];
+    (j.cals || []).forEach(c => {
+      if (c.error) { all.push(...prev.filter(e => e.calName === c.name)); if (c.error === 403 || c.error === 404) this.faltan.push(c.name); return; }   // nunca se borran por un fallo
+      (c.items || []).forEach(ev => all.push(...this._map(ev, { summary: c.name, backgroundColor: c.color })));
+    });
+    this.events = all.filter(e => !hid.has(e.id)); this.lastSync = Date.now(); this.status = 'ok';
+    this._write(this.CACHE_KEY, { uid, at: this.lastSync, events: this.events });
+    return true;
+  },
+  async disconnect() {
+    if (this.fijo) {
+      if (!confirm('¿Desconectar tu Google Calendar de Nova Hub en todos tus dispositivos?')) return;
+      try { await this._srv('unlink'); } catch (e) { toast('⚠️ No se pudo desconectar: ' + e.message); return; }
+    }
+    this.clear(); toast('📅 Calendario desconectado');
     if (document.querySelector('.nav-item.active')?.dataset.view === 'settings') renderSettingsView();
   },
   async _api(path, params, token) {
@@ -5274,7 +5352,7 @@ const gcal = {
     if (!ev || ev.status === 'cancelled' || !ev.start) return [];
     const me = (ev.attendees || []).find(a => a.self);
     if (me && me.responseStatus === 'declined') return [];
-    const base = { title: ev.summary || '(Sin título)', color: cal.backgroundColor || '#4285F4', google: true, calName: cal.summaryOverride || cal.summary || '', location: ev.location || '', link: ev.htmlLink || '' };
+    const base = { title: ev.summary || (ev.visibility === 'private' ? 'Evento privado' : '(Sin título)'), color: cal.backgroundColor || '#4285F4', google: true, calName: cal.summaryOverride || cal.summary || '', location: ev.location || '', link: ev.htmlLink || '' };
     if (ev.start.date) {   // todo el día (el fin es exclusivo)
       const out = []; const d = new Date(ev.start.date + 'T12:00:00'); const end = new Date((ev.end && ev.end.date || ev.start.date) + 'T12:00:00');
       for (let i = 0; i < 31 && (d < end || i === 0); i++) { out.push({ ...base, id: 'g_' + ev.id + '_' + localDateStr(d), date: localDateStr(d), start: '', end: '' }); d.setDate(d.getDate() + 1); }
@@ -5286,16 +5364,22 @@ const gcal = {
     return [{ ...base, id: 'g_' + ev.id, date: localDateStr(s), start: hm(s), end: same ? hm(e) : '23:59' }];
   },
   async sync(force) {
-    if (this._busy) return;
-    const token = this._token();
-    if (!token) { if (this.status !== 'off') this.status = 'expired'; this.refreshUI(); return; }
+    if (this._busy || !fb.uid) return;
     if (!force && Date.now() - this.lastSync < 60 * 1000) return;
-    this._busy = true; if (!this.events.length) this.status = 'loading'; this.refreshUI();
+    const uid = fb.uid; this._busy = true; if (!this.events.length) this.status = 'loading'; this.refreshUI();
+    let listo = false; try { listo = await this._syncFijo(uid); } catch (e) { console.warn(e); }
+    const token = this._token();
+    if (listo || !token || fb.uid !== uid) {
+      this._busy = false;
+      if (fb.uid !== uid) { if (fb.uid) this.sync(true); return; }   // cambió la cuenta a media lectura
+      if (!listo) this.status = (this.lastSync || this._read(this.TOKEN_KEY)) ? 'expired' : 'off';
+      this.refreshUI(); if (listo) { try { this.tattooReminders(); } catch (e) { console.warn(e); } }
+      return;
+    }
     try {
-      const from = new Date(); from.setDate(from.getDate() - 31); from.setHours(0, 0, 0, 0);
-      const to = new Date(); to.setDate(to.getDate() + 90); to.setHours(23, 59, 59, 999);
+      const { from, to } = this._range();
       const list = await this._api('users/me/calendarList', { minAccessRole: 'reader', maxResults: 50 }, token);
-      const cals = (list.items || []).filter(c => c.selected !== false).slice(0, 10);
+      const cals = this._picked(list);
       const all = [];
       for (const cal of (cals.length ? cals : [{ id: 'primary' }])) {
         try {
@@ -5376,8 +5460,8 @@ const gcal = {
       .sort((a, b) => (a.start || '').localeCompare(b.start || ''));
   },
   statusText() {
-    return ({ off: 'No conectado', loading: 'Cargando eventos…', ok: 'Conectado' + (this.lastSync ? ' · actualizado ' + new Date(this.lastSync).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : ''),
-      expired: 'Permiso vencido: toca “Reconectar”', 'api-disabled': 'Falta activar Google Calendar API en el proyecto de Google Cloud', 'no-scope': 'Google no dio permiso al calendario: reconecta y marca la casilla del calendario', error: 'No se pudo leer el calendario' })[this.status] || '';
+    return ({ off: 'No conectado', loading: 'Cargando eventos…', ok: (this.faltan.length ? 'Google ya no deja leer: ' + this.faltan.join(', ') + '. Toca “Reconectar”' : this.fijo ? 'Conectado siempre' : 'Conectado solo por una hora') + (this.lastSync ? ' · actualizado ' + new Date(this.lastSync).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : ''),
+      expired: 'Toca “Reconectar” una vez y ya no se vuelve a desconectar', 'api-disabled': 'Falta activar Google Calendar API en el proyecto de Google Cloud', 'no-scope': 'Google no dio permiso al calendario: reconecta y marca la casilla del calendario', error: 'No se pudo leer el calendario' })[this.status] || '';
   },
   refreshUI() {
     const view = document.querySelector('.nav-item.active')?.dataset.view;
@@ -5411,7 +5495,7 @@ const gcal = {
           + (tomorrowTattoo.length ? '<div style="font-size:.7rem;color:var(--text3);font-weight:700;margin:8px 0 6px">MAÑANA (' + tomorrowTattoo.length + ')</div>' + tomorrowTattoo.map(e => tCard(e)).join('') : '');
       }
       const rows = others.map(ev => `<div style="display:flex;gap:10px;align-items:baseline;padding:3px 0"><span style="width:8px;height:8px;border-radius:50%;background:${esc(ev.color || 'var(--accent)')};flex-shrink:0;position:relative;top:-1px"></span><span style="font-size:.78rem;color:var(--text3);min-width:84px;font-variant-numeric:tabular-nums">${timeOf(ev)}</span><span style="font-size:.88rem;font-weight:600;color:var(--text);min-width:0;overflow-wrap:anywhere">${esc(ev.title)}</span></div>`).join('');
-      const warn = (this.status === 'expired' || this.status === 'no-scope') ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="font-size:.76rem;color:var(--text3)">${esc(this.statusText())}</div>${btn('gcalConnectBtn', 'Reconectar')}</div>`
+      const warn = (this.status === 'expired' || this.status === 'no-scope' || (this.status === 'ok' && (!this.fijo || this.faltan.length))) ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="font-size:.76rem;color:var(--text3)">${esc(this.statusText())}</div>${btn('gcalConnectBtn', this.status === 'ok' && !this.faltan.length ? 'Dejar conectado' : 'Reconectar')}</div>`
         : (this.status === 'api-disabled' || this.status === 'error') ? `<div style="font-size:.76rem;color:var(--red);margin-top:8px">${esc(this.statusText())}</div>` : '';
       const empty = (!tHTML && !rows) ? `<div style="font-size:.82rem;color:var(--text3)">${this.status === 'loading' ? 'Cargando tus eventos…' : 'Sin eventos hoy'}</div>` : '';
       body = tHTML + (tHTML && rows ? '<div style="height:6px"></div>' : '') + rows + empty + warn;
@@ -9165,7 +9249,7 @@ const renderSettingsView=()=>{
     <div class="settings-section"><h3>☁️ Nube (Firebase)</h3><div class="firebase-status-card" style="margin-bottom:16px"><div class="sync-dot ${fb.enabled?'connected':''}"></div><div><div style="font-weight:600;font-size:.85rem">${fb.enabled?('Conectado como '+state.settings.username):fb.checking?'Recuperando tu sesión…':'Sin conexión'}</div><div style="font-size:.75rem;color:var(--text2);margin-top:2px">${fb.enabled?'Sincronización en tiempo real activa — todo se comparte al instante con tus otros dispositivos.':'Inicia sesión con la misma cuenta de Google en todos tus dispositivos para sincronizar automáticamente.'}</div>${fb.enabled?'<div id="syncMeta" style="font-size:.72rem;color:var(--text3);margin-top:4px">'+syncMetaText()+'</div>':''}</div></div>
     <div style="display:flex;gap:10px;margin-top:14px">${!fb.enabled ? '<button class="btn btn-primary btn-sm" id="fbLoginBtn">🔑 Iniciar sesión Google</button>' : '<button class="btn btn-ghost btn-sm" id="fbLogoutBtn">Cerrar sesión</button><button class="btn btn-ghost btn-sm" id="fbPushBtn">Forzar subida</button><button class="btn btn-ghost btn-sm" id="fbPullBtn">Forzar descarga</button>'}</div>${fb.enabled ? fbDiagHtml() : ''}</div>
     ${fb.enabled ? '<div class="settings-section"><h3>📥 Captura rápida</h3><div class="settings-row"><div><div class="settings-label">Widget de la pantalla de inicio</div><div style="font-size:.76rem;color:var(--text3);margin-top:3px">Guarda en tu Bandeja lo que escribes en él. Se conecta desde el propio widget.</div></div><button class="btn btn-ghost btn-sm" onclick="unlinkWidgets(this)">Desconectar</button></div></div>' : ''}
-    <div class="settings-section"><h3>📅 Google Calendar</h3><div class="firebase-status-card" style="margin-bottom:16px"><div class="sync-dot ${gcal.status==='ok'?'connected':''}"></div><div><div style="font-weight:600;font-size:.85rem">${gcal.statusText()}</div><div style="font-size:.75rem;color:var(--text2);margin-top:2px">Tus eventos de Google Calendar (solo lectura) aparecen en el Dashboard, el resumen del día y el Calendario. No se modifica nada en tu Google Calendar.</div></div></div><div style="display:flex;gap:10px;margin-top:14px">${fb.enabled ? `<button class="btn btn-primary btn-sm" id="gcalConnectBtn">${gcal.status==='off'?'Conectar calendario':'Reconectar'}</button>${gcal.status==='off'?'':'<button class="btn btn-ghost btn-sm" id="gcalSyncBtn">↻ Actualizar</button><button class="btn btn-ghost btn-sm" id="gcalOffBtn">Desconectar</button>'}` : '<button class="btn btn-primary btn-sm" id="fbLoginBtn2">🔑 Iniciar sesión con Google</button>'}</div></div>
+    <div class="settings-section"><h3>📅 Google Calendar</h3><div class="firebase-status-card" style="margin-bottom:16px"><div class="sync-dot ${gcal.status==='ok'?'connected':''}"></div><div><div style="font-weight:600;font-size:.85rem">${gcal.statusText()}</div><div style="font-size:.75rem;color:var(--text2);margin-top:2px">Tus eventos de Google Calendar aparecen en el Dashboard, el resumen del día y el Calendario. Se conecta una sola vez para todos tus dispositivos: tus calendarios se comparten, solo para leerlos, con el servidor de Nova Hub. Tus eventos nunca se modifican.</div></div></div><div style="display:flex;gap:10px;margin-top:14px">${fb.enabled ? `<button class="btn btn-primary btn-sm" id="gcalConnectBtn">${gcal.status==='off'?'Conectar calendario':(gcal.status==='ok'&&!gcal.fijo?'Dejar conectado':'Reconectar')}</button>${gcal.status==='off'?'':'<button class="btn btn-ghost btn-sm" id="gcalSyncBtn">↻ Actualizar</button><button class="btn btn-ghost btn-sm" id="gcalOffBtn">Desconectar</button>'}` : '<button class="btn btn-primary btn-sm" id="fbLoginBtn2">🔑 Iniciar sesión con Google</button>'}</div></div>
     <div class="settings-section"><h3>🤖 Zelda e inteligencia artificial</h3>
       <div class="settings-row" style="border-bottom:none">
         <div><div class="settings-label">IA gratuita · modelos abiertos</div><div class="settings-sub">Toda la app (chat, Agregar con IA, Resumen del día, Briefing y Zelda) usa modelos open source como DeepSeek, Mistral y Qwen. No necesitas claves ni cuentas.</div></div>
