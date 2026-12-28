@@ -60,12 +60,23 @@ test('citas: solo el calendario de tatuajes, y manda la agenda más nueva', asyn
   assert.deepStrictEqual(W.citas({...core, at: NOW}, hub, NOW).citas.map(c => c.t), ['Vieja', 'Año nuevo']);
 });
 test('horario: solo su calendario, próximos 3 días, y sin tocar las citas', async () => {
-  const {W} = await setup(); assert.strictEqual(W.horario(null, null, NOW), null); assert.deepStrictEqual(W.horario({at: 1, events: []}, null, NOW), []);
+  const {W} = await setup(); assert.strictEqual(W.horario(null, null, null, NOW), null); assert.deepStrictEqual(W.horario({at: 1, events: []}, null, [], NOW), []);
   const ev = (title, d, cal = 'Horario') => ({title, cal, when: 'x', startMs: at(d), endMs: at(d) + 36e5});
   const core = {at: NOW - 5000, events: [ev('Gym viejo', '2026-12-24T11:00:00'), ev('Lejos', '2026-12-28T11:00:00'), ev('Pago', '2026-12-24T12:00:00', '💳Pagos💳'), ev('Koi', '2026-12-24T15:00:00', '🔥Tatuajes🔥')]};
-  assert.deepStrictEqual(W.horario(core, null, NOW).map(c => c.t), ['Gym viejo']); assert.deepStrictEqual(W.citas(core, null, NOW).citas.map(c => c.t), ['Koi']);
+  assert.deepStrictEqual(W.horario(core, null, null, NOW).map(c => c.t), ['Gym viejo']); assert.deepStrictEqual(W.citas(core, null, NOW).citas.map(c => c.t), ['Koi']);
   const hub = {at: NOW, events: [{date: '2026-12-23', start: '12:00', end: '15:00', title: 'Trabajar', calName: 'Horario'}, {date: '2026-12-23', start: '08:30', end: '09:00', title: 'Despertar', calName: 'Horario'}, {date: '2026-12-24', start: '11:00', end: '13:30', title: 'Gym', calName: 'Horario'}, {date: '2026-12-24', start: '09:00', title: 'Junta', calName: 'Personal'}]};
-  const r = W.horario(core, hub, NOW); assert.deepStrictEqual(r.map(c => c.t), ['Trabajar', 'Gym']); assert.strictEqual(r[1].e, at('2026-12-24T13:30:00'));
+  const r = W.horario(core, hub, null, NOW); assert.deepStrictEqual(r.map(c => c.t), ['Trabajar', 'Gym']); assert.strictEqual(r[1].e, at('2026-12-24T13:30:00'));
+});
+test('horario: con la copia atrasada repite el mismo día de la semana; si no hay, usa los bloques de Nova Hub', async () => {
+  const {W} = await setup(), h = (date, title, start = '11:00', end = '13:30') => ({date, start, end, title, calName: 'Horario'});
+  // NOW es miércoles 23; la copia es del miércoles 16 y solo cubre del 16 al 19
+  const hub = {at: at('2026-12-16T09:00:00'), events: [h('2026-12-16', 'Gym', '15:00', '17:00'), h('2026-12-16', 'Desayuno', '08:00', '09:00'), h('2026-12-17', 'Bici'), h('2026-12-18', 'Contenido')]};
+  let r = W.horario(null, hub, null, NOW); assert.deepStrictEqual(r.map(c => c.t), ['Gym', 'Bici', 'Contenido']); assert.strictEqual(r[0].s, at('2026-12-23T15:00:00')); assert.strictEqual(r[2].s, at('2026-12-25T11:00:00'));
+  // un día que la copia sí cubre y quedó vacío se respeta
+  r = W.horario(null, {at: NOW, events: [h('2026-12-24', 'Solo jueves')]}, [{title: 'Bloque', start: '10:00', end: '11:00'}], NOW); assert.deepStrictEqual(r.map(c => c.t), ['Solo jueves']);
+  // sin calendario «Horario» en la copia: los bloques de Nova Hub, según sus días
+  r = W.horario(null, {at: NOW, events: []}, [{title: 'Dibujar', start: '16:00', end: '18:00', repeatDays: [3]}, {title: 'Leer', start: '20:00', end: '21:00'}, {title: 'mala', start: 'x'}], NOW);
+  assert.deepStrictEqual(r.map(c => c.t), ['Dibujar', 'Leer', 'Leer', 'Leer']); assert.strictEqual(r[0].s, at('2026-12-23T16:00:00')); assert.strictEqual(W.horario(null, null, [{title: 'Leer', start: '20:00', end: '21:00'}], NOW).length, 3);
 });
 test('briefing: solo con el mismo correo verificado; si falla, el resumen sale igual', async () => {
   const {db, call, token, key, id} = await setup(), mail = {email: 'A@x.mx', email_verified: true};

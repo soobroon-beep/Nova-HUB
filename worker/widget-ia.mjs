@@ -52,9 +52,26 @@ export function citas(core, hub, now = Date.now(), max = 12) {
   if (!ok(core) && !ok(hub)) return {citas: null, citasAt: 0};
   return {citas: agendaDe(c => TATTOO.test(c), core, hub, now).slice(0, max), citasAt: Math.max(ok(core) ? num(core.at) : 0, ok(hub) ? num(hub.at) : 0)};
 }
-// Tu horario de cada día (calendario «Horario»), completo: el widget le quita las horas que ocupa un tatuaje. Solo los próximos 3 días.
-export function horario(core, hub, now = Date.now(), max = 30) {
-  return ok(core) || ok(hub) ? agendaDe(c => HORARIO.test(c) && !TATTOO.test(c), core, hub, now).filter(c => c.s < now + 3 * DAY).slice(0, max) : null;
+// Tu horario de cada día (calendario «Horario»), completo: el widget le quita las horas que ocupa un tatuaje. Solo hoy y los 2 días que siguen.
+// Tu horario se repite cada semana y el permiso de Google se vence en 1 h: si la copia ya no alcanza a cubrir un día, se usa el mismo día de la
+// semana más reciente que sí se leyó; si tampoco hay, tus bloques de horario de NOVA HUB (routines), que siempre están en la nube.
+export function horario(core, hub, routines, now = Date.now(), max = 30) {
+  const R = (Array.isArray(routines) ? routines : []).filter(b => b && b.title && /^\d\d:\d\d$/.test(b.start || '') && /^\d\d:\d\d$/.test(b.end || ''));
+  if (!ok(core) && !ok(hub) && !R.length) return null;
+  const es = c => HORARIO.test(c) && !TATTOO.test(c), all = [...agendaDe(es, core, null, 0), ...agendaDe(es, null, hub, 0)].filter(c => !c.all);
+  const news = agendaDe(es, core, hub, 0).filter(c => !c.all), days = new Set(), out = [];
+  if (ok(hub)) for (let i = 0; i < 4; i++) days.add(dayOf(num(hub.at) + i * DAY));
+  if (ok(core) && core.events.length) { const last = Math.max(...core.events.map(e => num(e && e.startMs))), end = core.events.length >= 80 ? last - DAY : num(core.at) + 13 * DAY; for (let t = num(core.at); t <= end; t += DAY) days.add(dayOf(t)); }
+  for (let i = 0; i < 3; i++) {
+    const t = now + i * DAY, d = dayOf(t), mine = news.filter(c => dayOf(c.s) === d);
+    if (mine.length || days.has(d)) { out.push(...mine); if (mine.length || all.length) continue; }
+    const same = all.map(c => ({c, n: Math.round((local(d) - local(dayOf(c.s))) / DAY)})).filter(x => x.n > 0 && x.n % 7 === 0), n = Math.min(...same.map(x => x.n));
+    if (same.length) { out.push(...same.filter(x => x.n === n).map(({c}) => ({...c, s: c.s + n * DAY, e: c.e + n * DAY}))); continue; }
+    const dow = new Date(d + 'T12:00:00Z').getUTCDay();
+    for (const b of R) { const rd = Array.isArray(b.repeatDays) ? b.repeatDays : []; if (rd.length && !rd.includes(dow)) continue; const s = local(d, b.start); let e = local(d, b.end); if (e <= s) e += DAY; out.push({t: clip(b.title, 90), s, e, all: false}); }
+  }
+  const seen = new Set();
+  return out.filter(c => c.e >= now && !seen.has(c.t + c.s) && seen.add(c.t + c.s)).sort((a, b) => a.s - b.s).slice(0, max);
 }
 
 /* ── El briefing de NOVA HUB, en notas cortas ── */
@@ -126,13 +143,13 @@ export async function widgetIaRoute(req, {service, authService, decode, encode, 
     let reps, props; try { [reps, props] = await Promise.all([list(core, 'reports', 'at', 20), list(core, 'proposals', 'at', 40)]); } catch { return json({error: 'La nube no respondió'}, 502); }
     // Agenda y briefing: si algo de esto falla, el resumen sale igual
     const hub = String(decode((l.j.fields || {}).hub) || '');
-    const [cg, hd] = await Promise.all([call(`${core}?mask.fieldPaths=gcal`).catch(() => ({})), /^[\w-]+$/.test(hub) ? call(`${base}/users/${hub}?mask.fieldPaths=briefings&mask.fieldPaths=gcalAgenda`).catch(() => ({})) : {}]);
+    const [cg, hd] = await Promise.all([call(`${core}?mask.fieldPaths=gcal`).catch(() => ({})), /^[\w-]+$/.test(hub) ? call(`${base}/users/${hub}?mask.fieldPaths=briefings&mask.fieldPaths=gcalAgenda&mask.fieldPaths=routines`).catch(() => ({})) : {}]);
     const C = cg.ok ? flat(cg.j) : {}, U = hd.ok ? flat(hd.j) : {}, bs = (Array.isArray(U.briefings) ? U.briefings : []).filter(b => b && b.sections).sort((a, b) => String(b.date).localeCompare(String(a.date)) || num(b.id) - num(a.id));
     const last = reps.find(r => r.kind === 'daily') || reps.find(r => r.kind === 'weekly');
     return json({linked: true, at: last ? Number(last.at) || 0 : 0, msgs: last ? messages(last.text) : [],
       avisos: reps.filter(r => r.alert === true && r.read !== true).slice(0, 5).map(r => ({t: clip(plain(r.title), 140), at: Number(r.at) || 0})),
       mejoras: props.filter(p => p.status === 'pendiente').length,
-      ...citas(C.gcal, U.gcalAgenda, now), horario: horario(C.gcal, U.gcalAgenda, now), hub: !!hub, brief: brief(bs[0])});
+      ...citas(C.gcal, U.gcalAgenda, now), horario: horario(C.gcal, U.gcalAgenda, U.routines, now), hub: !!hub, brief: brief(bs[0])});
   }
 
   const text = String(body.text || '').trim().slice(0, MAX_ASK); if (!text) return json({error: 'Texto vacío'}, 400);
