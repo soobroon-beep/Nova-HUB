@@ -4128,10 +4128,16 @@ try {
 
 <script src="agenda.js?v=1"></script>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { initializeFirestore, getFirestore, persistentLocalCache, persistentSingleTabManager, runTransaction, doc, setDoc, getDoc, getDocFromServer, deleteDoc, getDocs, collection, query, onSnapshot, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { getMessaging, getToken, deleteToken, isSupported as isMessagingSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
+// Firebase vive dentro de la app (vendor/, se genera con scripts/firebase-bundle.mjs) y queda guardado para abrir sin internet.
+// Si la descarga falla, se reintenta sola las veces que haga falta: la sesión nunca depende de un solo intento.
+let _fbLib = null;
+for (let i = 0; !_fbLib; i++) {
+  try { _fbLib = await import('./vendor/firebase-10.14.1.js?v=1' + (i ? '&r=' + i : '')); }
+  catch (e) { console.warn('[NOVA HUB] Firebase no cargó, reintento', i + 1, e.message); await new Promise(r => setTimeout(r, Math.min(1000 * (i + 1), 8000))); }
+}
+const { initializeApp, initializeAppCheck, ReCaptchaV3Provider, startAuth, preparePopup, popupSignIn, GoogleAuthProvider, onAuthStateChanged, signOut,
+  initializeFirestore, getFirestore, persistentLocalCache, persistentSingleTabManager, runTransaction, doc, setDoc, getDoc, getDocFromServer, deleteDoc, getDocs, collection, query, onSnapshot, arrayUnion, arrayRemove,
+  getMessaging, getToken, deleteToken, isMessagingSupported } = _fbLib;
 
 const firebaseConfig = {
   apiKey: "AIzaSyAACWtwcJayD3q_LIC7gL6QoY1H7dfaEjY",
@@ -4151,14 +4157,26 @@ const app = initializeApp(firebaseConfig);
 const APP_CHECK_SITE_KEY = "";
 if (APP_CHECK_SITE_KEY) {
   try {
-    const { initializeAppCheck, ReCaptchaV3Provider } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js");
     initializeAppCheck(app, { provider: new ReCaptchaV3Provider(APP_CHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
   } catch (e) {
     console.warn('[NOVA HUB] App Check no se pudo iniciar:', e.code || e.message);
   }
 }
 
-const auth = getAuth(app);
+// En algunos celulares la base interna del navegador (IndexedDB) se traba y nunca contesta. Se comprueba antes; si no
+// responde, la sesión usa el otro almacén del navegador y Firestore trabaja en línea, en vez de quedarse esperando.
+const idbOk = await new Promise(ok => {
+  const t = setTimeout(() => ok(false), 5000), done = v => { clearTimeout(t); ok(v); };
+  try { const q = indexedDB.open('nh_probe', 1); q.onsuccess = () => { try { q.result.close(); } catch (e) {} done(true); }; q.onerror = () => done(false); }
+  catch (e) { done(false); }
+});
+// Trabada = que falle al instante en esta apertura; si no, cada petición de Firebase se quedaría esperándola para siempre.
+if (!idbOk) { try { IDBFactory.prototype.open = () => { throw new DOMException('IndexedDB no responde', 'UnknownError'); }; } catch (e) {} }
+const auth = startAuth(app, idbOk);
+
+// Prepara la ventana de Google sin detener el arranque. popupReady dice si ya se puede abrir al instante.
+let _popupPrep = null;
+const warmPopup = () => _popupPrep || (_popupPrep = preparePopup(auth).then(() => (window.fbSDK.popupReady = true), e => { _popupPrep = null; console.warn('[NOVA HUB] Acceso de Google no listo:', e.code || e.message); return false; }));
 
 // Firestore con caché local persistente (IndexedDB): las lecturas y escrituras
 // quedan guardadas en el dispositivo y se sincronizan solas con tu cuenta
@@ -4171,6 +4189,7 @@ const auth = getAuth(app);
 // funcionando igual.
 let db;
 try {
+  if (!idbOk) throw new Error('IndexedDB no responde');
   db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() })
   });
@@ -4179,8 +4198,9 @@ try {
   db = getFirestore(app);
 }
 
-window.fbSDK = { auth, db, runTransaction, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut, doc, getDoc, getDocFromServer, setDoc, deleteDoc, getDocs, collection, query, onSnapshot, arrayUnion, arrayRemove };
+window.fbSDK = { auth, db, popupReady: false, warmPopup, popupSignIn, runTransaction, GoogleAuthProvider, signOut, doc, getDoc, getDocFromServer, setDoc, deleteDoc, getDocs, collection, query, onSnapshot, arrayUnion, arrayRemove };
 window.onAuthStateChanged = onAuthStateChanged;
+auth.authStateReady().then(() => setTimeout(warmPopup, 600));
 
 // ── Push real (FCM) — registra/elimina el token de ESTE dispositivo ────
 // Pega aquí tu clave VAPID: Firebase Console → ⚙️ Configuración del
@@ -4231,6 +4251,7 @@ window.fbSDK.unregisterFcmToken = async (uid) => {
     console.warn('[NOVA HUB] No se pudo eliminar el token FCM:', e.code || e.message);
   }
 };
+window.dispatchEvent(new Event('nova-fb-ready'));
 </script>
 <script>
 // ══════════════════════════════════════════════
@@ -5216,6 +5237,8 @@ const gcal = {
       document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - this.lastSync > 5 * 60 * 1000) this.sync(false); });
     }
   },
+  // Sin sesión (pero sin que el usuario la cerrara): solo se quita de la pantalla; lo guardado vuelve al recuperar la sesión.
+  pause() { this.events = []; this.status = 'off'; this.lastSync = 0; this.refreshUI(); },
   clear() {
     try { localStorage.removeItem(this.TOKEN_KEY); localStorage.removeItem(this.CACHE_KEY); } catch (e) {}
     this.events = []; this.status = 'off'; this.lastSync = 0; this.refreshUI();
@@ -5227,7 +5250,8 @@ const gcal = {
     provider.addScope(this.SCOPE);
     provider.setCustomParameters(fb.email ? { login_hint: fb.email } : { prompt: 'select_account' });
     try {
-      const result = await window.fbSDK.signInWithPopup(window.fbSDK.auth, provider);
+      if (!(await fb._googleReady())) return;
+      const result = await window.fbSDK.popupSignIn(window.fbSDK.auth, provider);
       if (fb.uid && result.user && result.user.uid !== fb.uid) toast('⚠️ Elegiste otra cuenta de Google; se cambió la sesión.');
       if (!this.captureFromResult(result)) toast('⚠️ Google no entregó permiso para el calendario.');
     } catch (e) { fb._handleAuthError(e); }
@@ -5370,7 +5394,9 @@ const gcal = {
     const head = '<div style="font-size:.62rem;text-transform:uppercase;letter-spacing:1px;color:var(--text3);font-weight:700;margin-bottom:8px">📅 Agenda de hoy · Google Calendar</div>';
     const btn = (id, txt) => `<button class="btn btn-primary btn-sm" id="${id}">${txt}</button>`;
     let body;
-    if (this.status === 'off') {
+    if (fb.checking) {
+      body = `<div style="font-size:.82rem;color:var(--text2)">Recuperando tu sesión…</div>`;
+    } else if (this.status === 'off') {
       body = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="font-size:.82rem;color:var(--text2)">Conecta tu Google Calendar para ver aquí tus eventos y tus citas de tatuaje.</div>${btn('gcalConnectBtn', fb.enabled ? 'Conectar calendario' : 'Iniciar sesión con Google')}</div>`;
     } else {
       const ds = localDateStr(new Date()), tm = new Date(); tm.setDate(tm.getDate() + 1);
@@ -5402,8 +5428,24 @@ const fb = {
   enabled: false, uid: null, email: '',
   diag: null,       // último resultado de descarga (para el panel de diagnóstico)
   _hold: false,     // la nube está vacía pero este dispositivo tiene datos: no se toca nada hasta que el usuario decida
+  checking: true,   // aún no se sabe si hay sesión: no se muestra «Sin sesión» hasta confirmarlo
   async init() {
     setSyncStatus('syncing', 'Comprobando sesión…');
+    // Si tarda (mala señal), se explica y se vuelve a ofrecer el botón de entrar.
+    setTimeout(() => { if (this.checking) { this.slow = true; setSyncStatus('syncing', 'Recuperando sesión… lo que escribas se guarda aquí'); sessionChanged(); } }, 8000);
+  },
+  // La ventana de Google solo se puede abrir justo al tocar el botón; si su pieza externa no ha cargado, se avisa
+  // en vez de quedarse sin hacer nada (antes el botón parecía muerto).
+  _prepFails: 0,
+  async _googleReady() {
+    const sdk = window.fbSDK;
+    if (sdk.popupReady) return true;
+    toast('⏳ Preparando el acceso de Google…');
+    if (await Promise.race([sdk.warmPopup(), new Promise(r => setTimeout(() => r(false), 4000))])) { this._prepFails = 0; return true; }
+    if (++this._prepFails < 2) toast('⚠️ Google está tardando en responder. Espera unos segundos y vuelve a tocar el botón.');
+    else showAuthSetupModal('Google no responde en este dispositivo', 'Tus datos siguen guardados aquí, no se pierde nada.\n\nPrueba en este orden:\n1. Cierra la app por completo y vuelve a abrirla.\n2. Cambia de Wi-Fi a datos (o al revés).\n3. Si usas un bloqueador de anuncios, VPN o DNS privado, permite apis.google.com y firebaseapp.com.');
+    if (!this.enabled) setSyncStatus('error', this.checking ? 'Recuperando sesión…' : 'Sin sesión');
+    return false;
   },
   async login() {
     const isIframe = window.self !== window.top;
@@ -5416,6 +5458,8 @@ const fb = {
       toast('⏳ Firebase aún está cargando, intenta de nuevo en un momento.');
       return;
     }
+    if (this._loggingIn && Date.now() - this._loggingIn < 4500) return;   // un segundo toque seguido cancelaba la ventana
+    this._loggingIn = Date.now();
     const provider = new window.fbSDK.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     // Pide también permiso (solo lectura) para ver tus eventos de Google Calendar.
@@ -5428,11 +5472,12 @@ const fb = {
     // la ventana emergente (popup).
     try {
       setSyncStatus('syncing', 'Iniciando sesión…');
-      const result = await window.fbSDK.signInWithPopup(window.fbSDK.auth, provider);
+      if (!(await this._googleReady())) return;
+      const result = await window.fbSDK.popupSignIn(window.fbSDK.auth, provider);
       gcal.captureFromResult(result);
     } catch (e) {
       this._handleAuthError(e);
-    }
+    } finally { this._loggingIn = false; }
   },
   _handleAuthError(e) {
     console.error('[NOVA HUB] Auth error:', e.code, e.message);
@@ -5449,6 +5494,9 @@ const fb = {
       setSyncStatus('error', 'Sin sesión');
     } else if (e.code === 'auth/web-storage-unsupported' || e.code === 'auth/operation-not-supported-in-this-environment') {
       toast('⚠️ Activa las cookies y desactiva la Navegación Privada en Safari para poder iniciar sesión.');
+    } else if (e.code === 'auth/network-request-failed') {
+      if (!this.enabled) setSyncStatus('error', 'Sin sesión');
+      toast('📴 No hay buena conexión con Google. Tus datos siguen aquí; revisa tu internet e inténtalo otra vez.');
     } else {
       toast('⚠️ Error al iniciar sesión: ' + (e.code || e.message || 'desconocido'));
     }
@@ -5867,19 +5915,25 @@ function applyRemoteData(data) {
 }
 
 // Firebase se conecta automáticamente cuando onAuthStateChanged detecta la sesión
+const sessionChanged = () => window.dispatchEvent(new Event('nova-session'));
 const autoConnectFirebase = () => {
   fb.init();
-  let waitAttempts = 0;
-  const wait = () => {
-    if (window.fbSDK && window.onAuthStateChanged) {
-      window.fbSDK.getRedirectResult(window.fbSDK.auth).catch(e => fb._handleAuthError(e));
+  // Se conecta en cuanto Firebase esté listo, tarde lo que tarde (antes se rendía a los 10 s y ya no había forma de entrar).
+  let started = false;
+  const start = () => {
+    if (started || !window.fbSDK || !window.onAuthStateChanged) return;
+    started = true;
       window.onAuthStateChanged(window.fbSDK.auth, async (user) => {
+        fb.checking = false; fb.slow = false;
         if (user) {
           fb.enabled = true;
           fb.syncReady = false;   // no subir nada hasta terminar la primera descarga
           fb._hold = false;
           fb.uid = user.uid;
           fb.email = user.email || '';
+          // Pide al navegador que no borre lo guardado de Nova Hub (sesión y datos) cuando falte espacio en el celular
+          try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
+          sessionChanged();
           gcal.init();   // eventos de Google Calendar (independiente de la sincronización de Firestore)
           const hadUnsyncedChanges = hasUnsynced();   // cambios de una sesión anterior que no llegaron a la nube
           if (user.displayName) { state.settings.username = user.displayName; }
@@ -5913,20 +5967,17 @@ const autoConnectFirebase = () => {
           fb.enabled = false;
           fb.syncReady = false;
           fb.uid = null;
-          gcal.clear();
+          gcal.pause();
           state.settings.photoURL = '';
           applyAvatarPhoto('');
           setSyncStatus('error', 'Sin sesión');
+          sessionChanged();
           if (document.querySelector('.nav-item.active')?.dataset.view === 'settings') renderSettingsView();
         }
       });
-    } else if (waitAttempts++ < 100) {
-      setTimeout(wait, 100);
-    } else {
-      setSyncStatus('error', 'No se pudo cargar Firebase');
-    }
   };
-  wait();
+  window.addEventListener('nova-fb-ready', start);
+  start();
 };
 
 
@@ -7462,11 +7513,13 @@ const getDockTabs = () => DOCK_DEFAULT;
     const on = !!(fb && fb.enabled && fb.uid);
     pop.innerHTML = on
       ? `<div class="ap-who"><small>Sesión iniciada</small><b>${(fb.email || state.settings.username || 'Cuenta de Google').replace(/[<>&]/g,'')}</b></div><button type="button" data-ap="out" class="ap-out">Cerrar sesión</button>`
+      : fb.checking ? `<div class="ap-who"><small>Un momento</small><b>Recuperando tu sesión…</b></div>` + (fb.slow ? `<button type="button" data-ap="in" class="ap-in">Iniciar sesión con Google</button>` : '')
       : `<div class="ap-who"><small>Sin sesión</small><b>Tus datos solo están en este dispositivo</b></div><button type="button" data-ap="in" class="ap-in">Iniciar sesión con Google</button>`;
     pop.insertAdjacentHTML('afterbegin','<button type="button" data-ap="settings">Ajustes</button><button type="button" data-ap="sections">Todas las secciones</button>');
     pop.inert = false; pop.classList.add('open');
     av.setAttribute('aria-expanded','true');
   };
+  window.addEventListener('nova-session', () => { if (pop.classList.contains('open')) openPop(); });
   av?.setAttribute('role','button');
   av?.addEventListener('click', e => { e.stopPropagation(); pop.classList.contains('open') ? closePop() : openPop(); });
   pop.addEventListener('click', async e => {
@@ -9109,7 +9162,7 @@ const renderSettingsView=()=>{
         <label class="toggle-sw"><input type="checkbox" id="hapticToggle" ${localStorage.getItem('nn_haptics')==='0'?'':'checked'} ${navigator.vibrate?'':'disabled'}/><span class="slider"></span></label>
       </div>
     </div>
-    <div class="settings-section"><h3>☁️ Nube (Firebase)</h3><div class="firebase-status-card" style="margin-bottom:16px"><div class="sync-dot ${fb.enabled?'connected':''}"></div><div><div style="font-weight:600;font-size:.85rem">${fb.enabled?('Conectado como '+state.settings.username):'Sin conexión'}</div><div style="font-size:.75rem;color:var(--text2);margin-top:2px">${fb.enabled?'Sincronización en tiempo real activa — todo se comparte al instante con tus otros dispositivos.':'Inicia sesión con la misma cuenta de Google en todos tus dispositivos para sincronizar automáticamente.'}</div>${fb.enabled?'<div id="syncMeta" style="font-size:.72rem;color:var(--text3);margin-top:4px">'+syncMetaText()+'</div>':''}</div></div>
+    <div class="settings-section"><h3>☁️ Nube (Firebase)</h3><div class="firebase-status-card" style="margin-bottom:16px"><div class="sync-dot ${fb.enabled?'connected':''}"></div><div><div style="font-weight:600;font-size:.85rem">${fb.enabled?('Conectado como '+state.settings.username):fb.checking?'Recuperando tu sesión…':'Sin conexión'}</div><div style="font-size:.75rem;color:var(--text2);margin-top:2px">${fb.enabled?'Sincronización en tiempo real activa — todo se comparte al instante con tus otros dispositivos.':'Inicia sesión con la misma cuenta de Google en todos tus dispositivos para sincronizar automáticamente.'}</div>${fb.enabled?'<div id="syncMeta" style="font-size:.72rem;color:var(--text3);margin-top:4px">'+syncMetaText()+'</div>':''}</div></div>
     <div style="display:flex;gap:10px;margin-top:14px">${!fb.enabled ? '<button class="btn btn-primary btn-sm" id="fbLoginBtn">🔑 Iniciar sesión Google</button>' : '<button class="btn btn-ghost btn-sm" id="fbLogoutBtn">Cerrar sesión</button><button class="btn btn-ghost btn-sm" id="fbPushBtn">Forzar subida</button><button class="btn btn-ghost btn-sm" id="fbPullBtn">Forzar descarga</button>'}</div>${fb.enabled ? fbDiagHtml() : ''}</div>
     ${fb.enabled ? '<div class="settings-section"><h3>📥 Captura rápida</h3><div class="settings-row"><div><div class="settings-label">Widget de la pantalla de inicio</div><div style="font-size:.76rem;color:var(--text3);margin-top:3px">Guarda en tu Bandeja lo que escribes en él. Se conecta desde el propio widget.</div></div><button class="btn btn-ghost btn-sm" onclick="unlinkWidgets(this)">Desconectar</button></div></div>' : ''}
     <div class="settings-section"><h3>📅 Google Calendar</h3><div class="firebase-status-card" style="margin-bottom:16px"><div class="sync-dot ${gcal.status==='ok'?'connected':''}"></div><div><div style="font-weight:600;font-size:.85rem">${gcal.statusText()}</div><div style="font-size:.75rem;color:var(--text2);margin-top:2px">Tus eventos de Google Calendar (solo lectura) aparecen en el Dashboard, el resumen del día y el Calendario. No se modifica nada en tu Google Calendar.</div></div></div><div style="display:flex;gap:10px;margin-top:14px">${fb.enabled ? `<button class="btn btn-primary btn-sm" id="gcalConnectBtn">${gcal.status==='off'?'Conectar calendario':'Reconectar'}</button>${gcal.status==='off'?'':'<button class="btn btn-ghost btn-sm" id="gcalSyncBtn">↻ Actualizar</button><button class="btn btn-ghost btn-sm" id="gcalOffBtn">Desconectar</button>'}` : '<button class="btn btn-primary btn-sm" id="fbLoginBtn2">🔑 Iniciar sesión con Google</button>'}</div></div>
@@ -9264,7 +9317,7 @@ const restyleSettings = () => {
   const on = !!(fb.enabled && fb.uid), widgetsOn = Object.values(state.settings.dashboardWidgets || {}).filter(Boolean).length;
   const hero = document.createElement('div'); hero.className = 'set-hero';
   hero.innerHTML = `<div class="set-av">${photo ? `<img src="${_esc(photo)}" alt="">` : _esc(name.charAt(0).toUpperCase())}</div>
-    <div class="set-who"><b>${_esc(name)}</b><small>${on ? _esc(fb.email || 'Cuenta de Google') : 'Sin sesión · tus datos solo están aquí'}</small>
+    <div class="set-who"><b>${_esc(name)}</b><small>${on ? _esc(fb.email || 'Cuenta de Google') : fb.checking ? 'Recuperando tu sesión…' : 'Sin sesión · tus datos solo están aquí'}</small>
       <span class="set-sync ${on ? 'ok' : ''}"><i></i>${on ? (hasUnsynced() ? 'Cambios por subir' : 'Todo guardado en la nube') : 'Sin nube'}</span></div>
     <button class="btn btn-primary btn-sm" id="setForceSync">${on ? '<span class="material-symbols-outlined">cloud_sync</span> Guardar y actualizar' : 'Iniciar sesión'}</button>`;
   wrap.before(hero);

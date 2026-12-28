@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nova-hub-v76';
+const CACHE_NAME = 'nova-hub-v77';
 
 // Rutas relativas: funcionan sin importar si el sitio vive en la raíz
 // del dominio o en una subcarpeta (como github.io/Nova-HUB/).
@@ -75,6 +75,7 @@ const ASSETS = [
   './app-icons/picker-inkbot.png',
   './app-icons/picker-mi-ia.png',
   './app-icons/picker-nova-agents.png',
+  './vendor/firebase-10.14.1.js?v=1',
   './pixel.js?bento=9',
   './pixel.css?v=2',
   './pixel-model.js',
