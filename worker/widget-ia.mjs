@@ -7,7 +7,7 @@
 //      POST /widget/ia/unlink  (token de tu sesión de Mi IA) → desconecta todos tus widgets de Zelda.
 //      Al conectar se guarda también cuál es tu cuenta de NOVA HUB (hub): la que tiene el MISMO correo verificado por Google.
 //   3) GET  /widget/ia         (llave del widget) → tu último resumen, avisos sin leer, mejoras por aprobar,
-//      tus citas de tatuaje (solo ese calendario, nunca los demás) y tu briefing de NOVA HUB. Solo lectura.
+//      tus citas de tatuaje, tu horario (solo esos dos calendarios, nunca los demás) y tu briefing de NOVA HUB. Solo lectura.
 //      POST /widget/ia/ask     (llave del widget) {text} → Zelda contesta; la charla queda en Mi IA → Chat.
 // En la base solo se guarda la huella, nunca la llave. Nada de esto escribe tus datos en los registros.
 import { fingerprint, verifySession } from './widget.mjs';
@@ -31,22 +31,30 @@ export function messages(md, max = 14) {
   return [...out.filter(m => m.k === 'idea'), ...out.filter(m => m.k !== 'idea')].slice(0, max);
 }
 
-/* ── Tus citas de tatuaje: SOLO el calendario de tatuajes ──
+/* ── Tus citas de tatuaje y tu horario: SOLO esos dos calendarios ──
    core = agenda de Mi IA (14 días) · hub = lo que comparte NOVA HUB (hoy y 3 días). En los días que cubren las dos, manda la más nueva. */
-const TATTOO = /tatuaj/i, DAY = 864e5, num = v => Number(v) || 0;
+const TATTOO = /tatuaj/i, HORARIO = /horario|rutina/i, DAY = 864e5, num = v => Number(v) || 0;
 const dayOf = ms => new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(ms));
 const local = (d, h) => Date.parse(`${d}T${h || '00:00'}:00-06:00`);
-export function citas(core, hub, now = Date.now(), max = 12) {
-  const ok = g => g && Array.isArray(g.events); if (!ok(core) && !ok(hub)) return {citas: null, citasAt: 0};
-  let L = !ok(core) ? [] : core.events.filter(e => e && TATTOO.test(e.cal || '') && num(e.startMs)).map(e => ({t: clip(e.title, 90), s: num(e.startMs), e: num(e.endMs) || num(e.startMs) + 36e5, all: /todo el día/.test(e.when || '')}));
+const ok = g => g && Array.isArray(g.events);
+function agendaDe(es, core, hub, now) {
+  let L = !ok(core) ? [] : core.events.filter(e => e && es(e.cal || '') && num(e.startMs)).map(e => ({t: clip(e.title, 90), s: num(e.startMs), e: num(e.endMs) || num(e.startMs) + 36e5, all: /todo el día/.test(e.when || '')}));
   if (ok(hub) && (!ok(core) || num(hub.at) >= num(core.at))) {
     const days = [0, 1, 2, 3].map(i => dayOf(num(hub.at) + i * DAY));
-    L = [...L.filter(c => !days.includes(dayOf(c.s))), ...hub.events.filter(e => e && TATTOO.test(e.calName || '') && /^\d{4}-\d\d-\d\d$/.test(e.date || '')).map(e => {
+    L = [...L.filter(c => !days.includes(dayOf(c.s))), ...hub.events.filter(e => e && es(e.calName || '') && /^\d{4}-\d\d-\d\d$/.test(e.date || '')).map(e => {
       const s = local(e.date, e.start); let f = e.start ? (e.end ? local(e.date, e.end) : s + 36e5) : s + DAY; if (f <= s) f += DAY;
       return {t: clip(e.title, 90), s, e: f, all: !e.start};
     })];
   }
-  return {citas: L.filter(c => c.s && c.e >= now).sort((a, b) => a.s - b.s).slice(0, max), citasAt: Math.max(ok(core) ? num(core.at) : 0, ok(hub) ? num(hub.at) : 0)};
+  return L.filter(c => c.s && c.e >= now).sort((a, b) => a.s - b.s);
+}
+export function citas(core, hub, now = Date.now(), max = 12) {
+  if (!ok(core) && !ok(hub)) return {citas: null, citasAt: 0};
+  return {citas: agendaDe(c => TATTOO.test(c), core, hub, now).slice(0, max), citasAt: Math.max(ok(core) ? num(core.at) : 0, ok(hub) ? num(hub.at) : 0)};
+}
+// Tu horario de cada día (calendario «Horario»), completo: el widget le quita las horas que ocupa un tatuaje. Solo los próximos 3 días.
+export function horario(core, hub, now = Date.now(), max = 30) {
+  return ok(core) || ok(hub) ? agendaDe(c => HORARIO.test(c) && !TATTOO.test(c), core, hub, now).filter(c => c.s < now + 3 * DAY).slice(0, max) : null;
 }
 
 /* ── El briefing de NOVA HUB, en notas cortas ── */
@@ -124,7 +132,7 @@ export async function widgetIaRoute(req, {service, authService, decode, encode, 
     return json({linked: true, at: last ? Number(last.at) || 0 : 0, msgs: last ? messages(last.text) : [],
       avisos: reps.filter(r => r.alert === true && r.read !== true).slice(0, 5).map(r => ({t: clip(plain(r.title), 140), at: Number(r.at) || 0})),
       mejoras: props.filter(p => p.status === 'pendiente').length,
-      ...citas(C.gcal, U.gcalAgenda, now), hub: !!hub, brief: brief(bs[0])});
+      ...citas(C.gcal, U.gcalAgenda, now), horario: horario(C.gcal, U.gcalAgenda, now), hub: !!hub, brief: brief(bs[0])});
   }
 
   const text = String(body.text || '').trim().slice(0, MAX_ASK); if (!text) return json({error: 'Texto vacío'}, 400);

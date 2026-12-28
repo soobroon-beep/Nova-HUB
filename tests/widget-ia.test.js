@@ -59,6 +59,14 @@ test('citas: solo el calendario de tatuajes, y manda la agenda más nueva', asyn
   assert.strictEqual(r.citas[0].s, at('2026-12-24T12:00:00')); assert.strictEqual(r.citas[1].e, at('2026-12-26T01:00:00')); assert.strictEqual(r.citas[2].all, true);
   assert.deepStrictEqual(W.citas({...core, at: NOW}, hub, NOW).citas.map(c => c.t), ['Vieja', 'Año nuevo']);
 });
+test('horario: solo su calendario, próximos 3 días, y sin tocar las citas', async () => {
+  const {W} = await setup(); assert.strictEqual(W.horario(null, null, NOW), null); assert.deepStrictEqual(W.horario({at: 1, events: []}, null, NOW), []);
+  const ev = (title, d, cal = 'Horario') => ({title, cal, when: 'x', startMs: at(d), endMs: at(d) + 36e5});
+  const core = {at: NOW - 5000, events: [ev('Gym viejo', '2026-12-24T11:00:00'), ev('Lejos', '2026-12-28T11:00:00'), ev('Pago', '2026-12-24T12:00:00', '💳Pagos💳'), ev('Koi', '2026-12-24T15:00:00', '🔥Tatuajes🔥')]};
+  assert.deepStrictEqual(W.horario(core, null, NOW).map(c => c.t), ['Gym viejo']); assert.deepStrictEqual(W.citas(core, null, NOW).citas.map(c => c.t), ['Koi']);
+  const hub = {at: NOW, events: [{date: '2026-12-23', start: '12:00', end: '15:00', title: 'Trabajar', calName: 'Horario'}, {date: '2026-12-23', start: '08:30', end: '09:00', title: 'Despertar', calName: 'Horario'}, {date: '2026-12-24', start: '11:00', end: '13:30', title: 'Gym', calName: 'Horario'}, {date: '2026-12-24', start: '09:00', title: 'Junta', calName: 'Personal'}]};
+  const r = W.horario(core, hub, NOW); assert.deepStrictEqual(r.map(c => c.t), ['Trabajar', 'Gym']); assert.strictEqual(r[1].e, at('2026-12-24T13:30:00'));
+});
 test('briefing: solo con el mismo correo verificado; si falla, el resumen sale igual', async () => {
   const {db, call, token, key, id} = await setup(), mail = {email: 'A@x.mx', email_verified: true};
   await call('/link', {auth: await token('NB1', NBP, {email: 'a@x.mx', email_verified: false}), body: {id}}); assert.strictEqual(db.lookups, 0);
@@ -67,6 +75,6 @@ test('briefing: solo con el mismo correo verificado; si falla, el resumen sale i
   assert.strictEqual((await call('/link', {auth: await token('NB1', NBP, mail), body: {id}})).ok, true, 'volver a conectar agrega Nova Hub');
   r = await call('', {auth: key}); assert.strictEqual(r.status, 200); assert.strictEqual(r.hub, true); assert.strictEqual(r.brief, null, 'Nova Hub caído'); assert.strictEqual(r.msgs.length, 4);
   db.hub = {gcalAgenda: {at: NOW, events: [{date: '2026-12-23', start: '18:00', end: '20:00', title: 'Koi', calName: 'Tatuajes'}]}, briefings: [{date: '2026-12-22', id: 1, sections: {noticias: [{titulo: 'Vieja', resumen: ''}]}}, {date: '2026-12-23', id: 2, weather: {ok: true, desc: 'Nublado', minC: 12, maxC: 21}, sections: {climaTip: 'Lleva suéter.', noticias: [{titulo: '**Nota**', resumen: 'Detalle'}], ia: {puntos: [{titulo: 'Modelo', resumen: 'x'}], aplicar: [{proyecto: 'VORTEX', avance: 'Modelo', idea: 'Úsalo'}]}, tatuaje: {titulo: 'Tigre', idea: 'y'}, orizaba: [{titulo: 'Feria', cuando: 'Sáb', donde: 'Centro'}]}}]};
-  r = await call('', {auth: key}); assert.strictEqual(r.citas[0].t, 'Koi'); assert.strictEqual(r.brief.f, '2026-12-23');
+  r = await call('', {auth: key}); assert.strictEqual(r.citas[0].t, 'Koi'); assert.deepStrictEqual(r.horario, []); assert.strictEqual(r.brief.f, '2026-12-23');
   assert.deepStrictEqual(r.brief.items.map(x => x.k), ['clima', 'mundo', 'ia', 'app', 'tatuaje', 'evento']); assert.deepStrictEqual(r.brief.items[1], {k: 'mundo', t: 'Nota', d: 'Detalle'}); assert.strictEqual(r.brief.items[3].p, 'VORTEX'); assert.strictEqual(r.brief.items[5].d, 'Sáb · Centro');
 });
