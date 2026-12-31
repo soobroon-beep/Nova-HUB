@@ -3120,9 +3120,10 @@ html:is([data-theme="light"]:not([data-studio="dark"]),[data-studio="light"]) :i
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="liquid.css?v=3">
 <link rel="stylesheet" href="nova-flow.css?v=2">
-<link rel="stylesheet" href="nova-pro.css?v=4">
+<link rel="stylesheet" href="nova-pro.css?v=5">
 <link rel="stylesheet" href="calendario.css?v=2">
 <link rel="stylesheet" href="lateral.css?v=2">
+<link rel="stylesheet" href="dashboard-vivo.css?v=1">
 <link rel="stylesheet" href="apps.css?v=1">
 <link rel="stylesheet" href="conexiones.css?v=1">
 <link rel="stylesheet" href="motion.css?v=3">
@@ -4802,6 +4803,7 @@ const gcal = {
     const view = document.querySelector('.nav-item.active')?.dataset.view;
     if (view === 'dashboard' || !view) {
       if (document.getElementById('calGrid')) renderCalendar(); else if (document.getElementById('eventsList')) renderTodayEvents();
+      window.NovaVivo?.refresca();
       this.paintAgenda();
     } else if (view === 'calendar' && typeof renderCalendarView === 'function') renderCalendarView();
     else if (view === 'settings' && typeof renderSettingsView === 'function' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) renderSettingsView();
@@ -5304,6 +5306,7 @@ function applyRemoteData(data) {
       try { localStorage.setItem('nn_briefing_history', JSON.stringify(mergedB)); } catch (e) {}
       const bc = document.getElementById('dailyBriefingCard'); if (bc) renderDailyBriefing(bc);
       try { window.NovaPro && NovaPro.refreshBriefTiles && NovaPro.refreshBriefTiles(); } catch (e) { console.error('[NOVA HUB] briefing en Bento', e); }
+      window.NovaVivo?.refresca();
       if (document.querySelector('.nav-item.active')?.dataset.view === 'briefing') renderBriefingView();
     }
   }
@@ -7397,6 +7400,7 @@ const setupQuickAdd = () => {
 };
 
 const renderDashboard=()=>{
+  if (window.NovaVivo && NovaVivo.activo()) return NovaVivo.render();   // Dashboard animado (dashboard-vivo.js; se elige en Ajustes)
   if (window.NovaPro && NovaPro.isBento && NovaPro.isBento()) return NovaPro.renderBento();   // Dashboard tipo Bento (Ajustes → Pantalla de inicio)
   document.body.classList.remove('np-bento-on');
   document.getElementById('content').innerHTML = getDashboardHTML();
@@ -10021,7 +10025,8 @@ if ('serviceWorker' in navigator) {
 <script src="voz-limpia.js?v=2"></script>
 <script src="dictado.js?v=1"></script>
 <script src="nova-flow.js?v=3"></script>
-<script src="nova-pro.js?v=4"></script>
+<script src="nova-pro.js?v=5"></script>
+<script src="dashboard-vivo.js?v=1"></script>
 <script src="calendario.js?v=2"></script>
 <script src="lateral.js?v=2"></script>
 <script src="conexiones.js?v=2"></script>

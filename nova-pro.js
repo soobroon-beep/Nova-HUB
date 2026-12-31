@@ -1151,7 +1151,8 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
     {id: 'revision', label: 'Revisión semanal', icon: 'insights', size: 's'},
     {id: 'trading', label: 'Veredicto de trading', icon: 'candlestick_chart', size: 's'}
   ];
-  const isBento = () => S().dashLayout === 'bento';
+  const vivo = () => !!window.NovaVivo?.activo();   // Dashboard animado (dashboard-vivo.js)
+  const isBento = () => !vivo() && S().dashLayout === 'bento';
   const bentoCfg = () => {
     const c = S().bento && Array.isArray(S().bento.order) ? S().bento : {order: TILES.map(t => t.id), off: [], size: {}};
     // Una tarjeta nueva entra junto a su vecina de fábrica (no hasta el final) y respeta el orden que ya elegiste.
@@ -1331,10 +1332,11 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
     const drawDash = () => {
       const bento = isBento();
       dash.innerHTML = `<h3>🍱 Diseño del Dashboard</h3>
-        <div class="np-layouts"><button type="button" class="np-layout${!bento ? ' on' : ''}" data-lay="classic"><span class="np-lay-prev classic"><i></i><i></i><i></i><i></i></span><b>Clásico</b><small>Paneles y widgets de siempre</small></button>
+        <div class="np-layouts"><button type="button" class="np-layout${vivo() ? ' on' : ''}" data-lay="vivo"><span class="np-lay-prev vivo"><i></i><i></i><i></i><i></i></span><b>Animado</b><small>Cada sección con su contenido en movimiento</small></button>
+        <button type="button" class="np-layout${!bento && !vivo() ? ' on' : ''}" data-lay="classic"><span class="np-lay-prev classic"><i></i><i></i><i></i><i></i></span><b>Clásico</b><small>Paneles y widgets de siempre</small></button>
         <button type="button" class="np-layout${bento ? ' on' : ''}" data-lay="bento"><span class="np-lay-prev bento"><i></i><i></i><i></i><i></i><i></i></span><b>Bento</b><small>Tarjetas de distintos tamaños, todo de un vistazo</small></button></div>
         ${bento ? `<div class="settings-desc" style="margin:12px 0 6px">Tarjetas del Bento</div>${bentoCfgHTML()}` : ''}`;
-      dash.querySelectorAll('[data-lay]').forEach(b => b.addEventListener('click', () => { S().dashLayout = b.dataset.lay; save(); buzz('tap'); drawDash(); say(b.dataset.lay === 'bento' ? '🍱 Dashboard Bento activado' : 'Dashboard clásico'); }));
+      dash.querySelectorAll('[data-lay]').forEach(b => b.addEventListener('click', () => { const l = b.dataset.lay; S().dashVivo = l === 'vivo'; if (l !== 'vivo') S().dashLayout = l; save(); buzz('tap'); drawDash(); say(l === 'vivo' ? 'Dashboard animado' : l === 'bento' ? '🍱 Dashboard Bento activado' : 'Dashboard clásico'); }));
       if (bento) bindBentoCfg(dash, drawDash);
     };
     drawDash();
@@ -1356,7 +1358,8 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
     sheet, openLabDetail,
     isBento, renderBento, refreshBriefTiles, settingsSections, applyLook,
     openGoal, editGoal,
-    views: {goals: renderGoals, review: renderReview}
+    views: {goals: renderGoals, review: renderReview},
+    datos: {pendingTasks, agendaToday, goalsOfYear, defaultYear, goalProgress, progressOf, streaks, habitKey, wxIcon, todayY, go, mondayOf}   // para dashboard-vivo.js
   };
   // Si la app ya está en una de las vistas nuevas al cargar (p. ej. al recargar), dibújala.
   setTimeout(() => { const v = curView(); if (v === 'goals' || v === 'review') NovaPro.views[v](); else if (v === 'dashboard' && isBento()) renderBento(); }, 0);
