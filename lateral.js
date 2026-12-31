@@ -1,8 +1,8 @@
 /* ════════════════════════════════════════════════════════════════════
-   NOVA HUB · Barra lateral izquierda (PC, tema Minimal claro u oscuro)
+   NOVA HUB · Barra lateral izquierda (PC)
    Junta en un solo lugar perfil, Crear, secciones, Zelda, Ajustes y tema.
    No duplica nada: mueve los mismos botones que ya usa la app y los regresa
-   a su sitio en el celular y en los temas Clásico y Agenda.
+   a su sitio en el celular.
    ════════════════════════════════════════════════════════════════════ */
 (() => {
   const $ = id => document.getElementById(id), root = document.documentElement;
@@ -48,7 +48,7 @@
 
   let puesta = false;
   function acomodar() {
-    const va = pc.matches && ['light', 'dark'].includes(root.dataset.studio);
+    const va = pc.matches;
     if (va !== puesta) {
       puesta = va; root.classList.toggle('con-lateral', va);
       if (va) {

@@ -119,11 +119,14 @@
     // La aguja de la hora es el sol de 6:30 a 18:30 y la luna el resto
     const h = n / 60, dia = h >= 6.5 && h < 18.5, astro = X(n);
     const noche = X(19.4 * 60), alba = X(6 * 60);
-    const estrellas = ESTRELLAS.map((s, i) => { const der = i % 5 !== 0 || alba < 4, x = der ? noche + s.x * (100 - noche) : s.x * alba * .8; return `<i style="left:${x.toFixed(1)}%;top:${(4 + s.y * 62).toFixed(1)}%;--r:${s.r}px;--d:${(i % 9) * .45}s"></i>`; }).join('');
+    const estrellas = ESTRELLAS.map((s, i) => { const der = i % 5 !== 0 || alba < 4, x = der ? noche + s.x * (100 - noche) : s.x * alba * .8; return `<i class="${s.r > 2 ? 'b' : ''}" style="left:${x.toFixed(1)}%;top:${(4 + s.y * 62).toFixed(1)}%;--r:${s.r}px;--n:${2.6 + i * 29 % 13 * .32}s;--d:${i * 17 % 23 * .31}s"></i>`; }).join('');
+    const motas = Array.from({length: 9}, (_, i) => `<i class="mota" style="left:${(X(7.4 * 60) + (X(18 * 60) - X(7.4 * 60)) * (i * 5 % 9 + .5) / 9).toFixed(1)}%;top:${58 + i * 31 % 37}%;--n:${8 + i * 7 % 5 * 1.3}s;--d:${i * 2.7}s"></i>`).join('');
+    // Estrellas fugaces: nacen en la parte de la noche; si ya es de noche pasan más seguido
+    const fugaces = [[88, 8, 0], [97, 26, 5.4], [80, 15, 11.7]].map(([x, y, d]) => `<b style="left:${x}%;top:${y}%;--d:${d}s"></b>`).join('');
     const seg = i => `<button type="button" class="nc-seg k-${i.kind}${i.pausa ? ' pausa' : ''}${esHoy && i.e <= n ? ' ido' : ''}" ${attrs(i)} style="left:${X(i.s).toFixed(2)}%;width:${(X(i.e) - X(i.s)).toFixed(2)}%;--c:${i.color}" title="${esc(`${rango(i)} · ${i.title}`)}" aria-label="${esc(`${rango(i)}, ${i.title}`)}">${i.kind === 'rutina' ? '' : `<span>${esc(i.title)}</span>`}</button>`;
     const horas = [6, 9, 12, 15, 18, 21].filter(x => x > h0).map(x => `<span style="left:${X(x * 60).toFixed(2)}%">${x}:00</span>`).join('');
-    return `<section class="nc-cielo" style="--alba:${X(6.7 * 60).toFixed(1)}%;--dia:${X(12.5 * 60).toFixed(1)}%;--ocaso:${X(18.4 * 60).toFixed(1)}%;--noche:${X(21 * 60).toFixed(1)}%" aria-label="${esc(cap(fmt(d, {weekday: 'long', day: 'numeric', month: 'long'})))}">
-      <div class="nc-estrellas" aria-hidden="true">${estrellas}</div>
+    return `<section class="nc-cielo${esHoy && !dia ? ' es-noche' : ''}" style="--alba:${X(6.7 * 60).toFixed(1)}%;--dia:${X(12.5 * 60).toFixed(1)}%;--ocaso:${X(18.4 * 60).toFixed(1)}%;--noche:${X(21 * 60).toFixed(1)}%" aria-label="${esc(cap(fmt(d, {weekday: 'long', day: 'numeric', month: 'long'})))}">
+      <div class="nc-vivo" aria-hidden="true"><i class="alba"></i><i class="ocaso"></i>${motas}</div><div class="nc-estrellas" aria-hidden="true">${estrellas}${fugaces}</div>
       <div class="nc-c-top">
         <div class="nc-fecha"><span>${esHoy ? 'Hoy' : ds === localDateStr(add(new Date(), 1)) ? 'Mañana' : ds === localDateStr(add(new Date(), -1)) ? 'Ayer' : d.getFullYear()}</span><h2>${cap(fmt(d, {weekday: 'long'}))} ${d.getDate()}</h2><p>${cap(fmt(d, {month: 'long'}))}${cuenta ? ` · ${cuenta}` : ''}</p></div>
         <div class="nc-chips">${chips}</div>
@@ -252,6 +255,8 @@
   }
 
   /* ── Pintar ── */
+  // La vista se repinta cada minuto: con el retraso del reloj, el cielo sigue su animación donde iba en vez de empezar otra vez
+  const alHilo = v => v.querySelector('.nc-cielo')?.style.setProperty('--ya', -(performance.now() / 1000).toFixed(2) + 's');
   function render() {
     const ct = document.getElementById('content'); if (!ct) return;
     const viva = ct.querySelector(':scope > .nc-view'), html = cabecera() + (view === 'dia' ? vistaDia() : view === 'semana' ? vistaSemana() : vistaMes());
@@ -262,9 +267,10 @@
       viva.innerHTML = html; ct.scrollTop = y;
       const b = viva.querySelector('.nc-sem-b'); if (b && x !== undefined) b.scrollTop = x;
       if (foco) viva.querySelector(foco)?.focus({preventScroll: true});
+      alHilo(viva);
     } else {
       ct.style.padding = '28px'; scrolled = ''; ct.replaceChildren();
-      const v = document.createElement('div'); v.className = 'np-view nc-view'; v.id = 'calView'; v.innerHTML = html;
+      const v = document.createElement('div'); v.className = 'np-view nc-view'; v.id = 'calView'; v.innerHTML = html; alHilo(v);
       v.addEventListener('click', click);
       v.addEventListener('touchstart', e => { toque = e.target.closest('.nc-tira,.nc-cielo,.nc-mes-g') ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null; }, {passive: true});
       v.addEventListener('touchend', e => {

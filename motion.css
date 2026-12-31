@@ -72,6 +72,9 @@ html[data-studio] .stats-row .stat-card,html[data-studio] .studio-column>.studio
   html[data-theme="light"] #moreDrawer{background:#f8f8fb!important}
   html[data-studio="dark"] #moreDrawer{background:#18191d!important}
   html[data-studio="light"] #moreDrawer{background:#f7f8fa!important}
+  /* Van sobre el cristal de liquid.css: sin desenfoque se transparentaba lo de atrás */
+  html[data-studio="dark"][data-studio][data-studio] .modal,html[data-studio="dark"][data-studio][data-studio] #noteModal .modal.note-editor-modal,html[data-studio="dark"][data-studio][data-studio] .toast,html[data-studio="dark"][data-studio][data-studio] #moreDrawer,html[data-studio="dark"][data-studio][data-studio] #acctPop,html[data-studio="dark"][data-studio][data-studio] #novaCreateMenu,html[data-studio="dark"][data-studio]:not(#_) .fab-menu{background:#1b1c21!important}
+  html[data-studio="light"][data-studio][data-studio] .modal,html[data-studio="light"][data-studio][data-studio] #noteModal .modal.note-editor-modal,html[data-studio="light"][data-studio][data-studio] .toast,html[data-studio="light"][data-studio][data-studio] #moreDrawer,html[data-studio="light"][data-studio][data-studio] #acctPop,html[data-studio="light"][data-studio][data-studio] #novaCreateMenu,html[data-studio="light"][data-studio]:not(#_) .fab-menu{background:#fbfbfd!important}
   .kb-menu{background:#202127!important}
   html[data-theme="light"] .kb-menu{background:#fff!important}
   /* Barra superior: desenfoque más ligero (se mueve al hacer scroll) */
@@ -83,7 +86,7 @@ html[data-studio] .stats-row .stat-card,html[data-studio] .studio-column>.studio
 }
 
 /* ── 4. Tema Minimal: sin adornos animados sobre el texto de las notas ── */
-html[data-studio]:not([data-studio="agenda"]) .note-card>.nova-card-fx{display:none!important}
+html[data-studio][data-studio] .note-card>.nova-card-fx{display:none!important}
 
 /* ── 5. Accesibilidad: movimiento reducido ── */
 @media(prefers-reduced-motion:reduce){
@@ -122,8 +125,8 @@ html[data-theme="light"] #projFullList .proj-full-card>.proj-notif{border-color:
   html[data-studio="light"] #topbar:not(#nh-a#nh-b#nh-c){background:rgba(245,246,248,.95)!important}
   html[data-studio="dark"] #topbar:not(#nh-a#nh-b#nh-c){background:rgba(8,9,12,.94)!important}
   /* Fondo del tema Minimal: del tamaño exacto de la pantalla (antes era 20% más grande) */
-  html[data-studio]:not([data-studio="agenda"]) body::before{inset:0!important}
-  html[data-studio]:not([data-studio="agenda"]) body::after{display:none!important}
+  html[data-studio][data-studio] body::before{inset:0!important}
+  html[data-studio][data-studio] body::after{display:none!important}
 }
 /* Telones y menús cerrados: fuera del dibujo (no ocupan memoria gráfica) */
 #tabSheetScrim:not(.open),#moreScrim:not(.open),.fab-menu:not(.open){visibility:hidden;transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}

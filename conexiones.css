@@ -1,0 +1,80 @@
+/* NOVA HUB · Apps › Conexiones (conexiones.js). El cielo es de noche en Claro y en Oscuro, igual que el del calendario */
+.cx{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:18px;align-items:start}
+.cx-cielo{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;height:clamp(560px,calc(100dvh - 190px),700px);padding:22px 24px 18px;border-radius:var(--lg-r-xl,24px);color:#fff;
+  background:radial-gradient(46% 44% at 50% 52%,rgba(124,92,255,.42),rgba(74,60,190,.16) 58%,transparent),radial-gradient(60% 60% at 4% 104%,rgba(220,20,60,.30),transparent),radial-gradient(56% 58% at 100% 0,rgba(56,150,255,.30),transparent),linear-gradient(165deg,#10163c,#0a0d26 58%,#0b0a20);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.09),var(--np-shadow)}
+.cx-cielo.vacio{height:auto!important;gap:22px}.vacio .cx-mapa{display:none}
+.cx-astros{position:absolute;inset:0;z-index:-1;opacity:.75;background-size:283px 251px;background-image:radial-gradient(1.2px 1.2px at 24px 36px,#fff,transparent),radial-gradient(1px 1px at 132px 88px,#cfd8ff,transparent),radial-gradient(1.6px 1.6px at 226px 30px,#fff,transparent),radial-gradient(1px 1px at 70px 182px,#fff,transparent),radial-gradient(1.2px 1.2px at 196px 210px,#ffe9c4,transparent)}
+.cx-astros.b{opacity:.35;background-size:337px 293px;background-position:90px 60px}
+.cx-cielo header{position:relative;z-index:2;pointer-events:none}
+.cx-cielo h2{margin:0;font:700 1.6rem/1.15 var(--lg-display,"Inter","Roboto",system-ui,sans-serif);letter-spacing:-.035em;color:#fff;text-wrap:balance}
+.cx-cielo header p{margin:6px 0 0;font-size:.92rem;color:rgba(255,255,255,.82)}
+.cx-mapa{position:relative;flex:1;min-height:0;margin-top:-26px}
+.cx-mapa svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cx-mapa path{fill:none;stroke-linecap:round}
+.cx-mapa .aro{fill:none;stroke:rgba(255,255,255,.09);stroke-width:1}
+.cx-mapa g{transition:opacity .3s}
+.cx-mapa .halo{stroke-width:11;opacity:.13}.cx-mapa .via{stroke-width:2.2;opacity:.62;transition:opacity .3s,stroke-width .3s}
+.cx-mapa .luz{stroke:#fff;stroke-width:3.6;opacity:0}.cx-mapa .luz.cola{stroke:var(--c);stroke-width:4.6}
+.cx-mapa g.on .via{opacity:1;stroke-width:3.4}.cx-mapa g.on .halo{opacity:.3}
+.cx.foco .cx-mapa g:not(.on){opacity:.12}
+.cx-nodo{position:absolute;display:grid;justify-items:center;gap:7px;width:126px;margin-left:-63px;padding:0;border:0;background:none;color:#fff;text-align:center;transition:opacity .3s}
+.cx-nodo .ap-ico{position:relative;overflow:visible;width:var(--r1);height:var(--r1);border-radius:29%;box-shadow:0 0 0 1px rgba(255,255,255,.2),0 0 34px 2px color-mix(in srgb,var(--ac) 48%,transparent),0 12px 26px -8px rgba(0,0,0,.7);transition:transform .35s var(--np-ease),box-shadow .35s}
+.cx-nodo .ap-ico img{border-radius:inherit}
+.cx-nodo.centro{z-index:1}.cx-nodo.centro .ap-ico{width:var(--r0);height:var(--r0);box-shadow:0 0 0 1px rgba(255,255,255,.3),0 0 70px 12px color-mix(in srgb,var(--ac) 58%,transparent),0 14px 34px -8px rgba(0,0,0,.7)}
+.cx-nodo>span:last-child{display:grid;gap:1px;padding:3px 9px 4px;border-radius:11px;background:rgba(9,11,33,.62)}
+.cx-nodo b{font-size:.86rem;font-weight:650;line-height:1.2}.cx-nodo small{font-size:.73rem;color:rgba(255,255,255,.78);white-space:nowrap}
+.cx-nodo:hover .ap-ico,.cx-nodo[aria-pressed="true"] .ap-ico{transform:scale(1.09)}
+.cx-nodo[aria-pressed="true"] .ap-ico{box-shadow:0 0 0 3px #fff,0 0 50px 8px color-mix(in srgb,var(--ac) 70%,transparent)}
+.cx.foco .cx-nodo:not(.on){opacity:.3}
+.cx-cielo footer{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:12px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+.cx-cielo footer small{font-size:.8rem;color:rgba(255,255,255,.78)}.cx-cielo footer div{display:flex;flex-wrap:wrap;gap:8px}
+.cx-sola{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border:1px solid rgba(255,255,255,.16);border-radius:13px;background:rgba(255,255,255,.08);color:#fff;font-size:.83rem;font-weight:600;transition:background .2s}
+.cx-sola:is(:hover,[aria-pressed="true"]){background:rgba(255,255,255,.18)}
+.cx-sola .ap-ico{width:28px;height:28px;border-radius:9px;box-shadow:none}.cx-sola .ap-ico b{font-size:.62rem}
+.cx-cielo :focus-visible{outline-color:#fff!important}
+
+.cx-panel{scroll-margin:16px 0 120px;margin:0!important;padding:18px 12px 14px!important;min-width:0}
+.cx-panel h3{padding:0 8px 8px}
+.cx-rutas{display:grid;gap:2px}
+.cx-ruta,.cx-dato{display:flex;align-items:flex-start;gap:12px;width:100%;padding:9px 8px;border:0;border-radius:14px;background:none;color:var(--np-ink);text-align:left;transition:background .2s}
+.cx-ruta:is(:hover,[aria-pressed="true"]),.cx-dato:hover{background:var(--np-fill)}
+.cx-ruta>span:last-child,.cx-dato>span:last-child{flex:1;min-width:0;display:grid;gap:3px}
+.cx-ruta b,.cx-dato b{font-size:.88rem;font-weight:600;line-height:1.3}
+.cx-ruta small{display:flex;gap:6px;font-size:.79rem;line-height:1.36;color:var(--np-ink2)}
+.cx-ruta small .material-symbols-outlined{flex:none;font-size:.95rem;line-height:1.1;color:color-mix(in srgb,var(--ac) 74%,var(--np-ink))}
+.cx-duo{position:relative;flex:none;width:44px;height:42px}
+.cx-duo .ap-ico{position:absolute;left:0;top:0;width:28px;height:28px;border-radius:9px;box-shadow:none}.cx-duo .ap-ico+.ap-ico{left:16px;top:14px}
+.cx-duo .ap-ico b{font-size:.62rem}
+.cx-dato{align-items:center}.cx-dato .ap-ico{width:36px;height:36px;border-radius:11px;box-shadow:none}.cx-dato .ap-ico b{font-size:.75rem}.cx-dato small{font-size:.78rem;color:var(--np-ink3)}
+.cx-panel h4{display:flex;align-items:center;gap:6px;margin:12px 8px 3px;font-size:.82rem;font-weight:600;color:var(--np-ink2)}.cx-panel h4 .material-symbols-outlined{font-size:1.05rem}
+.cx-panel .np-muted{padding:6px 8px}
+.cx-quien{display:flex;align-items:center;gap:13px;padding:0 4px 6px 8px}.cx-quien>span:nth-child(2){flex:1;min-width:0;display:grid;gap:2px}
+.cx-quien .ap-ico{width:50px;height:50px;border-radius:15px}.cx-quien b{font:650 1.12rem/1.2 var(--lg-display,"Inter","Roboto",system-ui,sans-serif);letter-spacing:-.025em}.cx-quien .ap-ico b{font-size:1rem}.cx-quien small{font-size:.8rem;color:var(--np-ink3)}
+.cx-b{display:flex;flex-wrap:wrap;gap:8px;padding:14px 8px 2px}.cx-b .np-mini{text-decoration:none}
+
+@media(max-width:1180px){.cx{grid-template-columns:minmax(0,1fr)}.cx-cielo{height:600px}.cx-rutas{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}}
+@media(max-width:900px){
+  .cx{gap:14px}
+  .cx-cielo{height:auto;padding:18px 14px 14px;border-radius:22px}.cx-cielo header{padding:0 3px}.cx-cielo h2{font-size:1.4rem}.cx-cielo header p{font-size:.86rem}
+  .cx-mapa{height:458px;flex:none;min-height:0;margin-top:8px}
+  .cx-nodo{width:104px;margin-left:-52px;gap:5px}.cx-nodo b{font-size:.79rem}.cx-nodo small{font-size:.7rem}
+  .cx-ruta,.cx-dato{padding-block:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+  /* --k: largo de la luz; la punta blanca y la cola llegan juntas en los dos sentidos */
+  .cx-mapa .luz{--k:9;opacity:1;stroke-dasharray:var(--k) calc(var(--l) + 99);animation:cx-ida var(--t,4s) linear calc(var(--i)*-1*var(--t,4s)) infinite}
+  .cx-mapa .luz.cola{--k:46;opacity:.8}
+  .cx-mapa .luz.vuelta{animation-name:cx-vuelta}
+  @keyframes cx-ida{from{stroke-dashoffset:calc(var(--k)*1px)}to{stroke-dashoffset:calc((var(--k) - var(--l) - 46)*1px)}}
+  @keyframes cx-vuelta{from{stroke-dashoffset:calc(var(--l)*-1px)}to{stroke-dashoffset:46px}}
+  .cx-astros{animation:cx-astros 7s ease-in-out infinite}.cx-astros.b{animation-delay:-3.5s;animation-duration:5.4s}
+  @keyframes cx-astros{50%{opacity:.2}}
+  .cx-nodo.vivo .ap-ico::before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 2px var(--ac);animation:cx-pulso 3.4s ease-out infinite}
+  .cx-nodo.centro .ap-ico::before{animation-duration:4.6s}
+  @keyframes cx-pulso{0%{transform:scale(1);opacity:.85}70%,100%{transform:scale(1.52);opacity:0}}
+  .cx.entra .cx-mapa .via{stroke-dasharray:var(--l);animation:cx-traza .9s cubic-bezier(.3,.7,.2,1) calc(.15s + var(--e)) backwards}
+  @keyframes cx-traza{from{stroke-dashoffset:calc(var(--l)*1px)}to{stroke-dashoffset:0}}
+  .cx.entra .cx-nodo .ap-ico{animation:cx-brota .6s cubic-bezier(.2,1.3,.4,1) backwards}
+  @keyframes cx-brota{from{transform:scale(.3);opacity:0}}
+}

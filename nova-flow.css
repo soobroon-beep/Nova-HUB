@@ -1,5 +1,5 @@
 /* NOVA HUB · Flow — tablero de proyecto y bandeja de entrada.
-   Usa las variables del tema activo (Clásico o Minimal Glass). */
+   Usa las variables del tema activo (Claro u Oscuro). */
 :root{
   --fl-surface:var(--lg-glass,var(--bg2));
   --fl-fill:var(--lg-fill,var(--bg3));
@@ -67,8 +67,6 @@ html[data-theme="dark"] .kb-card{background:rgba(255,255,255,.06);border-color:r
 body.kb-dragging,body.kb-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
 .kb-menu{position:fixed;z-index:2100;width:200px;padding:6px;border-radius:16px;background:var(--lg-glass-strong,var(--bg2));border:1px solid var(--fl-edge);
   -webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);box-shadow:0 20px 50px -14px rgba(0,0,0,.45);animation:kbMenu .16s var(--fl-ease) both;color:var(--fl-ink)}
-html:not([data-studio]) .kb-menu{background:rgba(24,24,40,.95)}
-html:not([data-studio])[data-theme="light"] .kb-menu{background:rgba(255,255,255,.97)}
 @keyframes kbMenu{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
 .kb-menu small{display:block;padding:6px 10px 4px;font-size:.68rem;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--fl-quiet)}
 .kb-menu button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:transparent;color:inherit;font:500 .84rem/1 inherit;font-family:inherit;padding:9px 10px;border-radius:10px;cursor:pointer;text-align:left}

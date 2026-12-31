@@ -188,24 +188,25 @@
     const T = apps(), n = faltan(T).length, cuando = Math.max(D.nbT || 0, D.gh?.t || 0);
     const cab = `<header class="np-vhead"><h1 class="np-vtitle">Apps</h1><div class="np-vh-r"><button type="button" class="np-mini na-act${ocupado ? ' va' : ''}" data-act${ocupado ? ' disabled' : ''}>${ms('sync')}${ocupado ? 'Actualizando' : cuando ? `Actualizado ${hace(cuando)}` : 'Actualizar'}</button><button type="button" class="btn btn-primary btn-sm" data-nueva>+ App</button></div></header>
       <div class="np-seg na-tabs" role="group" aria-label="Secciones de Apps">${TABS.map(([k, t, ic]) => `<button type="button" class="np-seg-b${tab === k ? ' on' : ''}" data-tab="${k}" aria-pressed="${tab === k}">${ms(ic)}${t}${k === 'pend' && n ? `<i>${n}</i>` : ''}</button>`).join('')}</div>`;
-    const cuerpo = tab === 'mapa' ? '' : tab === 'pend' ? pendientes(T) : panel(T), html = cab + '¦' + cuerpo;
+    const cuerpo = tab === 'mapa' ? T.vivas.map(x => x.at).join() : tab === 'pend' ? pendientes(T) : panel(T), html = cab + '¦' + cuerpo;
     if (html === last && v.childElementCount) return; last = html;
     const ct = v.parentElement, y = ct.scrollTop; v.querySelector('.na-top').innerHTML = cab;
     const c = v.querySelector('.na-main');
-    if (tab === 'mapa') { if (c.dataset.t !== 'mapa') renderAppsMap(c); } else c.innerHTML = cuerpo;
-    c.dataset.t = tab; ct.scrollTop = y;
+    if (tab === 'mapa') NovaConex.pinta(c, T); else c.innerHTML = cuerpo;
+    ct.scrollTop = y;
   }
   function render() {
     const ct = document.getElementById('content'); if (!ct) return;
     if (!ct.querySelector(':scope > .na-view')) {
       ct.style.padding = '28px'; last = ''; ct.innerHTML = '<div class="np-view na-view"><div class="na-top"></div><div class="na-main"></div></div>'; const v = ct.firstElementChild;
       v.addEventListener('click', click); v.addEventListener('change', e => { if (e.target.matches('[data-hecho]')) hecho(e.target); });
-    } else if (tab === 'mapa') { delete ct.querySelector('.na-main').dataset.t; last = ''; }
+    } else if (tab === 'mapa') last = '';
     pinta(); actualizar();
   }
   function click(e) {
     const q = s => e.target.closest(s); let b;
-    if ((b = q('[data-tab]'))) { tab = b.dataset.tab; pinta(); document.getElementById('content').scrollTop = 0; }
+    if ((b = q('[data-tab]'))) { if (b.dataset.tab === 'mapa' && tab !== 'mapa') NovaConex.nueva(); tab = b.dataset.tab; pinta(); document.getElementById('content').scrollTop = 0; }
+    else if (tab === 'mapa' && !q('[data-ver],[data-act],[data-nueva],[data-entrar]') && NovaConex.click(e)) return;
     else if ((b = q('[data-ver]'))) detalle(b.dataset.ver, b.dataset.nov);
     else if ((b = q('[data-otro]'))) detalle('', '', b.dataset.otro);
     else if ((b = q('[data-falta]'))) { filtro = b.dataset.falta; tab = 'pend'; pinta(); document.getElementById('content').scrollTop = 0; }
@@ -231,5 +232,5 @@
   window.addEventListener('nova-session', () => { if (viva()) { last = ''; pinta(); actualizar(); } });
   // Las que traen icono de Nova Hub (o las que agregaste desde GitHub) usan el icono vigente de su app; sin red, la copia guardada
   const icono = a => a.id === 'novahub' ? APP_ICONS.find(i => i.id === (state.settings.appIcon || 'nova'))?.src || '' : a.repo && navigator.onLine && /^app-icons\/|\.github\.io\//.test(a.icon || '') ? D.gh?.ico?.[a.repo]?.u || '' : '';
-  window.NovaApps = {render, abrir: detalle, icono};
+  window.NovaApps = {hace, render, abrir: detalle, icono};
 })();

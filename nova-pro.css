@@ -1,7 +1,6 @@
 /* ════════════════════════════════════════════════════════════════════
    NOVA HUB · Pro — estilos de las vistas nuevas (nova-pro.js)
-   Funciona con todos los temas: usa los tokens de Minimal Glass si existen
-   y si no, los del tema clásico.
+   Usa los tokens de Minimal Glass (Claro y Oscuro).
    ════════════════════════════════════════════════════════════════════ */
 :root{
   --np-tint:var(--lg-tint,var(--accent));
@@ -39,7 +38,6 @@ html.np-oled:not(#_):not(#_){
   background:#000!important;
 }
 html.np-oled body{background:#000!important}
-html.np-oled #psBgWrap{display:none}
 html.np-oled[data-studio="light"]:not(#_){ /* el negro puro siempre es oscuro */
   --ink:#f4f5f7;--secondary:#b9bdc8;--quiet:#8b909c;--rgb:240,242,248;--rule:rgba(255,255,255,.08);--raised:rgba(255,255,255,.07);--panel:rgba(20,20,22,.72);
   --lg-edge:rgba(255,255,255,.1);--lg-spec:inset 0 1px 0 rgba(255,255,255,.08);color-scheme:dark;
@@ -54,8 +52,8 @@ html.np-oled[data-studio="light"] body::after{display:none}
 .np-vtitle{display:flex;align-items:center;gap:10px;font-size:1.45rem;font-weight:800;letter-spacing:-.02em;font-family:var(--lg-display,inherit)}
 .np-vtitle .material-symbols-outlined{font-size:1.5rem;color:var(--np-tint)}
 .np-vtitle.sm{font-size:1.05rem}
-html[data-studio]:not([data-studio="agenda"]) .np-vtitle:not(.sm){font:700 clamp(1.7rem,2.9vw,2.6rem)/1.1 var(--lg-display,inherit);letter-spacing:-.045em}
-html[data-studio]:not([data-studio="agenda"]) .np-vtitle:not(.sm)>.material-symbols-outlined{display:none}.np-vtitle.sm .material-symbols-outlined{font-size:1.2rem}
+html[data-studio][data-studio] .np-vtitle:not(.sm){font:700 clamp(1.7rem,2.9vw,2.6rem)/1.1 var(--lg-display,inherit);letter-spacing:-.045em}
+html[data-studio][data-studio] .np-vtitle:not(.sm)>.material-symbols-outlined{display:none}.np-vtitle.sm .material-symbols-outlined{font-size:1.2rem}
 .np-vh-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .np-card{background:var(--np-glass);border:1px solid var(--np-hair);border-radius:var(--np-r);padding:16px;box-shadow:var(--np-shadow);-webkit-backdrop-filter:var(--np-blur);backdrop-filter:var(--np-blur);margin-bottom:14px}
 .np-muted{color:var(--np-ink3);font-size:.84rem;line-height:1.45}
@@ -130,8 +128,6 @@ select.np-input{appearance:auto}
 .np-sheet-wrap.open{background:var(--lg-scrim,rgba(0,0,0,.5));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .np-sheet{width:min(560px,100%);max-height:min(86vh,860px);display:flex;flex-direction:column;border-radius:var(--lg-r-xl,24px);background:var(--lg-glass-strong,var(--bg2,#14141c));border:1px solid var(--lg-edge,var(--border));box-shadow:var(--lg-shadow-hi,0 30px 80px -20px rgba(0,0,0,.7));-webkit-backdrop-filter:var(--lg-blur-strong,blur(28px));backdrop-filter:var(--lg-blur-strong,blur(28px));color:var(--np-ink);
   opacity:0;transform:translateY(16px) scale(.98);transition:opacity .25s var(--np-ease),transform .3s var(--np-ease)}
-:root:not([data-studio]) .np-sheet{background:#15151f}
-[data-theme="light"]:not([data-studio]) .np-sheet{background:#fff}
 .np-sheet.wide{width:min(760px,100%)}
 .np-sheet-wrap.open .np-sheet{opacity:1;transform:none}
 .np-sh-head{display:flex;align-items:center;gap:10px;padding:16px 16px 10px 20px}

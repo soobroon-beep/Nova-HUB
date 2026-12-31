@@ -44,9 +44,9 @@
   let M = null, loading = null, open = false, busy = false, pos = {x: 0, y: 0}, lastAct = Date.now(), hist = [], typer = 0, lastBatch = null;
   const AV = () => mobile() ? {w: 176, h: 176} : {w: 232, h: 232};
   const AW = () => layer.clientWidth || innerWidth, AH = () => layer.clientHeight || innerHeight;
-  const tabbar = () => { // la barra inferior: #tabbar en el celular, #novaFloatingDock en la PC (la que esté visible)
+  const tabbar = () => { // la barra inferior del celular (si está visible)
     if (document.body.classList.contains('kb-open')) return null;
-    for (const id of ['tabbar', 'novaFloatingDock']) { const t = document.getElementById(id); if (!t || (id === 'novaFloatingDock' && document.documentElement.dataset.studio) || t.classList.contains('tb-hide')) continue; const cs = getComputedStyle(t); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .2) continue; const r = t.getBoundingClientRect(); if (r.height && r.top < AH() - 10) return r; }
+    for (const id of ['tabbar']) { const t = document.getElementById(id); if (!t || t.classList.contains('tb-hide')) continue; const cs = getComputedStyle(t); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .2) continue; const r = t.getBoundingClientRect(); if (r.height && r.top < AH() - 10) return r; }
     return null; };
   const bottomGap = () => { const t = tabbar(); return t ? AH() - t.top + 8 : 0; };
   const createBtn = () => { // el botón (+) de crear en la PC (junto a la barra inferior flotante)
@@ -67,7 +67,7 @@
     if (mobile()) return {x: 6, y: clamp(AH() - bottomGap() - s.h - 6, 0, AH() - s.h)}; // celular: a la izquierda, sobre la barra (el (+) queda libre a la derecha)
     return {x: AW() - s.w - 36, y: clamp(AH() - Math.max(bottomGap(), 24) - s.h - 4, 0, AH() - s.h)}; // PC: abajo a la derecha, arriba de la barra
   }
-  function placePeek() { // En la barra lateral en escritorio (junto al perfil en Clásico y Agenda) y sobre el dock en el celular.
+  function placePeek() { // En la barra lateral en escritorio y sobre el dock en el celular.
     const casa = document.getElementById('latZelda');
     if (!mobile() && casa) { if (fab.parentElement !== casa) casa.append(fab); return; }
     const profile = document.getElementById('avatarEl');
@@ -160,7 +160,7 @@
   const PLACES = [ // [palabras, nombre, sección, selector, explicación]
     [/icono|logo de la app/, 'Icono de la app', 'settings', SET('icono de la app'), 'Elige el ícono; también cambia el color de la app.'],
     [/color de acento|color de la app|cambiar (el )?color/, 'Color de acento', 'settings', SET('color de acento'), 'El color principal de toda la app.'],
-    [/fondo|apariencia/, 'Apariencia del fondo', 'settings', SET('apariencia del fondo'), 'El fondo animado que cambia con la hora.'],
+    [/tema|apariencia|modo (claro|oscuro)/, 'Tema de la aplicación', 'settings', SET('tema de la aplicacion'), 'Claro u oscuro.'],
     [/widget/, 'Widgets del Dashboard', 'settings', SET('widgets del dashboard'), 'Qué tarjetas salen en tu Dashboard.'],
     [/barra inferior|dock|pestanas/, 'Barra inferior', 'settings', SET('barra inferior'), 'Qué pestañas salen abajo y su color.'],
     [/notificacion|avisos|push/, 'Notificaciones', 'settings', SET('notificaciones'), 'Avisos de recordatorios, también con la app cerrada.'],
@@ -342,7 +342,7 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
   // Keep the assistant available on Bento devices without a 3D graphics context.
   async function ensureModel() {
     if (M) return M;
-    if (av.querySelector('.px-flat') && document.documentElement.dataset.studio) return null;
+    if (av.querySelector('.px-flat')) return null;
     if (loading) return loading;
     av.classList.add('loading');
     loading = import('./pixel-model.js').then(mod => {
@@ -350,8 +350,7 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
       av.querySelector('.px-flat')?.remove();
       try { M.setColor(accent()); } catch {}
       return M;
-    }).catch(error => {
-      if (!document.documentElement.dataset.studio) throw error;
+    }).catch(() => {
       if (!av.querySelector('.px-flat')) {
         const flat = document.createElement('span');
         flat.className = 'px-flat';
