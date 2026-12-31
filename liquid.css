@@ -87,7 +87,7 @@ html[data-studio="light"]:not(#_) body::after{
 /* ── 3. Tipografía ─────────────────────────────────────────────────── */
 html[data-studio]:not([data-studio="agenda"]) :is(input,textarea,select,button){font-family:inherit}
 html[data-studio]:not([data-studio="agenda"]) .studio-heading h1,
-html[data-studio]:not([data-studio="agenda"]) #content:has(:is(#notesFullList,#projFullList,#habitsListFull,#remindersListWrap,#diaryListWrap,#weekCard)) > div:first-child > div:first-child{
+html[data-studio]:not([data-studio="agenda"]) #content:has(:is(#notesFullList,#projFullList,#habitsListFull,#remindersListWrap,#diaryListWrap)) > div:first-child > div:first-child{
   font-family:var(--lg-display)!important;font-weight:700!important;letter-spacing:-.035em!important;color:var(--ink)
 }
 html[data-studio]:not([data-studio="agenda"]) .studio-heading h1{font-size:clamp(1.7rem,2.9vw,2.6rem)!important}
@@ -96,7 +96,7 @@ html[data-studio]:not([data-studio="agenda"]) #dateText{font-size:.8rem;color:va
 html[data-studio]:not([data-studio="agenda"]) :is(.sec-title,.focus-title,.rings-title,.sr-header h2){font-family:var(--lg-display);font-weight:650;letter-spacing:-.02em}
 
 /* ── 4. Superficies de vidrio (tarjetas, widgets, ajustes) ─────────── */
-html[data-studio]:not([data-studio="agenda"]) #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card:not(.colored),.week-card,.cal-section-card,.projects-card:not(.colored)),
+html[data-studio]:not([data-studio="agenda"]) #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card:not(.colored),.projects-card:not(.colored)),
 html[data-studio]:not([data-studio="agenda"]) #content :is(.note-card:not(.colored),.proj-full-card:not(.colored)){
   background:var(--lg-glass)!important;
   border:1px solid var(--lg-edge)!important;
@@ -105,7 +105,7 @@ html[data-studio]:not([data-studio="agenda"]) #content :is(.note-card:not(.color
   border-radius:var(--lg-r-lg)!important;
   transition:transform .35s var(--lg-ease),box-shadow .35s var(--lg-ease),background-color .25s;
 }
-html[data-studio="dark"]:not(#_) #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card:not(.colored),.week-card,.cal-section-card,.projects-card:not(.colored),.note-card:not(.colored),.proj-full-card:not(.colored)){
+html[data-studio="dark"]:not(#_) #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card:not(.colored),.projects-card:not(.colored),.note-card:not(.colored),.proj-full-card:not(.colored)){
   border-color:var(--lg-hair)!important
 }
 @media(hover:hover){
@@ -281,11 +281,11 @@ html[data-studio]:not([data-studio="agenda"]) #avatarEl{border-radius:50%!import
   html[data-studio]:not([data-studio="agenda"]) .studio-switch{width:100%}
   html[data-studio]:not([data-studio="agenda"]) .studio-switch button{flex:1;padding:9px 8px}
   /* El vidrio con desenfoque pesa en móvil: tarjetas translúcidas sin blur (el fondo ya es suave) */
-  html[data-studio]:not([data-studio="agenda"]) #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card,.week-card,.cal-section-card,.projects-card,.note-card,.proj-full-card){
+  html[data-studio]:not([data-studio="agenda"]) #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card,.projects-card,.note-card,.proj-full-card){
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important
   }
-  html[data-studio="light"]:not(#_) #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card:not(.colored),.week-card,.cal-section-card,.projects-card:not(.colored),.note-card:not(.colored),.proj-full-card:not(.colored)){background:rgba(255,255,255,.72)!important}
-  html[data-studio="dark"]:not(#_) #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card:not(.colored),.week-card,.cal-section-card,.projects-card:not(.colored),.note-card:not(.colored),.proj-full-card:not(.colored)){background:rgba(32,34,41,.72)!important}
+  html[data-studio="light"]:not(#_) #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card:not(.colored),.projects-card:not(.colored),.note-card:not(.colored),.proj-full-card:not(.colored)){background:rgba(255,255,255,.72)!important}
+  html[data-studio="dark"]:not(#_) #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card:not(.colored),.projects-card:not(.colored),.note-card:not(.colored),.proj-full-card:not(.colored)){background:rgba(32,34,41,.72)!important}
 }
 
 /* ── 11. Ventanas, menús y avisos ──────────────────────────────────── */

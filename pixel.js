@@ -54,6 +54,8 @@
   function home() {
     const s = AV(), c = createBtn();
     const header = fab.closest('#topbar');
+    const barra = fab.closest('#latZelda') && document.getElementById('novaFloatingDock'); // PC: sale de la barra lateral y se para junto a ella
+    if (barra) return {x: clamp(barra.getBoundingClientRect().right + 6, 6, AW() - s.w - 6), y: clamp(AH() - s.h - 14, 6, AH() - s.h)};
     if (header) {
       const r = fab.getBoundingClientRect();
       return {x:clamp(r.left + (r.width - s.w) / 2, 6, AW() - s.w - 6),
@@ -65,7 +67,9 @@
     if (mobile()) return {x: 6, y: clamp(AH() - bottomGap() - s.h - 6, 0, AH() - s.h)}; // celular: a la izquierda, sobre la barra (el (+) queda libre a la derecha)
     return {x: AW() - s.w - 36, y: clamp(AH() - Math.max(bottomGap(), 24) - s.h - 4, 0, AH() - s.h)}; // PC: abajo a la derecha, arriba de la barra
   }
-  function placePeek() { // Junto al perfil en escritorio y sobre el dock en el celular.
+  function placePeek() { // En la barra lateral en escritorio (junto al perfil en Clásico y Agenda) y sobre el dock en el celular.
+    const casa = document.getElementById('latZelda');
+    if (!mobile() && casa) { if (fab.parentElement !== casa) casa.append(fab); return; }
     const profile = document.getElementById('avatarEl');
     if (!mobile() && profile?.parentElement) {
       if (fab.nextElementSibling !== profile) profile.before(fab);
@@ -328,7 +332,7 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
   let lastSec = '', lastTip = 0, tipTimer = 0;
   function maybeTip(sec) {
     if (open || busy || CFG().tips === false || !TIPS[sec] || Date.now() - lastTip < 90000) return; const day = new Date().toDateString(); ls.tips = ls.tips || {}; if (ls.tips[sec] === day) return;
-    clearTimeout(tipTimer); tipTimer = setTimeout(() => { if (open || section() !== sec || document.hidden) return; ls.tips[sec] = day; store(); lastTip = Date.now(); placePeek(); tip.textContent = TIPS[sec][0]; tip.dataset.q = TIPS[sec][1]; tip.hidden = false; const r = fab.getBoundingClientRect(); tip.style.left = clamp(r.left + r.width / 2 - 110, 8, AW() - 228) + 'px'; tip.style.top = (fab.closest('#topbar') ? r.bottom + 6 : r.top - 46) + 'px'; fab.classList.add('peek-up'); setTimeout(() => { tip.hidden = true; fab.classList.remove('peek-up'); }, 6500); }, 3500);
+    clearTimeout(tipTimer); tipTimer = setTimeout(() => { if (open || section() !== sec || document.hidden) return; ls.tips[sec] = day; store(); lastTip = Date.now(); placePeek(); tip.textContent = TIPS[sec][0]; tip.dataset.q = TIPS[sec][1]; tip.hidden = false; const r = fab.getBoundingClientRect(); const lat = fab.closest('#latZelda') && document.getElementById('novaFloatingDock').getBoundingClientRect().right; tip.style.left = (lat ? lat + 10 : clamp(r.left + r.width / 2 - 110, 8, AW() - 228)) + 'px'; tip.style.top = (lat ? r.top + 2 : fab.closest('#topbar') ? r.bottom + 6 : r.top - 46) + 'px'; fab.classList.add('peek-up'); setTimeout(() => { tip.hidden = true; fab.classList.remove('peek-up'); }, 6500); }, 3500);
   }
   tip.addEventListener('click', async () => { const q = tip.dataset.q; tip.hidden = true; fab.classList.remove('peek-up'); await show(false); ask(q); });
   setInterval(() => { const sec = section(); const modal = !!document.querySelector('.modal-overlay.open,.modal-overlay.active,.modal-overlay.show'); layer.classList.toggle('px-modal', modal); placePeek();

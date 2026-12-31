@@ -182,7 +182,6 @@ body{font-family:'Roboto','Segoe UI',system-ui,sans-serif;background:transparent
 .event-item.tattoo .event-name{font-weight:800}
 .cal-day.has-tattoo{box-shadow:inset 0 0 0 1.5px #FFD700;background:rgba(255,215,0,.12);font-weight:800}
 .cal-day.has-tattoo::after{background:#FFD700!important;width:6px;height:6px;box-shadow:0 0 6px #FFD700}
-.wg-block.tattoo{box-shadow:0 0 0 1.5px #FFD700,0 0 14px rgba(255,215,0,.35)}
 .focus-item.tattoo{border-left-color:#FFD700!important;background:linear-gradient(90deg,rgba(255,215,0,.14),transparent 75%)}
 .event-time{font-size:.75rem;color:var(--text3);white-space:nowrap;font-weight:600}
 .event-name{font-size:.85rem;font-weight:500;flex:1}
@@ -465,25 +464,6 @@ html[data-theme="light"] .item-app-mark img{width:86%;height:86%}
 .habit-row-actions{width:50px;display:flex;gap:8px;justify-content:flex-end;flex-shrink:0}
 
 /* ── MI HORARIO — TIMELINE POR BLOQUES ── */
-.sched-wrap{position:relative;max-height:480px;overflow-y:auto;padding-right:2px}
-.sched-wrap::-webkit-scrollbar{width:4px}
-.sched-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
-.sched-track{position:relative;margin-left:52px}
-.sched-hour-label{position:absolute;left:-52px;width:46px;font-size:.66rem;color:var(--text3);font-weight:700;background:var(--bg2);padding-right:6px;text-align:right}
-.sched-block{position:absolute;left:0;right:2px;border-radius:10px;padding:7px 10px 6px;overflow:hidden;cursor:pointer;transition:var(--trans);border-left:3px solid var(--c,var(--accent));background:var(--bg3);box-shadow:0 2px 8px rgba(0,0,0,.12)}
-@supports (background:color-mix(in srgb, red 10%, blue)){
-  .sched-block{background:color-mix(in srgb, var(--c,var(--accent)) 16%, var(--bg3));}
-}
-.sched-block:hover{transform:translateX(2px);box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:6}
-.sched-block .sb-title{font-size:.8rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sched-block .sb-time{font-size:.68rem;color:var(--text2);margin-top:1px;font-weight:600}
-.sched-block .sb-days{font-size:.6rem;color:var(--text3);margin-top:2px;letter-spacing:.3px;text-transform:uppercase}
-.sched-block .sb-del{position:absolute;top:4px;right:6px;opacity:0;font-size:.72rem;color:var(--red);background:none;border:none;cursor:pointer;transition:opacity .15s;padding:2px}
-.sched-block:hover .sb-del{opacity:.75}
-.sched-now-line{position:absolute;left:0;right:2px;height:2px;background:var(--red);z-index:5}
-.sched-now-line::before{content:'';position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--red)}
-.sched-now-label{position:absolute;left:-52px;top:-7px;width:46px;text-align:right;padding-right:6px;font-size:.6rem;color:var(--red);font-weight:700;background:var(--bg2)}
-.sched-empty{text-align:center;color:var(--text3);font-size:.85rem;padding:30px 10px;line-height:1.6}
 
 /* ── BRIEFING DIARIO PERSONAL ── */
 #dailyBriefingCard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--card-r);overflow:hidden;flex-shrink:0}
@@ -928,268 +908,26 @@ html[data-theme="light"] .item-app-mark img{width:86%;height:86%}
 .greeting p{animation:fadeSlideInLeft .4s .12s cubic-bezier(.22,1,.36,1) both}
 
 /* ══ RUTINAS ESTILO FABULOUS ══ */
-.routines-fab-wrap { display:flex; flex-direction:column; gap:0; margin-top:28px; }
-.routine-section {
-  border-radius:20px;
-  overflow:hidden;
-  margin-bottom:16px;
-  border:1px solid var(--border);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-  box-shadow:0 8px 32px rgba(0,0,0,.18);
-}
-.routine-section-hero {
-  position:relative;
-  height:140px;
-  display:flex;
-  align-items:flex-end;
-  padding:18px 22px;
-  overflow:hidden;
-}
-.routine-section-hero canvas {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-}
-.routine-hero-overlay {
-  position:absolute;
-  inset:0;
-  background:linear-gradient(to top, rgba(0,0,0,.65) 0%, rgba(0,0,0,.05) 100%);
-}
-.routine-hero-text {
-  position:relative;
-  z-index:2;
-  flex:1;
-}
-.routine-hero-text h3 {
-  font-size:1.3rem;
-  font-weight:800;
-  color:#fff;
-  text-shadow:0 2px 8px rgba(0,0,0,.5);
-  margin-bottom:2px;
-}
-.routine-hero-text p {
-  font-size:.8rem;
-  color:rgba(255,255,255,.8);
-  text-shadow:0 1px 4px rgba(0,0,0,.5);
-}
-.routine-hero-icon {
-  position:relative;
-  z-index:2;
-  font-size:2.8rem;
-  filter:drop-shadow(0 2px 8px rgba(0,0,0,.4));
-}
-.routine-body { background:var(--bg2); padding:14px 18px 18px; }
-.routine-block-item {
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:10px 12px;
-  border-radius:12px;
-  margin-bottom:8px;
-  background:var(--bg3);
-  border:1px solid var(--border);
-  transition:var(--trans);
-  cursor:default;
-}
-.routine-block-item:last-child { margin-bottom:0; }
-.routine-block-item:hover { border-color:rgba(255,255,255,.15); transform:translateX(2px); }
-.routine-block-dot {
-  width:10px; height:10px; border-radius:50%; flex-shrink:0;
-}
-.routine-block-info { flex:1; min-width:0; }
-.routine-block-name { font-size:.88rem; font-weight:600; color:var(--text); }
-.routine-block-time { font-size:.75rem; color:var(--text3); margin-top:1px; }
-.routine-empty {
-  font-size:.82rem;
-  color:var(--text3);
-  text-align:center;
-  padding:14px 0 6px;
-  display:flex; align-items:center; justify-content:center; gap:6px;
-}
-.fab-section-divider {
-  font-size:.7rem;
-  text-transform:uppercase;
-  letter-spacing:1.5px;
-  color:var(--text3);
-  font-weight:700;
-  margin: 24px 0 12px;
-  display:flex;
-  align-items:center;
-  gap:10px;
-}
-.fab-section-divider::after {
-  content:'';
-  flex:1;
-  height:1px;
-  background:var(--border);
-}
 
 /* ══ WEEK VIEW (Calendar tab) ══ */
 @keyframes fadeSlideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
-.week-card {
-  background:var(--bg2);
-  border:1px solid var(--border);
-  border-radius:var(--card-r);
-  overflow:hidden;
-  flex-shrink:0;
-  margin-bottom:20px;
-  box-shadow:0 4px 20px rgba(0,0,0,.12);
-}
-.week-nav-row {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:14px 18px 12px;
-  border-bottom:1px solid var(--border);
-}
-.week-label {
-  font-size:.9rem;
-  font-weight:700;
-  color:var(--text);
-}
-.week-nav-btn {
-  width:32px;height:32px;border-radius:9px;
-  border:1px solid var(--border);
-  background:var(--bg3);
-  color:var(--text2);
-  cursor:pointer;
-  font-size:1.1rem;
-  display:flex;align-items:center;justify-content:center;
-  transition:var(--trans);
-}
-.week-nav-btn:hover { border-color:var(--accent);color:var(--accent);transform:scale(1.08); }
-.week-nav-btn:active { transform:scale(.92); }
-
 /* ── Botón "Hoy" (texto, no flecha) ── */
-#weekToday { width:auto;padding:0 12px;font-size:.78rem;font-weight:700; }
 
 /* ══ WEEK GRID (estilo Google Calendar) ══ */
-.week-grid-wrap {
-  display:flex;flex-direction:column;
-  max-height:560px;
-  overflow:hidden;
-}
 /* Cabecera de días (sticky) */
-.wg-head {
-  display:grid;
-  grid-template-columns:48px repeat(7,1fr);
-  border-bottom:1px solid var(--border);
-  background:var(--bg2);
-}
-.wg-corner { border-right:1px solid var(--border); }
-.wg-dayhead {
-  display:flex;flex-direction:column;align-items:center;gap:2px;
-  padding:8px 2px;
-  cursor:pointer;
-  border-right:1px solid var(--border);
-  transition:background .18s;
-}
-.wg-dayhead:last-child { border-right:none; }
-.wg-dayhead:hover { background:var(--bg3); }
-.wg-dh-name {
-  font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
-  color:var(--text3);
-}
-.wg-dh-num { font-size:1rem;font-weight:700;color:var(--text2);line-height:1; }
-.wg-today .wg-dh-name { color:var(--accent2); }
-.wg-today .wg-dh-num {
-  color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent3));
-  width:26px;height:26px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;font-size:.85rem;
-}
 
 /* Cuerpo scrolleable: horas + columnas */
-.wg-body {
-  display:grid;
-  grid-template-columns:48px 1fr;
-  overflow-y:auto;
-  -webkit-overflow-scrolling:touch;
-}
-.wg-body::-webkit-scrollbar { width:5px; }
-.wg-body::-webkit-scrollbar-thumb { background:var(--border);border-radius:10px; }
-
-.wg-hours { border-right:1px solid var(--border); }
-.wg-hour {
-  position:relative;
-  border-bottom:1px solid transparent;
-}
-.wg-hour span {
-  position:absolute;top:-7px;right:6px;
-  font-size:.62rem;font-weight:700;color:var(--text3);
-  background:var(--bg2);padding:0 2px;
-}
-
-.wg-cols { display:grid;grid-template-columns:repeat(7,1fr); }
-.wg-col {
-  position:relative;
-  border-right:1px solid var(--border);
-  cursor:pointer;
-}
-.wg-col:last-child { border-right:none; }
-.wg-col-today { background:rgba(124,106,247,.05); }
-.wg-line { position:absolute;left:0;right:0;border-top:1px solid var(--border);opacity:.5; }
 
 /* Bloques de actividad */
-.wg-block {
-  position:absolute;left:2px;right:2px;
-  border-radius:6px;
-  padding:3px 5px;
-  overflow:hidden;
-  cursor:pointer;
-  border-left:3px solid var(--c,var(--accent));
-  background:color-mix(in srgb, var(--c,var(--accent)) 22%, var(--bg3));
-  box-shadow:0 1px 4px rgba(0,0,0,.18);
-  transition:transform .15s,box-shadow .15s;
-  z-index:2;
-}
-.wg-block:hover { transform:scale(1.03);box-shadow:0 4px 12px rgba(0,0,0,.3);z-index:5; }
-.wg-bl-title { font-size:.66rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2; }
-.wg-bl-time  { font-size:.58rem;color:var(--text2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 
 /* Eventos de todo el día (sin hora): chip arriba de la columna */
-.wg-allday {
-  position:relative;z-index:3;
-  margin:2px;
-  font-size:.62rem;font-weight:700;color:var(--text);
-  background:color-mix(in srgb, var(--c,var(--accent)) 28%, var(--bg3));
-  border-left:3px solid var(--c,var(--accent));
-  border-radius:5px;padding:2px 5px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  cursor:pointer;
-}
 
 /* Línea "ahora" */
-.wg-now { position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:4; }
-.wg-now::before { content:'';position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--red); }
 
 /* Responsive: en móvil compactar la rejilla */
-@media(max-width:600px){
-  .wg-head { grid-template-columns:34px repeat(7,1fr); }
-  .wg-body { grid-template-columns:34px 1fr; }
-  .wg-dh-name { font-size:.5rem;letter-spacing:.2px; }
-  .wg-dh-num { font-size:.82rem; }
-  .wg-today .wg-dh-num { width:20px;height:20px;font-size:.7rem; }
-  .wg-hour span { font-size:.52rem;right:3px; }
-  .wg-bl-title { font-size:.56rem; }
-  .wg-bl-time { display:none; }
-  .week-grid-wrap { max-height:460px; }
-}
 
 /* Calendar section cards */
-.cal-section-card {
-  background:var(--bg2);
-  border:1px solid var(--border);
-  border-radius:var(--card-r);
-  padding:22px;
-  margin-bottom:20px;
-  transition:var(--trans);
-}
-.cal-section-card:hover {
-  box-shadow:0 6px 20px rgba(0,0,0,.1);
-}
 
 /* ── TOPBAR BUTTONS ── */
 .tb-btn{
@@ -1457,8 +1195,6 @@ html[data-theme="light"] .item-app-mark img{width:86%;height:86%}
 .trash-item-actions button:hover{transform:scale(1.15)}
 
 /* ── SCHEDULE BLOCKS ── */
-.sched-block{transition:transform .2s cubic-bezier(.4,0,.2,1),box-shadow .2s,z-index 0s}
-.sched-block:hover{transform:translateX(4px) scale(1.02);box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:6}
 
 /* ── LOGO ICON ── */
 .logo-icon{
@@ -2531,130 +2267,12 @@ button,a,.nav-item,.tb-item,.card,.note-card,.cal-day,.fab,.btn,[role=button]{to
 
 
 /* NOVA HUB 4.8 — Rutinas reales: mañanas, tardes y noches con Liquid Glass animado. */
-.routine-section{
- --routine-a:#4fa6ff;--routine-b:#80d9ff;--routine-c:rgba(72,145,255,.20);
- position:relative;isolation:isolate;
- border-radius:21px!important;
- border:1px solid color-mix(in srgb,var(--routine-a) 27%,rgba(255,255,255,.15))!important;
- background:linear-gradient(135deg,rgba(255,255,255,.085),rgba(255,255,255,.023))!important;
- -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
- backdrop-filter:blur(18px) saturate(145%)!important;
- box-shadow:inset 0 1px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.15)!important;
-}
-.routine-section[data-routine="morning"]{
- --routine-a:#48aaff;--routine-b:#80e2ff;--routine-c:rgba(57,139,255,.22)
-}
-.routine-section[data-routine="afternoon"]{
- --routine-a:#ff982f;--routine-b:#ffca77;--routine-c:rgba(255,137,42,.21)
-}
-.routine-section[data-routine="night"]{
- --routine-a:#416cdd;--routine-b:#a381ff;--routine-c:rgba(51,69,159,.22)
-}
-.routine-section-hero{
- position:relative;isolation:isolate;
- background:linear-gradient(115deg,
- color-mix(in srgb,var(--routine-a) 24%,#0b1327),
- color-mix(in srgb,var(--routine-b) 14%,#0c1021),
- color-mix(in srgb,var(--routine-a) 22%,#121326))!important;
- background-size:210% 210%!important;
- animation:novaRoutineSky 13s ease-in-out infinite alternate;
-}
-.routine-section-hero canvas{
- opacity:.15;
- mix-blend-mode:screen;
- pointer-events:none;
-}
-.routine-section-hero::before{
- content:"";position:absolute;inset:-55%;z-index:0;pointer-events:none;
- background:
- radial-gradient(ellipse at 30% 40%,color-mix(in srgb,var(--routine-a) 54%,transparent),transparent 34%),
- radial-gradient(ellipse at 74% 55%,color-mix(in srgb,var(--routine-b) 42%,transparent),transparent 39%),
- radial-gradient(ellipse at 58% 78%,var(--routine-c),transparent 46%);
- filter:blur(19px);
- animation:novaRoutineAurora 12s ease-in-out infinite alternate;
-}
-.routine-section-hero::after{
- content:"";position:absolute;inset:-15%;z-index:1;pointer-events:none;
- background-image:
- radial-gradient(circle,var(--routine-b) 0 1.4px,transparent 2.4px),
- radial-gradient(circle,var(--routine-a) 0 1px,transparent 2px),
- radial-gradient(circle,rgba(255,255,255,.67) 0 .8px,transparent 2px);
- background-size:72px 60px,113px 87px,147px 93px;
- background-position:9px 8px,37px 18px,69px 57px;
- opacity:.46;
- -webkit-mask-image:linear-gradient(90deg,transparent,black 13%,black 88%,transparent);
- mask-image:linear-gradient(90deg,transparent,black 13%,black 88%,transparent);
- animation:novaRoutineDust 17s linear infinite;
-}
-.routine-hero-overlay{
- z-index:1!important;
- background:linear-gradient(to top,rgba(3,6,16,.42),rgba(3,6,16,.02))!important;
-}
-.routine-hero-text,.routine-hero-icon{z-index:3!important}
-.routine-body{
- position:relative;
- background:linear-gradient(130deg,rgba(255,255,255,.068),rgba(255,255,255,.022))!important;
- -webkit-backdrop-filter:blur(13px) saturate(125%);
- backdrop-filter:blur(13px) saturate(125%);
-}
-.routine-block-item{
- background:rgba(255,255,255,.048)!important;
- border-color:rgba(255,255,255,.095)!important;
- -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-}
-.routine-block-item:hover{background:rgba(255,255,255,.09)!important;border-color:color-mix(in srgb,var(--routine-a) 30%,rgba(255,255,255,.14))!important}
-@keyframes novaRoutineSky{0%{background-position:0% 45%}100%{background-position:100% 58%}}
-@keyframes novaRoutineAurora{
- 0%{transform:translate3d(-6%,3%,0) rotate(-5deg) scale(1)}
- 50%{transform:translate3d(4%,-3%,0) rotate(5deg) scale(1.08)}
- 100%{transform:translate3d(-1%,5%,0) rotate(-2deg) scale(1.02)}
-}
-@keyframes novaRoutineDust{to{background-position:135px -85px,-100px 95px,210px -115px}}
-[data-theme="light"] .routine-body{background:rgba(255,255,255,.43)!important}
-[data-theme="light"] .routine-block-item{background:rgba(255,255,255,.38)!important;border-color:rgba(40,50,75,.10)!important}
-@media(prefers-reduced-motion:reduce){
- .routine-section-hero,.routine-section-hero::before,.routine-section-hero::after{animation:none!important}
-}
 
 
 /* NOVA HUB 4.9 — vivid three-scene routines; no shared dim animation */
-.routine-section-hero{height:155px!important;animation:none!important;background:#0c152b!important}
-.routine-section-hero canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:1!important;mix-blend-mode:normal!important;filter:none!important;z-index:0!important}
-.routine-section-hero::before,.routine-section-hero::after{display:none!important;animation:none!important}
-.routine-hero-overlay{z-index:1!important;background:linear-gradient(90deg,rgba(3,8,23,.25),transparent 75%),linear-gradient(to top,rgba(3,8,23,.24),transparent 62%)!important}
-.routine-hero-text,.routine-hero-icon{position:relative;z-index:2!important}
-.routine-section[data-routine="morning"]{border-color:rgba(88,185,255,.46)!important}
-.routine-section[data-routine="afternoon"]{border-color:rgba(255,170,72,.52)!important}
-.routine-section[data-routine="night"]{border-color:rgba(118,132,255,.44)!important}
-.routine-body{background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.026))!important}
-@media(prefers-reduced-motion:reduce){.routine-section-hero canvas{animation:none!important}}
 
 
 /* NOVA HUB 5.0 — Liquid Glass activities and streamlined desktop dock */
-.routine-section .routine-body{
- background:linear-gradient(140deg,rgba(255,255,255,.095),rgba(255,255,255,.028))!important;
- border-top:1px solid rgba(255,255,255,.12)!important;
- -webkit-backdrop-filter:blur(20px) saturate(145%)!important;
- backdrop-filter:blur(20px) saturate(145%)!important;
-}
-.routine-section .routine-block-item,
-.routine-section .routine-block-item[style]{
- background:linear-gradient(128deg,rgba(255,255,255,.105),rgba(255,255,255,.035))!important;
- border:1px solid rgba(255,255,255,.16)!important;
- color:var(--text)!important;
- -webkit-backdrop-filter:blur(18px) saturate(150%)!important;
- backdrop-filter:blur(18px) saturate(150%)!important;
- box-shadow:inset 0 1px rgba(255,255,255,.10),0 4px 14px rgba(0,0,0,.08)!important;
-}
-.routine-section[data-routine="morning"] .routine-block-item{border-left:2px solid rgba(89,192,255,.74)!important}
-.routine-section[data-routine="afternoon"] .routine-block-item{border-left:2px solid rgba(255,167,74,.74)!important}
-.routine-section[data-routine="night"] .routine-block-item{border-left:2px solid rgba(156,148,255,.70)!important}
-.routine-section .routine-block-item:hover{background:linear-gradient(125deg,rgba(255,255,255,.16),rgba(255,255,255,.055))!important}
-.routine-section .routine-empty{
- background:rgba(255,255,255,.045)!important;
- color:var(--text2)!important;
- -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-}
 #novaDockStatus.nova-dock-popover{
  bottom:calc(115px + env(safe-area-inset-bottom,0px));
  min-width:280px;max-width:min(92vw,340px);
@@ -2707,39 +2325,6 @@ button,a,.nav-item,.tb-item,.card,.note-card,.cal-day,.fab,.btn,[role=button]{to
 
 
 /* NOVA HUB 5.1 — true DARK liquid glass for schedule details, and original settings drawer. */
-.routine-section .routine-body{
-  background:linear-gradient(145deg,rgba(9,13,27,.78),rgba(17,22,38,.63))!important;
-  border-top:1px solid rgba(255,255,255,.09)!important;
-  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
-  backdrop-filter:blur(22px) saturate(145%)!important;
-  box-shadow:inset 0 1px rgba(255,255,255,.045)!important;
-}
-.routine-section .routine-block-item,
-.routine-section .routine-block-item[style]{
-  background:linear-gradient(125deg,rgba(18,24,43,.77),rgba(26,31,49,.53))!important;
-  color:#f0f2fc!important;
-  border:1px solid rgba(255,255,255,.10)!important;
-  -webkit-backdrop-filter:blur(18px) saturate(135%)!important;
-  backdrop-filter:blur(18px) saturate(135%)!important;
-  box-shadow:inset 0 1px rgba(255,255,255,.052),0 5px 16px rgba(0,0,0,.12)!important;
-}
-.routine-section[data-routine="morning"] .routine-block-item{border-left:2px solid rgba(90,188,255,.75)!important}
-.routine-section[data-routine="afternoon"] .routine-block-item{border-left:2px solid rgba(255,168,75,.76)!important}
-.routine-section[data-routine="night"] .routine-block-item{border-left:2px solid rgba(157,143,255,.75)!important}
-.routine-section .routine-block-item:hover{
-  background:linear-gradient(135deg,rgba(27,35,59,.85),rgba(35,42,65,.65))!important;
-  border-color:rgba(255,255,255,.20)!important;
-}
-.routine-section .routine-block-name{color:#f5f6ff!important}
-.routine-section .routine-block-time{color:rgba(208,218,242,.72)!important}
-.routine-section .routine-empty{
-  background:linear-gradient(135deg,rgba(12,17,32,.67),rgba(26,32,53,.49))!important;
-  color:rgba(210,222,245,.68)!important;
-  border:1px solid rgba(255,255,255,.075)!important;
-  border-radius:12px!important;
-  -webkit-backdrop-filter:blur(16px) saturate(135%)!important;
-  backdrop-filter:blur(16px) saturate(135%)!important;
-}
 @media(min-width:901px){
   #moreScrim{z-index:108!important}
   #moreDrawer{
@@ -2868,108 +2453,6 @@ button,a,.nav-item,.tb-item,.card,.note-card,.cal-day,.fab,.btn,[role=button]{to
 /* NOVA HUB 5.7 — Calendar mobile day agenda: no stacked/overlapping week blocks.
    The 7-column hourly desktop view remains unchanged above 700px. */
 @media(max-width:700px){
- #content:has(#weekCard){padding:12px!important}
- #calHeader{flex-wrap:wrap;gap:10px}
- #calHeader>div:first-child{font-size:1.08rem!important}
- #calHeader>div:last-child{margin-left:auto}
- #weekCard{
-   border-radius:18px!important;
-   background:rgba(16,19,35,.74)!important;
-   border:1px solid rgba(255,255,255,.13)!important;
-   -webkit-backdrop-filter:blur(18px) saturate(145%);
-   backdrop-filter:blur(18px) saturate(145%);
- }
- #weekCard .week-nav-row{padding:12px 10px!important;gap:7px}
- #weekCard .week-label{min-width:0;flex:1;text-align:center;font-size:.77rem!important}
- #weekCard .week-nav-btn{flex:0 0 32px;width:32px;height:34px}
- #weekCard #weekToday{flex:0 0 auto;width:auto;padding:0 9px!important;font-size:.72rem}
- #weekGridWrap.week-grid-wrap{
-   display:block!important;overflow:visible!important;
-   max-height:none!important;width:100%;min-width:0;
- }
- .nova-mobile-week-days{
-   display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
-   gap:3px;padding:10px 7px;border-bottom:1px solid rgba(255,255,255,.11)
- }
- .nova-mobile-day-button{
-   appearance:none;display:flex;flex-direction:column;
-   align-items:center;justify-content:center;gap:4px;
-   min-width:0;min-height:63px;padding:7px 0 5px;
-   background:transparent;color:var(--text2);
-   border:1px solid transparent;border-radius:13px;
-   font:inherit;cursor:pointer;position:relative
- }
- .nova-mobile-day-name{font-size:.60rem;font-weight:700;letter-spacing:.2px;text-transform:uppercase}
- .nova-mobile-day-number{font-size:.95rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
- .nova-mobile-day-button.today .nova-mobile-day-number{color:var(--accent2)}
- .nova-mobile-day-button.selected{
-   color:#fff;
-   background:linear-gradient(140deg,rgba(77,129,229,.31),rgba(109,81,191,.25));
-   border-color:rgba(142,170,255,.4);
-   box-shadow:inset 0 1px rgba(255,255,255,.11);
- }
- .nova-mobile-day-button.selected .nova-mobile-day-number{color:#fff}
- .nova-mobile-day-dot{width:4px;height:4px;border-radius:50%;background:var(--accent2);position:absolute;bottom:4px}
- .nova-mobile-day-button.selected .nova-mobile-day-dot{background:#fff}
- .nova-mobile-day-agenda{min-width:0;padding:12px 10px 14px}
- .nova-mobile-agenda-heading{
-   display:flex;justify-content:space-between;align-items:center;gap:12px;
-   padding:2px 2px 12px
- }
- .nova-mobile-agenda-heading-text{display:flex;flex-direction:column;gap:4px;min-width:0}
- .nova-mobile-agenda-date{font-size:.86rem;font-weight:800;color:var(--text);text-transform:capitalize}
- .nova-mobile-agenda-count{font-size:.7rem;color:var(--text3)}
- .nova-mobile-add-event{
-   flex:0 0 auto;min-height:32px;padding:6px 11px;border-radius:10px;
-   color:var(--text);background:rgba(255,255,255,.095);
-   border:1px solid rgba(255,255,255,.14);font-size:.71rem;font-weight:750;
-   cursor:pointer
- }
- .nova-mobile-agenda-list{
-   display:flex;flex-direction:column;gap:8px;
-   max-height:min(57dvh,500px);overflow-y:auto;
-   padding:1px 2px 4px;-webkit-overflow-scrolling:touch;
-   overscroll-behavior:contain
- }
- .nova-mobile-agenda-event{
-   display:grid;grid-template-columns:65px minmax(0,1fr);
-   gap:12px;align-items:start;min-width:0;width:100%;
-   padding:13px 11px;text-align:left;cursor:pointer;font:inherit;
-   color:var(--text);border-radius:12px;
-   border:1px solid rgba(255,255,255,.11);
-   border-left:3px solid var(--nova-event-color,var(--accent));
-   background:linear-gradient(125deg,rgba(36,46,70,.61),rgba(14,19,34,.62));
-   -webkit-backdrop-filter:blur(12px) saturate(135%);
-   backdrop-filter:blur(12px) saturate(135%);
-   box-shadow:0 4px 14px rgba(0,0,0,.13)
- }
- .nova-mobile-agenda-event:active{background:rgba(75,90,129,.39)}
- .nova-mobile-event-time{
-   display:flex;flex-direction:column;gap:3px;
-   font-size:.68rem;line-height:1.2;color:var(--text2);
-   font-variant-numeric:tabular-nums;white-space:normal
- }
- .nova-mobile-event-time strong{font-size:.75rem;color:var(--text)}
- .nova-mobile-event-info{min-width:0;display:flex;flex-direction:column;gap:6px}
- .nova-mobile-event-title{
-   font-size:.84rem;line-height:1.38;overflow-wrap:anywhere;
-   white-space:normal;font-weight:750;color:var(--text)
- }
- .nova-mobile-event-kind{font-size:.69rem;color:var(--text3)}
- .nova-mobile-agenda-empty{
-   border:1px dashed rgba(255,255,255,.15);border-radius:12px;
-   padding:28px 12px;text-align:center;font-size:.8rem;color:var(--text3)
- }
- [data-theme="light"] #weekCard{
-   background:rgba(250,251,255,.85)!important;
-   border-color:rgba(40,55,90,.14)!important
- }
- [data-theme="light"] .nova-mobile-agenda-event{
-   background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(229,235,250,.80));
-   border-color:rgba(55,70,105,.13);
-   border-left:3px solid var(--nova-event-color,var(--accent))
- }
- [data-theme="light"] .nova-mobile-day-button.selected{color:#fff;background:linear-gradient(125deg,#536dc7,#8271c2)}
 }
 
 
@@ -3241,34 +2724,6 @@ html[data-theme] :is(.note-card.colored,.proj-full-card.colored)[data-nova-motio
 }
 
 /* La agenda y los bloques creados también respetan su color seleccionado. */
-html[data-theme] .nova-mobile-agenda-event{
-  background:var(--card-bg)!important;
-  background-image:none!important;
-  border:1px solid color-mix(in srgb,var(--card-bg) 72%,var(--solid-fg))!important;
-  border-left:3px solid var(--solid-fx)!important;
-  color:var(--solid-fg)!important;
-  box-shadow:0 4px 12px rgba(0,0,0,.13)!important;
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
-}
-html[data-theme] .nova-mobile-agenda-event :is(span,strong){color:var(--solid-fg)!important}
-html[data-theme] .routine-section .routine-block-item,
-html[data-theme] .routine-section .routine-block-item[style],
-html[data-theme] .routine-section .routine-block-item:hover{
-  background:var(--card-bg)!important;
-  background-image:none!important;
-  border:1px solid color-mix(in srgb,var(--card-bg) 73%,var(--solid-fg))!important;
-  border-left:3px solid var(--solid-fx)!important;
-  color:var(--solid-fg)!important;
-  box-shadow:0 4px 12px rgba(0,0,0,.11)!important;
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
-}
-html[data-theme] .routine-section .routine-block-item .routine-block-name{color:var(--solid-fg)!important}
-html[data-theme] .routine-section .routine-block-item .routine-block-time{color:var(--solid-fg2)!important}
-html[data-theme] .routine-section .routine-block-item .routine-block-dot{
-  background:var(--solid-fx)!important;
-}
 
 /* NOVA HUB 5.9.2 — Formulario de proyectos desplazable en móvil.
    Evita que un formulario alto quede cortado arriba/abajo de la pantalla. */
@@ -3451,7 +2906,7 @@ html[data-studio] :is(.studio-heading,.studio-board,.studio-switch,.stats-row){f
 .studio-heading #quickAddWrap{min-width:0;max-width:65%}
 html[data-studio] .qa-trigger{background:var(--ink);color:var(--paper);border-radius:999px;width:auto;padding:0 16px;gap:8px;box-shadow:none;font:600 .83rem system-ui}
 html[data-studio] .stats-row{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-html[data-studio] #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card:not(.colored),.week-card){
+html[data-studio] #content :is(.studio-tile,.stat-card,.set-group,.set-hero,.widget,.diary-card,.habit-row,.reminder-card:not(.colored)){
   position:relative;background:var(--panel)!important;border:1px solid var(--widget-edge)!important;border-radius:var(--card-r)!important;
   box-shadow:var(--lift)!important;backdrop-filter:none!important;color:var(--ink);
 }
@@ -3571,11 +3026,11 @@ html[data-studio] #content .studio-lit{border-color:color-mix(in srgb,var(--rule
 @media(prefers-reduced-motion:reduce){
  html[data-studio] :is(.studio-art i,.studio-tile,.stat-card,.studio-switch button){animation:none!important;transition:none!important}
 }
-html[data-studio] #content:has(:is(#notesFullList,#projFullList,#habitsListFull,#remindersListWrap,#diaryListWrap,#weekCard)) > div:first-child > div:first-child{
+html[data-studio] #content:has(:is(#notesFullList,#projFullList,#habitsListFull,#remindersListWrap,#diaryListWrap)) > div:first-child > div:first-child{
   font:650 clamp(1.45rem,2.7vw,2.6rem)/1.15 system-ui!important;letter-spacing:-.055em
 }
-html[data-studio] #content:has(:is(#notesFullList,#projFullList,#habitsListFull,#remindersListWrap,#diaryListWrap,#weekCard)) > div:first-child > div:first-child > span:first-child{display:none}
-html[data-studio] #content :is(.cal-section-card,.projects-card:not(.colored),.bf-pending,.set-block){border-color:var(--rule)!important;background:var(--panel)!important;box-shadow:none!important}
+html[data-studio] #content:has(:is(#notesFullList,#projFullList,#habitsListFull,#remindersListWrap,#diaryListWrap)) > div:first-child > div:first-child > span:first-child{display:none}
+html[data-studio] #content :is(.projects-card:not(.colored),.bf-pending,.set-block){border-color:var(--rule)!important;background:var(--panel)!important;box-shadow:none!important}
 html[data-studio] .set-block{border-radius:12px}
 html[data-studio] .studio-choice{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 html:not([data-studio="agenda"]) .agenda-tone{display:none!important}
@@ -3767,9 +3222,11 @@ try {
 </script>
 <link rel="stylesheet" href="agenda.css?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="liquid.css?v=1">
+<link rel="stylesheet" href="liquid.css?v=2">
 <link rel="stylesheet" href="nova-flow.css?v=1">
 <link rel="stylesheet" href="nova-pro.css?v=2">
+<link rel="stylesheet" href="calendario.css?v=1">
+<link rel="stylesheet" href="lateral.css?v=1">
 <link rel="stylesheet" href="motion.css?v=2">
 <link rel="stylesheet" href="dictado.css?v=1">
 </head>
@@ -3789,7 +3246,7 @@ try {
   <div class="nav-section">Principal</div>
   <div class="nav-item active" data-view="dashboard"><span class="nav-icon"><span class="material-symbols-outlined" aria-hidden="true">dashboard</span></span> Dashboard</div>
   <div class="nav-item" data-view="inbox"><span class="nav-icon">📥</span> Bandeja</div>
-  <div class="nav-item" data-view="calendar"><span class="nav-icon">📅</span> Calendario & Horario</div>
+  <div class="nav-item" data-view="calendar"><span class="nav-icon">📅</span> Calendario</div>
   <div class="nav-item" data-view="notes"><span class="nav-icon">🗒️</span> Notas</div>
   <div class="nav-item" data-view="projects"><span class="nav-icon">🚀</span> Proyectos</div>
   <div class="nav-item" data-view="reminders"><span class="nav-icon">⏰</span> Recordatorios</div>
@@ -4028,6 +3485,10 @@ try {
       <button class="btn btn-primary" id="habitSave">Guardar</button>
     </div>
   </div>
+</div>
+
+<div class="modal-overlay" inert id="calDetailModal">
+  <div class="modal" id="calDetailBox"></div>
 </div>
 
 <div class="modal-overlay" inert id="blockModal">
@@ -10087,12 +9548,9 @@ const takeNewIntoStack = (kind, item) => {
 // ══════════════════════════════════════════════
 // SCHEDULE / ROUTINE CONSTANTS (needed by week view & schedule)
 // ══════════════════════════════════════════════
-const DAY_LETTERS = ['D','L','M','X','J','V','S'];
 const DAY_DEFS = [{l:'L',v:1},{l:'M',v:2},{l:'X',v:3},{l:'J',v:4},{l:'V',v:5},{l:'S',v:6},{l:'D',v:0}];
-const SCHED_HOUR_H = 56;
 const timeToMin = t => { const [h,m] = (t||'00:00').split(':').map(Number); return h*60+(m||0); };
 const blockRepeatsToday = (b, dow) => { const rd = Array.isArray(b.repeatDays) ? b.repeatDays : [0,1,2,3,4,5,6]; return rd.length===0 ? true : rd.includes(dow); };
-const scheduleDaysLabel = b => { const rd = Array.isArray(b.repeatDays) ? b.repeatDays : [0,1,2,3,4,5,6]; if(rd.length>=7) return 'Todos los días'; return [...rd].sort().map(d=>DAY_LETTERS[d]).join(' · '); };
 const setBlockDayPills = days => {
   const all = !Array.isArray(days) || !days.length;
   document.querySelectorAll('#blockDayPills .day-pill').forEach(p=>{
@@ -10103,19 +9561,8 @@ const setBlockDayPills = days => {
 const getBlockDayPills = () => Array.from(document.querySelectorAll('#blockDayPills .day-pill.active')).map(p=>parseInt(p.dataset.day));
 
 // ─── WEEK VIEW HELPERS ────────────────────────────────────────────────────────
-if (typeof state.calWeekOffset === 'undefined') state.calWeekOffset = 0;
 if (typeof state.calSelectedDay === 'undefined') state.calSelectedDay = null;
 
-function getWeekStart(date, offset) {
-  const d = new Date(date);
-  const dow = d.getDay();
-  d.setDate(d.getDate() + (dow === 0 ? -6 : 1 - dow) + (offset||0)*7);
-  d.setHours(0,0,0,0);
-  return d;
-}
-
-// Rango horario fijo de la rejilla semanal (se expande si hay actividades fuera)
-const WEEK_PX_PER_HOUR = 48;
 // Fecha YYYY-MM-DD en hora LOCAL (no UTC). Los eventos se guardan con la fecha
 // local del <input type=date>, así que comparamos contra local para no desfasar el día.
 const localDateStr = d => {
@@ -10123,251 +9570,6 @@ const localDateStr = d => {
   return `${y}-${m}-${day}`;
 };
 
-
-/* NOVA HUB 5.7 — móvil: días claros + agenda legible, sin superposición de eventos.
-   En escritorio se conserva íntegramente la cuadrícula horaria semanal. */
-const novaMobileWeekQuery=window.matchMedia('(max-width:700px)');
-const novaMobileWeekNames=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
-function renderNovaMobileWeekAgenda(wrapEl,days,todayStr){
-  wrapEl.replaceChildren();
-  const strip=document.createElement('div');
-  strip.className='nova-mobile-week-days';
-  strip.setAttribute('role','group');
-  strip.setAttribute('aria-label','Seleccionar día de la semana');
-  const agenda=document.createElement('section');
-  agenda.className='nova-mobile-day-agenda';
-  const chosen=days.find(x=>x.ds===state.calSelectedDay)
-    ||days.find(x=>x.ds===todayStr)||days[0];
-  let selected=chosen.ds;
-
-  const readableTitle=it=>{
-    const t=String(it.title||'Sin título');
-    return it.google?t.replace(/&(amp|lt|gt|quot|#39);/g,(_,e)=>({
-      amp:'&',lt:'<',gt:'>',quot:'"', '#39':"'"
-    }[e]||_)):t;
-  };
-  const newEl=(tag,klass,txt)=>{
-    const el=document.createElement(tag);
-    if(klass)el.className=klass;
-    if(txt!==undefined)el.textContent=txt;
-    return el;
-  };
-  const openItem=it=>{
-    if(it.kind==='event'&&String(it.id).startsWith('g_')){
-      gcal.confirmHide(it.id);
-    }else if(it.kind==='event'){
-      _editEvent(it.id);
-    }else{
-      _editBlockFromWeek(it.id);
-    }
-  };
-  const renderDay=()=>{
-    strip.replaceChildren();
-    days.forEach((day,i)=>{
-      const b=newEl('button','nova-mobile-day-button');
-      b.type='button';
-      b.setAttribute('aria-pressed',String(day.ds===selected));
-      b.setAttribute('aria-label',novaMobileWeekNames[i]+' '+day.d.getDate()+', '+day.items.length+' actividades');
-      if(day.ds===selected)b.classList.add('selected');
-      if(day.isToday)b.classList.add('today');
-      b.append(
-        newEl('span','nova-mobile-day-name',novaMobileWeekNames[i]),
-        newEl('span','nova-mobile-day-number',String(day.d.getDate()))
-      );
-      if(day.items.length)b.append(newEl('span','nova-mobile-day-dot'));
-      b.addEventListener('click',()=>{
-        selected=day.ds;
-        state.calSelectedDay=selected;
-        renderDay();
-      });
-      strip.appendChild(b);
-    });
-    agenda.replaceChildren();
-    const day=days.find(x=>x.ds===selected)||days[0];
-    const heading=newEl('div','nova-mobile-agenda-heading');
-    const label=newEl('div','nova-mobile-agenda-heading-text');
-    label.append(
-      newEl('strong','nova-mobile-agenda-date',day.d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})),
-      newEl('span','nova-mobile-agenda-count',day.items.length+(day.items.length===1?' actividad':' actividades')+(day.isToday?' · Hoy':''))
-    );
-    const add=newEl('button','nova-mobile-add-event','+ Evento');
-    add.type='button';
-    add.addEventListener('click',()=>_openNewEventOn(day.ds));
-    heading.append(label,add);
-    agenda.appendChild(heading);
-    const list=newEl('div','nova-mobile-agenda-list');
-    const entries=[...day.items].sort((a,b)=>{
-      const am=a.start?timeToMin(a.start):-1;
-      const bm=b.start?timeToMin(b.start):-1;
-      return am-bm||String(a.title).localeCompare(String(b.title),'es');
-    });
-    if(!entries.length){
-      list.appendChild(newEl('div','nova-mobile-agenda-empty','No hay eventos ni actividades para este día.'));
-    }
-    entries.forEach(it=>{
-      const row=newEl('button','nova-mobile-agenda-event');
-      row.type='button';
-      row.style.setProperty('--nova-event-color',it.color||'var(--accent)');
-      row.style.cssText += cardToneStyle(it.color || '#7c6af7');
-      const times=newEl('span','nova-mobile-event-time');
-      if(!it.start){
-        times.textContent='Todo el día';
-      }else{
-        times.append(newEl('strong','',String(it.start)));
-        if(it.end)times.append(newEl('span','',String(it.end)));
-      }
-      const info=newEl('span','nova-mobile-event-info');
-      info.append(
-        newEl('strong','nova-mobile-event-title',(it.tattoo?'🖋 ':'')+readableTitle(it)),
-        newEl('span','nova-mobile-event-kind',it.kind==='block'?'Bloque de horario':(it.google?'Google Calendar':'Evento'))
-      );
-      row.append(times,info);
-      row.addEventListener('click',()=>openItem(it));
-      list.appendChild(row);
-    });
-    agenda.appendChild(list);
-  };
-  wrapEl.append(strip,agenda);
-  state.calSelectedDay=selected;
-  renderDay();
-}
-novaMobileWeekQuery.addEventListener?.('change',()=>{
- if(document.getElementById('weekGridWrap'))_renderWeekStrip();
-});
-
-function _renderWeekStrip() {
-  const wrapEl  = document.getElementById('weekGridWrap');
-  const labelEl = document.getElementById('weekLabel');
-  if (!wrapEl || !labelEl) return;
-
-  const weekStart = getWeekStart(new Date(), state.calWeekOffset);
-  const weekEnd   = new Date(weekStart); weekEnd.setDate(weekEnd.getDate()+6);
-  const now       = new Date();
-  const todayStr  = localDateStr(now);
-  const fmtS = d => d.toLocaleDateString('es-MX',{day:'numeric',month:'short'});
-  const fmtL = d => d.toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'});
-  labelEl.textContent = fmtS(weekStart) + ' – ' + fmtL(weekEnd);
-
-  const DAY_NAMES = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-
-  // 1) Reunir las actividades (eventos + bloques de rutina) de cada día de la semana
-  const days = [];
-  let minHour = 7, maxHour = 21; // rango por defecto
-  for (let i=0; i<7; i++) {
-    const d = new Date(weekStart); d.setDate(d.getDate()+i);
-    const ds  = localDateStr(d);
-    const dow = d.getDay();
-    const items = [];
-    gcal.forDate(ds).forEach(e=>{
-      items.push({ kind:'event', id:e.id, google:!!e.google, title:(e.google?String(e.title).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])):e.title), start:e.start||'', end:e.end||'', color:gcal.isTattoo(e)?'#FFD700':(e.color||'var(--green)'), tattoo:gcal.isTattoo(e) });
-    });
-    (state.routines||[]).filter(b=>blockRepeatsToday(b, dow)).forEach(b=>{
-      items.push({ kind:'block', id:b.id, title:b.title, start:b.start||'', end:b.end||'', color:b.color||'var(--accent)' });
-    });
-    // expandir el rango horario según las actividades con hora
-    items.forEach(it=>{
-      if(it.start){ const h=Math.floor(timeToMin(it.start)/60); if(h<minHour) minHour=h; }
-      if(it.end){   const h=Math.ceil(timeToMin(it.end)/60);    if(h>maxHour) maxHour=h; }
-    });
-    days.push({ d, ds, dow, items, isToday: ds===todayStr });
-  }
-  minHour = Math.max(0, minHour);
-  maxHour = Math.min(24, Math.max(maxHour, minHour+1));
-  const rangeStartMin = minHour*60;
-  const gridHeight = (maxHour-minHour)*WEEK_PX_PER_HOUR;
-
-  if(novaMobileWeekQuery.matches){
-    renderNovaMobileWeekAgenda(wrapEl,days,todayStr);
-    return;
-  }
-
-  // 2) Cabecera de días
-  let headHTML = '<div class="wg-corner"></div>';
-  days.forEach(day=>{
-    headHTML += `<div class="wg-dayhead${day.isToday?' wg-today':''}" data-ds="${day.ds}">
-      <span class="wg-dh-name">${DAY_NAMES[day.dow]}</span>
-      <span class="wg-dh-num">${day.d.getDate()}</span>
-    </div>`;
-  });
-
-  // 3) Columna de horas
-  let hoursHTML = '';
-  for(let h=minHour; h<maxHour; h++){
-    hoursHTML += `<div class="wg-hour" style="height:${WEEK_PX_PER_HOUR}px"><span>${String(h).padStart(2,'0')}:00</span></div>`;
-  }
-
-  // 4) Columnas de cada día con sus bloques posicionados por hora
-  let colsHTML = '';
-  days.forEach(day=>{
-    // líneas de hora de fondo
-    let lines = '';
-    for(let h=minHour; h<maxHour; h++){
-      lines += `<div class="wg-line" style="top:${(h-minHour)*WEEK_PX_PER_HOUR}px"></div>`;
-    }
-    // bloques con hora
-    const timed = day.items.filter(it=>it.start).sort((a,b)=>timeToMin(a.start)-timeToMin(b.start));
-    let blocks = '';
-    timed.forEach(it=>{
-      const sMin = timeToMin(it.start);
-      const eMin = it.end ? timeToMin(it.end) : sMin+60;
-      const top = (sMin-rangeStartMin)/60*WEEK_PX_PER_HOUR;
-      const height = Math.max(22, (eMin-sMin)/60*WEEK_PX_PER_HOUR - 2);
-      blocks += `<div class="wg-block${it.tattoo?' tattoo':''}" data-kind="${it.kind}" data-id="${it.id}" data-ds="${day.ds}"
-        style="top:${top}px;height:${height}px;--c:${it.color}">
-        <div class="wg-bl-title">${it.tattoo?'🖋 ':''}${it.title}</div>
-        <div class="wg-bl-time">${it.start}${it.end?'–'+it.end:''}</div>
-      </div>`;
-    });
-    // actividades sin hora (eventos de todo el día): chips arriba
-    const allday = day.items.filter(it=>!it.start);
-    let alldayHTML = '';
-    allday.forEach(it=>{
-      alldayHTML += `<div class="wg-allday" data-kind="${it.kind}" data-id="${it.id}" data-ds="${day.ds}" style="--c:${it.color}">${it.title}</div>`;
-    });
-    // línea "ahora"
-    let nowLine = '';
-    if(day.isToday){
-      const nMin = now.getHours()*60+now.getMinutes();
-      if(nMin>=rangeStartMin && nMin<=maxHour*60){
-        nowLine = `<div class="wg-now" style="top:${(nMin-rangeStartMin)/60*WEEK_PX_PER_HOUR}px"></div>`;
-      }
-    }
-    colsHTML += `<div class="wg-col${day.isToday?' wg-col-today':''}" data-ds="${day.ds}" style="height:${gridHeight}px">
-      ${lines}${alldayHTML}${blocks}${nowLine}
-    </div>`;
-  });
-
-  wrapEl.innerHTML = `
-    <div class="wg-head">${headHTML}</div>
-    <div class="wg-body">
-      <div class="wg-hours">${hoursHTML}</div>
-      <div class="wg-cols">${colsHTML}</div>
-    </div>`;
-
-  // 5) Interacciones
-  // click en cabecera de día → crear evento ese día
-  wrapEl.querySelectorAll('.wg-dayhead').forEach(h=>h.addEventListener('click',()=>{
-    _openNewEventOn(h.dataset.ds);
-  }));
-  // click en columna vacía → crear evento ese día
-  wrapEl.querySelectorAll('.wg-col').forEach(col=>col.addEventListener('click',e=>{
-    if(e.target.closest('.wg-block')||e.target.closest('.wg-allday')) return;
-    _openNewEventOn(col.dataset.ds);
-  }));
-  // click en bloque → editar (evento) o editar bloque (rutina)
-  wrapEl.querySelectorAll('.wg-block, .wg-allday').forEach(bl=>bl.addEventListener('click',e=>{
-    e.stopPropagation();
-    if(bl.dataset.kind==='event' && String(bl.dataset.id).startsWith('g_')) { gcal.confirmHide(bl.dataset.id); return; }
-    if(bl.dataset.kind==='event') _editEvent(bl.dataset.id);
-    else _editBlockFromWeek(bl.dataset.id);
-  }));
-
-  // auto-scroll para que se vea la franja de la mañana/ahora
-  requestAnimationFrame(()=>{
-    const body = wrapEl.querySelector('.wg-body');
-    if(body){ const scrollHour = Math.max(minHour, Math.min(now.getHours()-1, maxHour-1)); body.scrollTop = (scrollHour-minHour)*WEEK_PX_PER_HOUR; }
-  });
-}
 
 function _openNewEventOn(ds){
   document.getElementById('evModalTitle').textContent = '📅 Nuevo Evento';
@@ -10400,253 +9602,8 @@ function _editBlockFromWeek(id){
   openModal('blockModal');
 }
 
-// ══════════════════════════════════════════════
-// MI HORARIO — VISTA DE BLOQUES POR DÍA (timeline)
-// ══════════════════════════════════════════════
-
-const renderScheduleTimeline = () => {
-  const wrap = document.getElementById('scheduleList');
-  if(!wrap) return;
-  const dow = new Date().getDay();
-  const todayBlocks = [...(state.routines||[])].filter(b=>blockRepeatsToday(b, dow)).sort((a,b)=>a.start.localeCompare(b.start));
-
-  if(!todayBlocks.length){
-    wrap.innerHTML = '<div class="sched-empty">No tienes bloques para hoy.<br>Crea uno con «+ Bloque».</div>';
-    return;
-  }
-
-  let startHour = 6, endHour = 22;
-  todayBlocks.forEach(b=>{
-    const sh = Math.floor(timeToMin(b.start)/60);
-    const eh = Math.ceil(timeToMin(b.end)/60);
-    if(sh < startHour) startHour = sh;
-    if(eh > endHour) endHour = eh;
-  });
-  startHour = Math.max(0, startHour);
-  endHour = Math.min(24, Math.max(endHour, startHour+1));
-  const rangeStartMin = startHour*60;
-  const trackHeight = (endHour-startHour)*SCHED_HOUR_H;
-
-  let gridHtml = '';
-  for(let h=startHour; h<=endHour; h++){
-    const top = (h-startHour)*SCHED_HOUR_H;
-    gridHtml += `<div style="position:absolute;top:${top}px;left:0;right:0;border-top:1px solid var(--border)"></div>`;
-    if(h<endHour) gridHtml += `<div class="sched-hour-label" style="top:${top-7}px">${String(h).padStart(2,'0')}:00</div>`;
-  }
-
-  let blocksHtml = '';
-  todayBlocks.forEach(b=>{
-    const top = (timeToMin(b.start)-rangeStartMin)/60*SCHED_HOUR_H;
-    const height = Math.max(30, (timeToMin(b.end)-timeToMin(b.start))/60*SCHED_HOUR_H - 4);
-    blocksHtml += `
-      <div class="sched-block" style="top:${top}px;height:${height}px;--c:${b.color||'var(--accent)'}" data-bid="${b.id}">
-        <button class="sb-del" data-bid="${b.id}" title="Eliminar">✕</button>
-        <div class="sb-title">${b.title}</div>
-        <div class="sb-time">${b.start} – ${b.end}</div>
-        <div class="sb-days">${scheduleDaysLabel(b)}</div>
-      </div>`;
-  });
-
-  let nowHtml = '';
-  const now = new Date(), nowMin = now.getHours()*60+now.getMinutes();
-  if(nowMin >= rangeStartMin && nowMin <= endHour*60){
-    const top = (nowMin-rangeStartMin)/60*SCHED_HOUR_H;
-    nowHtml = `<div class="sched-now-line" style="top:${top}px"><span class="sched-now-label">Ahora</span></div>`;
-  }
-
-  wrap.innerHTML = `<div class="sched-wrap"><div class="sched-track" style="height:${trackHeight}px">${gridHtml}${blocksHtml}${nowHtml}</div></div>`;
-
-  document.querySelectorAll('.sched-block').forEach(el => el.addEventListener('click', e => {
-    if(e.target.closest('.sb-del')) return;
-    const b = state.routines.find(x=>x.id==el.dataset.bid);
-    if(b){
-      document.getElementById('blockId').value = b.id;
-      document.getElementById('blockTitle').value = b.title;
-      document.getElementById('blockStart').value = b.start;
-      document.getElementById('blockEnd').value = b.end;
-      document.getElementById('blockColor').value = b.color || 'var(--accent)';
-      setBlockDayPills(b.repeatDays);
-      document.getElementById('blockModalTitle').textContent = '✏️ Editar Bloque';
-      openModal('blockModal');
-    }
-  }));
-  document.querySelectorAll('.sb-del').forEach(btn => btn.addEventListener('click', e => {
-    e.stopPropagation();
-    if(confirm('¿Eliminar bloque?')){ const rt=state.routines.find(x=>x.id==btn.dataset.bid); if(rt) addToTrash('routine', rt); state.routines = state.routines.filter(x=>x.id != btn.dataset.bid); save(); renderScheduleTimeline(); renderRoutinesSections(); toast('🗑️ Movido a la papelera'); }
-  }));
-};
-
-// ══════════════════════════════════════════════
-// RUTINAS POR TURNO — estilo Fabulous
-// ══════════════════════════════════════════════
-/* Nova Hub 4.9 — 3 distinctive animated canvas routine scenes */
-const novaRoutineStars = Array.from({length:45},(_,i)=>({x:((i*73+23)%101)/101,y:((i*41+13)%79)/100,r:i%7===0?1.7:(i%4===0?1.3:.8),phase:i*1.84}));
-const drawNovaRoutineScene=(canvas,type,t=0)=>{
- const ctx=canvas?.getContext('2d');if(!ctx)return;
- const w=canvas.width||600,h=canvas.height||140,now=t*.001;
- const sky=stops=>{const g=ctx.createLinearGradient(0,0,0,h);stops.forEach(v=>g.addColorStop(v[0],v[1]));ctx.fillStyle=g;ctx.fillRect(0,0,w,h)};
- const glow=(x,y,r,rgb,power=1)=>{const g=ctx.createRadialGradient(x,y,4,x,y,r);g.addColorStop(0,'rgba('+rgb+','+(.76*power)+')');g.addColorStop(.38,'rgba('+rgb+','+(.32*power)+')');g.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
- const sun=(x,y,r)=>{glow(x,y,r*3.5,'255,201,65');ctx.fillStyle='#fff2a1';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
- const cloud=(x,y,s,a)=>{ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x,y,s*.7,s*.26,0,0,Math.PI*2);ctx.ellipse(x-s*.28,y-s*.16,s*.39,s*.34,0,0,Math.PI*2);ctx.ellipse(x+s*.22,y-s*.16,s*.44,s*.35,0,0,Math.PI*2);ctx.fill();ctx.restore()};
- const drift=(x,speed,span)=>((x+now*speed)%(w+span*2))-span;
- ctx.clearRect(0,0,w,h);
- if(type==='morning'){
-  sky([[0,'#108ff0'],[.46,'#45c9ff'],[.78,'#a7eaff'],[1,'#ffe6a4']]);
-  const sx=w*.75,sy=h*(.70-.08*(.5+.5*Math.sin(now*.30)));
-  sun(sx,sy,25);ctx.strokeStyle='rgba(255,246,155,.65)';ctx.lineWidth=2.5;
-  for(let i=0;i<11;i++){const a=i*Math.PI*2/11+now*.13;ctx.beginPath();ctx.moveTo(sx+Math.cos(a)*35,sy+Math.sin(a)*35);ctx.lineTo(sx+Math.cos(a)*48,sy+Math.sin(a)*48);ctx.stroke()}
-  cloud(drift(w*.15,5.8,110),h*.36,52,.38);cloud(drift(w*.52,3.4,130),h*.20,43,.29);cloud(drift(w*.91,4.9,140),h*.53,65,.23);
-  const mist=ctx.createLinearGradient(0,h*.65,0,h);mist.addColorStop(0,'rgba(255,255,255,0)');mist.addColorStop(1,'rgba(255,227,160,.38)');ctx.fillStyle=mist;ctx.fillRect(0,h*.65,w,h*.35);
- }else if(type==='afternoon'){
-  sky([[0,'#ff8927'],[.33,'#ffba52'],[.66,'#fa695c'],[1,'#7a3d99']]);
-  const sx=w*.78,sy=h*(.48+.13*(.5+.5*Math.sin(now*.28)));
-  glow(sx,sy,118,'255,171,49');sun(sx,sy,28);
-  cloud(drift(w*.17,3.9,120),h*.31,57,.26);cloud(drift(w*.50,2.7,130),h*.15,43,.19);
-  const haze=ctx.createLinearGradient(0,h*.55,0,h);haze.addColorStop(0,'rgba(255,130,59,0)');haze.addColorStop(1,'rgba(90,35,128,.62)');ctx.fillStyle=haze;ctx.fillRect(0,h*.55,w,h*.45);
-  ctx.fillStyle='rgba(93,38,104,.29)';ctx.beginPath();ctx.moveTo(0,h);for(let x=0;x<=w;x+=12)ctx.lineTo(x,h*(.91+Math.sin(x*.017+now*.04)*.04));ctx.lineTo(w,h);ctx.fill();
- }else{
-  sky([[0,'#051026'],[.46,'#102d67'],[.79,'#24366f'],[1,'#48236c']]);
-  const mx=w*.78,my=h*.36+Math.sin(now*.33)*2.5;glow(mx,my,80,'161,174,255',.74);
-  ctx.fillStyle='#f7f5e7';ctx.beginPath();ctx.arc(mx,my,24,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#0f2553';ctx.beginPath();ctx.arc(mx+10,my-7,23,0,Math.PI*2);ctx.fill();
-  for(const s of novaRoutineStars){ctx.globalAlpha=.37+.63*(.5+.5*Math.sin(now*(.8+s.r*.22)+s.phase));ctx.fillStyle=s.r>1.5?'#ffe4a3':'#e4edff';ctx.beginPath();ctx.arc(s.x*w,s.y*h,s.r,0,Math.PI*2);ctx.fill();if(s.r>1.5){ctx.strokeStyle='rgba(235,242,255,.42)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(s.x*w-4,s.y*h);ctx.lineTo(s.x*w+4,s.y*h);ctx.moveTo(s.x*w,s.y*h-4);ctx.lineTo(s.x*w,s.y*h+4);ctx.stroke()}}
-  ctx.globalAlpha=1;
- }
-};
-const ROUTINE_SLOTS=[
- {key:'morning',label:'Rutina Matutina',emoji:'🌅',desc:'Empieza el día con energía',startH:0,endH:12,range:'08:00 – 12:00',canvasId:'canvasMorn',draw:c=>drawNovaRoutineScene(c,'morning')},
- {key:'afternoon',label:'Rutina de la Tarde',emoji:'☀️',desc:'Mantén el momentum del día',startH:12,endH:19,range:'12:00 – 19:00',canvasId:'canvasAftern',draw:c=>drawNovaRoutineScene(c,'afternoon')},
- {key:'night',label:'Rutina Nocturna',emoji:'🌙',desc:'Cierra el día y descansa',startH:19,endH:24,range:'19:00 – 23:59',canvasId:'canvasNight',draw:c=>drawNovaRoutineScene(c,'night')}
-];
-let novaRoutineRAF=0;
-const startNovaRoutineAnimations=()=>{
- cancelAnimationFrame(novaRoutineRAF);
- const cvs=ROUTINE_SLOTS.map(s=>[s.key,document.getElementById(s.canvasId)]).filter(x=>x[1]);
- if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!cvs.length)return;
- let last=0;
- const frame=time=>{
-  if(!document.getElementById('routinesFabWrap')||!cvs.some(x=>x[1].isConnected)){novaRoutineRAF=0;return}
-  if(time-last>=32&&!document.hidden){last=time;for(const [type,canvas] of cvs)drawNovaRoutineScene(canvas,type,time)}
-  novaRoutineRAF=requestAnimationFrame(frame);
- };
- novaRoutineRAF=requestAnimationFrame(frame);
-};
-
-const renderRoutinesSections = () => {
-  // Find or create container
-  let wrap = document.getElementById('routinesFabWrap');
-  if(!wrap) return;
-
-  const dow = new Date().getDay();
-  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  // Todo lo de HOY con hora: bloques de horario + eventos (propios y de Google Calendar), cada uno en su turno según su hora de inicio
-  const items = [
-    ...(state.routines||[]).filter(b=>blockRepeatsToday(b, dow)).map(b => ({ kind:'block', title:esc(b.title), start:b.start, end:b.end, color:b.color||'var(--accent)', meta:scheduleDaysLabel(b) })),
-    ...gcal.forDate(localDateStr(new Date())).filter(e => e.start).map(e => ({ kind:'event', title:(gcal.isTattoo(e)?'🖋 ':'') + esc(e.title), start:e.start, end:e.end, color:gcal.isTattoo(e)?'#FFD700':(e.color||'var(--accent)'), meta:e.google ? 'Google Calendar' : 'Evento', tattoo:gcal.isTattoo(e) }))
-  ].filter(it => it.start).sort((a,b)=>a.start.localeCompare(b.start));
-
-  let html = '';
-  ROUTINE_SLOTS.forEach(slot => {
-    const blocks = items.filter(b => {
-      const h = Math.floor(timeToMin(b.start)/60);
-      return h >= slot.startH && h < slot.endH;
-    });
-    const blocksHTML = blocks.length
-      ? blocks.map(b => `
-          <div class="routine-block-item" style="${cardToneStyle(b.color || '#7c6af7')}">
-            <div class="routine-block-dot" style="background:${esc(b.color)}"></div>
-            <div class="routine-block-info">
-              <div class="routine-block-name">${b.title}</div>
-              <div class="routine-block-time">${esc(b.start)}${b.end?' – '+esc(b.end):''} &nbsp;·&nbsp; ${esc(b.meta)}</div>
-            </div>
-          </div>`).join('')
-      : `<div class="routine-empty"><span>✦</span> Sin bloques en este turno</div>`;
-
-    html += `
-      <div class="routine-section" data-routine="${slot.key}">
-        <div class="routine-section-hero">
-          <canvas id="${slot.canvasId}" width="600" height="140"></canvas>
-          <div class="routine-hero-overlay"></div>
-          <div class="routine-hero-text">
-            <h3>${slot.label}</h3>
-            <p>${slot.range} &nbsp;·&nbsp; ${blocks.length ? blocks.length + (blocks.length>1?' actividades':' actividad') : 'libre'}</p>
-          </div>
-          <div class="routine-hero-icon">${slot.emoji}</div>
-        </div>
-        <div class="routine-body">${blocksHTML}</div>
-      </div>`;
-  });
-
-  wrap.innerHTML = html;
-
-  // Draw canvases
-  ROUTINE_SLOTS.forEach(slot => {
-    const c = document.getElementById(slot.canvasId);
-    if(c) {
-      c.width = c.offsetWidth || 600;
-      slot.draw(c);
-    }
-  });
-  startNovaRoutineAnimations();
-};
-
-const renderCalendarView=()=>{
-  const ct = document.getElementById('content');
-  ct.style.padding='28px';
-  const todayStr = new Date().toISOString().split('T')[0];
-  if (!state.calSelectedDay) state.calSelectedDay = todayStr;
-
-  ct.innerHTML=`
-  <div id="calHeader" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
-    <div style="font-size:1.3rem;font-weight:800;display:flex;align-items:center;gap:10px"><span>📅</span> Calendario &amp; Horario</div>
-    <div style="display:flex;gap:8px">
-      <button class="btn btn-ghost btn-sm" id="newBlockBtn">+ Bloque</button>
-      <button class="btn btn-primary btn-sm" id="newEventBtnView">+ Evento</button>
-    </div>
-  </div>
-
-  <div class="week-card" id="weekCard">
-    <div class="week-nav-row">
-      <button class="week-nav-btn" id="weekPrev">&#8249;</button>
-      <div class="week-label" id="weekLabel">Cargando...</div>
-      <button class="week-nav-btn" id="weekToday" title="Ir a esta semana">Hoy</button>
-      <button class="week-nav-btn" id="weekNext">&#8250;</button>
-    </div>
-    <div class="week-grid-wrap" id="weekGridWrap"></div>
-  </div>
-
-  <div class="cal-section-card" id="routinesCard" style="padding-bottom:8px">
-    <div class="fab-section-divider" style="margin:0 0 18px">Mis Rutinas</div>
-    <div id="routinesFabWrap" class="routines-fab-wrap"></div>
-  </div>`;
-
-  // Wire buttons
-  document.getElementById('newEventBtnView').addEventListener('click',()=>{
-    document.getElementById('evModalTitle').textContent='📅 Nuevo Evento';
-    document.getElementById('evId').value='';
-    ['evTitle','evStart','evEnd'].forEach(id=>document.getElementById(id).value='');
-    const evDate=document.getElementById('evDate'); if(evDate) evDate.value=state.calSelectedDay||todayStr;
-    openModal('eventModal');
-  });
-  document.getElementById('newBlockBtn').addEventListener('click',()=>{
-    document.getElementById('blockModalTitle').textContent='⏳ Nuevo Bloque de Horario';
-    document.getElementById('blockId').value=''; document.getElementById('blockTitle').value='';
-    document.getElementById('blockStart').value='09:00'; document.getElementById('blockEnd').value='10:00';
-    document.getElementById('blockColor').value='var(--accent)';
-    setBlockDayPills(null); openModal('blockModal');
-  });
-  document.getElementById('weekPrev').addEventListener('click',()=>{ state.calWeekOffset--; _renderWeekStrip(); });
-  document.getElementById('weekNext').addEventListener('click',()=>{ state.calWeekOffset++; _renderWeekStrip(); });
-  document.getElementById('weekToday').addEventListener('click',()=>{ state.calWeekOffset=0; if(novaMobileWeekQuery.matches)state.calSelectedDay=localDateStr(new Date()); _renderWeekStrip(); });
-
-  // Render content - rAF garantiza que el DOM esté pintado antes de buscar elementos
-  requestAnimationFrame(() => {
-    _renderWeekStrip();
-    renderRoutinesSections();
-  });
-
-
-};
+// Calendario y horario: vive en calendario.js
+const renderCalendarView=()=>{ window.NovaCal?.render(); };
 
 const renderHabitsView=()=>{
   document.getElementById('content').style.padding='28px';
@@ -11186,7 +10143,7 @@ initNotifications();
   dock.id='novaFloatingDock';
   dock.setAttribute('aria-label','Navegación flotante de Nova Hub');
   const icon=(view)=>{const d=DOCK_META[view];if(view==='projects')return '<span class="material-symbols-outlined" aria-hidden="true">rocket_launch</span>';return d && d.p ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d.p+'"></path></svg>' : '<span class="material-symbols-outlined" aria-hidden="true">apps</span>';};
-  const labels={dashboard:'Dashboard',inbox:'Bandeja',calendar:'Calendario y horario',notes:'Notas',projects:'Proyectos',reminders:'Recordatorios',diary:'Diario',habits:'Hábitos',goals:'Metas',review:'Revisión semanal',briefing:'Briefing diario',relax:'Zona Relax',apps:'Apps',ai:'IA Asistente',settings:'Ajustes'};
+  const labels={dashboard:'Dashboard',inbox:'Bandeja',calendar:'Calendario',notes:'Notas',projects:'Proyectos',reminders:'Recordatorios',diary:'Diario',habits:'Hábitos',goals:'Metas',review:'Revisión semanal',briefing:'Briefing diario',relax:'Zona Relax',apps:'Apps',ai:'IA Asistente',settings:'Ajustes'};
   const button=(act,label,svg)=>'<button class="nova-dock-item" type="button" data-dock="'+act+'" data-tip="'+label+'" aria-label="'+label+'">'+svg+'</button>';
   dock.innerHTML=views.map((view,i)=>(view==='briefing'?'<span class="nova-dock-separator" aria-hidden="true"></span>':'')+button(view,labels[view],icon(view))).join('');
   shell.insertAdjacentElement('afterend',dock);
@@ -11601,13 +10558,11 @@ if ('serviceWorker' in navigator) {
     '#content .ai-card .ai-icon','#content .ai-avatar.bot',
     '#content .nova-bg-heading > span',
     '#content .focus-body-meta .focus-tag','#content .mood-picker .mood-btn',
-    '#content .routine-hero-icon','#content .routine-section-hero span',
     '#content .md-tile .md-ico','#moreDrawer .md-ico',
     '#toast',
-    '#content .wg-bl-title','#content .nova-mobile-event-title',
     '#content .focus-body-meta .focus-tag','#content .briefing-section-icon',
     '#content .weather-symbol','#content .weather-glyph',
-    '#content .empty-state-icon','#content .routine-block-dot'
+    '#content .empty-state-icon'
   ].join(',');
   const USER_TEXT='.note-title,.note-body,.proj-name,.proj-card-title,.proj-card-desc,.nd-body,.pd-text,.activity-title,.focus-body-title,.ai-msg .bubble,.ai-msg .message,.diary-card .blur-content,.reminder-card .reminder-title,input,textarea,[contenteditable="true"]';
   function decorate(node){
@@ -11721,9 +10676,11 @@ if ('serviceWorker' in navigator) {
 <script src="dictado.js?v=1"></script>
 <script src="nova-flow.js?v=3"></script>
 <script src="nova-pro.js?v=2"></script>
+<script src="calendario.js?v=1"></script>
+<script src="lateral.js?v=1"></script>
 <script src="widget-link.js?v=3"></script>
 <script src="zelda/zelda.js?v=2"></script>
-<script src="pixel.js?bento=9"></script>
+<script src="pixel.js?bento=10"></script>
 <script type="module">
 // Núcleo del briefing (el mismo archivo que usa el servidor de avisos)
 import * as B from './worker/briefing.mjs';

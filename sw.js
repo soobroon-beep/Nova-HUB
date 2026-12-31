@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nova-hub-v78';
+const CACHE_NAME = 'nova-hub-v79';
 
 // Rutas relativas: funcionan sin importar si el sitio vive en la raíz
 // del dominio o en una subcarpeta (como github.io/Nova-HUB/).
@@ -7,11 +7,15 @@ const ASSETS = [
   './index.html',
   './agenda.css?v=3',
   './agenda.js?v=1',
-  './liquid.css?v=1',
+  './liquid.css?v=2',
   './nova-flow.css?v=1',
   './nova-flow.js?v=3',
   './nova-pro.css?v=2',
   './nova-pro.js?v=2',
+  './calendario.css?v=1',
+  './calendario.js?v=1',
+  './lateral.css?v=1',
+  './lateral.js?v=1',
   './motion.css?v=2',
   './manifest.json',
   './icon-48.png',
@@ -76,7 +80,7 @@ const ASSETS = [
   './app-icons/picker-mi-ia.png',
   './app-icons/picker-nova-agents.png',
   './vendor/firebase-10.14.1.js?v=1',
-  './pixel.js?bento=9',
+  './pixel.js?bento=10',
   './pixel.css?v=2',
   './pixel-model.js',
   './zelda/zelda.js?v=2', './zelda/zelda.webp?v=1', './zelda/mesh.json?v=1', './zelda/zelda-full.webp?v=1', './zelda/zelda-head.webp?v=1',

@@ -28,14 +28,16 @@ App todo en uno para su vida personal: notas, proyectos, hábitos, agenda (PWA, 
 - Nada de trading, salvo el veredicto breve del briefing: LONG, SHORT o esperar.
 - Briefing a las 8:30 a. m., amigable y personal: clima, eventos y noticias de Orizaba y Veracruz, reflexión, idea de tatuaje, IA aplicada a sus proyectos y noticias globales resumidas.
 - Las citas del calendario «🔥Tatuajes🔥» van resaltadas y con recordatorio.
-- Avatar: Zelda, su agente personal (el mismo personaje y nombre en Mi IA, Neural Brain y Nova Agents). No cambiar el personaje. En PC descansa abajo a la derecha, junto al (+).
+- Avatar: Zelda, su agente personal (el mismo personaje y nombre en Mi IA, Neural Brain y Nova Agents). No cambiar el personaje. En PC vive en la barra lateral izquierda, sobre Ajustes, y sale junto a ella.
 
 ## Diseño
 - Minimal Glass: liquid glass moderno, limpio y fluido, tipografía tipo Google/Android (nada de serif). Iconos, no emojis.
 - Notas en cuadrícula tipo Keep con el color en toda la tarjeta. Fijadas en el orden en que se fijaron. Apilar tarjetas, no carpetas.
 - Proyectos: tarjeta compacta; las tareas se ven al abrir. Se tacha solo con la palomita; tocar el texto lo edita.
-- Barra inferior: Calendario, Notas, Proyectos, Recordatorios, Diario, Hábitos y Ajustes. El (+) flota dentro de cada pestaña. Se dice «Recordatorios», no «Avisos».
+- PC (tema Minimal): todo en la barra lateral izquierda, tipo Notion: perfil, Crear, secciones por grupo, Zelda, Ajustes y tema. Sin barra de arriba; el saludo solo en el Dashboard.
+- Calendario: vistas Día (cielo + rutina matutina, de la tarde y nocturna), Semana y Mes. El tatuaje manda: si una cita se encima con su horario, esa parte sale en pausa.
+- Barra inferior (celular): Calendario, Notas, Proyectos, Recordatorios, Diario, Hábitos y Ajustes. El (+) flota dentro de cada pestaña. Se dice «Recordatorios», no «Avisos».
 
 ## Mapa
-- `index.html` (≈760 KB: casi toda la app; solo grep) · `nova-pro.*` (metas, revisión semanal, vistas) · `nova-flow.*` · `agenda.*` · `pixel.js` (Zelda) · `zelda/` (personaje 3D, igual en las cuatro apps) · `dictado.js`, `voz-limpia.js`
+- `index.html` (≈760 KB: casi toda la app; solo grep) · `nova-pro.*` (metas, revisión semanal, vistas) · `nova-flow.*` · `agenda.*` · `calendario.*` (calendario y horario) · `lateral.*` (barra lateral de PC) · `pixel.js` (Zelda) · `zelda/` (personaje 3D, igual en las cuatro apps) · `dictado.js`, `voz-limpia.js`
 - Servidor: `worker/` (briefing, recordatorios, widget; `ias.mjs` = conector MCP «Mis IAs» de Neural Brain para Claude, ChatGPT y Gemini: conversaciones y archivos completos; `archivos.mjs` = buscar dentro de los archivos, idéntica a `archivos-lib.js` de Neural Brain) · `scripts/` (respaldo, recordatorios, `brain-sync.js` hacia Neural Brain) · guía en `SETUP.md`
