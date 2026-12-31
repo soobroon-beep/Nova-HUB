@@ -94,7 +94,7 @@
   }
 
   // Cada grupo es una columna, como una agenda; si solo hay un grupo, sus tarjetas usan todo el ancho
-  const acomoda = () => { const r = raiz(); if (!r) return; const C = r.querySelector('.rc-cols'), solo = C?.children.length === 1; r.querySelectorAll('.rc-g').forEach(g => { if (solo || g.closest('details')) NovaMosaico(g, 330, 10); else g.style.cssText = ''; }); if (C) { if (solo) C.style.cssText = ''; else NovaMosaico(C, 330, 18); } };
+  const acomoda = () => { const r = raiz(); if (!r) return; const C = r.querySelector('.rc-cols'), solo = C?.children.length === 1; r.querySelectorAll('.rc-g').forEach(g => { if (solo || g.closest('details')) NovaMosaico(g, 330, 10); else g.style.cssText = ''; }); if (C) { if (solo) C.style.cssText = ''; else NovaMosaico(C, Math.max(330, Math.floor((C.clientWidth + 18) / C.children.length) - 19), 18); } };
 
   /* ── Acciones ── */
   const guarda = r => { r.updatedAt = new Date().toISOString(); save(); try { updateStats(); } catch (e) {} };
