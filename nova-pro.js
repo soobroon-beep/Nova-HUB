@@ -4,7 +4,7 @@
    2) Todo enlazado: notas dentro de proyectos, [[enlaces]], metas ↔ proyectos
    3) Proyectos en Tarjetas · Tablero · Lista · Calendario · Línea de tiempo
    4) Mapa de calor anual de hábitos
-   5) Laboratorio de apps (centro de control de tus desarrollos)
+   5) Ficha técnica de cada app: fase, versión, roadmap, bugs, ideas y bitácora (se abre desde apps.js)
    6) Metas del año (con IA que las divide en proyectos y tareas) y Revisión semanal
    7) Negro puro (OLED), color de acento en toda la app y Dashboard tipo Bento
    Usa el mismo state/save() de la app: todo se guarda en tu cuenta y se sincroniza.
@@ -732,7 +732,6 @@
     {id: 'live', label: 'En uso', icon: 'rocket_launch', color: '#34c759'},
     {id: 'pause', label: 'Pausada', icon: 'pause_circle', color: '#8e8e93'}
   ];
-  const appsMode = () => local.get('np.apps.mode', 'map') === 'lab' ? 'lab' : 'map';
   const appsList = () => { try { return getApps(); } catch (e) { return []; } };
   const labOf = id => (state.lab || []).find(x => sameId(x.id, id));
   const labEnsure = a => { let l = labOf(a.id); if (!l) { l = {id: a.id, name: a.name, phase: a.status === 'done' ? 'live' : 'dev', version: '', roadmap: [], bugs: [], ideas: [], log: [], createdAt: iso()}; state.lab.push(l); } return l; };
@@ -761,54 +760,7 @@
     return ghCache[repo];
   }
 
-  function appsTabs(active) {
-    return `<div class="np-seg np-apps-tabs" role="tablist"><button type="button" class="np-seg-b${active === 'map' ? ' on' : ''}" data-am="map">${ms('hub')}<span>Mapa</span></button><button type="button" class="np-seg-b${active === 'lab' ? ' on' : ''}" data-am="lab">${ms('science')}<span>Laboratorio</span></button></div>`;
-  }
-  function bindAppsTabs(root) {
-    root.querySelectorAll('[data-am]').forEach(b => b.addEventListener('click', () => { if (b.dataset.am === appsMode()) return; local.set('np.apps.mode', b.dataset.am); buzz('tap'); renderAppsView(); }));
-  }
-  // Mapa (vista original): solo se agregan las pestañas
-  function afterApps() {
-    const content = document.getElementById('content'); if (!content || content.querySelector('.np-apps-tabs')) return;
-    const top = content.querySelector('.ap-top') || content.firstElementChild;
-    const t = document.createElement('div'); t.className = 'np-apps-tabs-row'; t.innerHTML = appsTabs('map');
-    top ? top.after(t) : content.prepend(t);
-    bindAppsTabs(t);
-  }
-  function renderLab() {
-    const content = document.getElementById('content'); if (!content) return;
-    content.style.padding = '';
-    const apps = appsList();
-    const labs = apps.map(a => ({a, l: labOf(a.id)}));
-    const bugs = labs.reduce((s, x) => s + openCount(x.l?.bugs), 0), ideas = labs.reduce((s, x) => s + openCount(x.l?.ideas), 0);
-    const inDev = labs.filter(x => ['design', 'dev', 'test'].includes(phaseOf(x.a, x.l).id)).length;
-    content.innerHTML = `<div class="np-view np-lab">
-      <div class="np-vhead"><div class="np-vtitle">${ms('science')}Apps</div></div>
-      <div class="np-apps-tabs-row">${appsTabs('lab')}</div>
-      <div class="np-kpis"><div><b>${apps.length}</b><span>apps</span></div><div><b>${inDev}</b><span>en desarrollo</span></div><div class="warn"><b>${bugs}</b><span>bugs abiertos</span></div><div><b>${ideas}</b><span>ideas</span></div></div>
-      <div class="np-lab-grid">${labs.map(({a, l}) => labCard(a, l)).join('')}</div>
-      <p class="np-muted np-center">Para agregar o quitar apps usa la pestaña «Mapa» → Editar.</p></div>`;
-    bindAppsTabs(content);
-    content.querySelectorAll('[data-lab]').forEach(c => c.addEventListener('click', e => {
-      const ext = e.target.closest('[data-ext]'); if (ext) { e.stopPropagation(); window.open(ext.dataset.ext, '_blank', 'noopener'); return; }
-      openLabDetail(c.dataset.lab);
-    }));
-    // commits en segundo plano
-    labs.forEach(({a}) => ghCommits(a.repo).then(cs => {
-      const el = content.querySelector(`[data-lab="${CSS.escape(a.id)}"] .np-lc-commit`); if (!el) return;
-      el.innerHTML = cs && cs[0] ? `${ms('commit')}<span>${esc(cs[0].msg)}</span><small>${esc(ago(cs[0].at))}</small>` : `${ms('cloud_off')}<span class="np-dim">Sin datos de GitHub</span>`;
-    }));
-  }
   const appIco = a => { try { return appIconHTML(a); } catch (e) { return `<span class="ap-ico">${esc((a.name || '?')[0])}</span>`; } };
-  function labCard(a, l) {
-    const ph = phaseOf(a, l), pct = labPct(l), pj = l?.projectId ? projectById(l.projectId) : null;
-    return `<article class="np-lcard" data-lab="${esc(a.id)}" tabindex="0" style="--ac:${esc(a.color || '#888')}">
-      <div class="np-lc-top">${appIco(a)}<div class="np-lc-name"><b>${esc(a.name)}</b><span class="np-stchip" style="--st:${ph.color}">${ms(ph.icon)}${ph.label}</span></div>${ring(pct, a.color)}</div>
-      <div class="np-lc-meta">${l?.version ? `<span>${ms('sell')}v${esc(String(l.version).replace(/^v/i, ''))}</span>` : ''}<span class="${openCount(l?.bugs) ? 'warn' : ''}">${ms('bug_report')}${openCount(l?.bugs)}</span><span>${ms('lightbulb')}${openCount(l?.ideas)}</span><span>${ms('map')}${(l?.roadmap || []).filter(x => x.done).length}/${(l?.roadmap || []).length}</span>${pj ? `<span>${ms('rocket_launch')}${esc(pj.name)}</span>` : ''}</div>
-      <div class="np-lc-commit">${a.repo ? `${ms('sync')}<span class="np-dim">Revisando GitHub…</span>` : `${ms('link_off')}<span class="np-dim">Sin repo</span>`}</div>
-      <div class="np-lc-acts">${appUrl(a) ? `<button type="button" class="np-mini" data-ext="${esc(appUrl(a))}">${ms('open_in_new')}Abrir</button>` : ''}${appRepoUrl(a) ? `<button type="button" class="np-mini" data-ext="${esc(appRepoUrl(a))}">${ms('code')}GitHub</button>` : ''}</div>
-    </article>`;
-  }
   function openLabDetail(appId) {
     const a = appsList().find(x => sameId(x.id, appId)); if (!a) return;
     let tab = 'res';
@@ -881,7 +833,7 @@
         });
       };
       draw();
-    }, onClose: () => setTimeout(() => { if (curView() === 'apps' && appsMode() === 'lab') renderLab(); }, 60)});
+    }, onClose: () => setTimeout(() => { if (curView() === 'apps') renderAppsView(); }, 60)});
   }
 
   /* ═══════════════════════ 6a. METAS DEL AÑO ═══════════════════════ */
@@ -1304,7 +1256,7 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
     B.querySelectorAll('.np-tile-go,[data-go]').forEach(b => b.addEventListener('click', e => {
       if (e.target.closest('input,button:not(.np-tile-go),label,form,[data-openp],[data-note]')) return;
       if (b.matches('section') && e.target.closest('.np-tile-go')) return;
-      const v = b.dataset.go; if (v === 'apps') local.set('np.apps.mode', 'lab');
+      const v = b.dataset.go;
       go(v);
     }));
     B.querySelector('[data-cap]')?.addEventListener('submit', e => {
@@ -1401,7 +1353,7 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
     beforeSave, refreshSeen, openHistory,
     decorateProject, decorateNote, decorateHabits,
     projectsMode, mountProjSwitch, renderProjectsAlt,
-    appsMode, afterApps, renderLab,
+    sheet, openLabDetail,
     isBento, renderBento, refreshBriefTiles, settingsSections, applyLook,
     openGoal, editGoal,
     views: {goals: renderGoals, review: renderReview}

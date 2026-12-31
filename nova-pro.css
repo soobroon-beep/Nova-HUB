@@ -149,6 +149,9 @@ select.np-input{appearance:auto}
   .np-form2{grid-template-columns:1fr}
 }
 
+/* En el celular motion.css apaga el desenfoque: sin él, el vidrio dejaba ver el texto de atrás */
+@media (max-width:900px),(pointer:coarse){html[data-studio] .np-sheet{background:var(--lg-solid,var(--panel))}}
+
 /* Listas para elegir */
 .np-search{margin-bottom:10px}
 .np-picklist{display:flex;flex-direction:column;gap:4px;max-height:55vh;overflow:auto}
@@ -372,7 +375,6 @@ html[data-studio="dark"] .np-field input,:root:not([data-theme="light"]):not([da
 @media (max-width:700px){.np-hstats{grid-template-columns:repeat(2,1fr)}.np-heat{padding:14px}}
 
 /* ── Laboratorio ── */
-.np-apps-tabs-row{margin:0 0 16px}
 .np-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
 .np-kpis.six{grid-template-columns:repeat(6,1fr)}
 .np-kpis>div{padding:14px;border-radius:var(--np-r);background:var(--np-glass);border:1px solid var(--np-hair);-webkit-backdrop-filter:var(--np-blur);backdrop-filter:var(--np-blur)}
@@ -382,24 +384,8 @@ html[data-studio="dark"] .np-field input,:root:not([data-theme="light"]):not([da
 .np-kpis .warn b{color:#ff9f0a}
 @media (max-width:800px){.np-kpis,.np-kpis.six{grid-template-columns:repeat(2,1fr)}.np-kpis.six{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:480px){.np-kpis.six{grid-template-columns:repeat(2,1fr)}}
-.np-lab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-.np-lcard{position:relative;padding:16px;border-radius:var(--np-r);background:var(--np-glass);border:1px solid var(--np-hair);box-shadow:var(--np-shadow);cursor:pointer;overflow:hidden;-webkit-backdrop-filter:var(--np-blur);backdrop-filter:var(--np-blur);transition:transform .2s var(--np-ease)}
-.np-lcard::after{content:'';position:absolute;inset:0 0 auto 0;height:70px;background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 18%,transparent),transparent);pointer-events:none}
-.np-lcard:hover{transform:translateY(-2px)}
-.np-lc-top{position:relative;z-index:1;display:flex;align-items:center;gap:12px}
-.np-lc-top .ap-ico,.np-lab-head .ap-ico{width:48px;height:48px;flex:none}
-.np-lc-name{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
-.np-lc-name b{font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.np-lc-meta{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 8px;font-size:.76rem;color:var(--np-ink2)}
-.np-lc-meta span{display:inline-flex;align-items:center;gap:3px}
-.np-lc-meta .material-symbols-outlined{font-size:.95rem}
-.np-lc-meta .warn{color:#ff9f0a;font-weight:700}
-.np-lc-commit{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:var(--np-fill);font-size:.74rem;min-height:34px}
-.np-lc-commit .material-symbols-outlined{font-size:1rem;color:var(--np-ink3)}
-.np-lc-commit span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.np-lc-commit small{color:var(--np-ink3);white-space:nowrap}
-.np-lc-acts{display:flex;gap:6px;margin-top:10px}
 .np-lab-head{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:12px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 20%,transparent),transparent)}
+.np-lab-head .ap-ico{width:48px;height:48px;flex:none}
 .np-lab-head>div{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .np-lab-head b{font-size:1.1rem}
 .np-lab-tabs{margin-bottom:14px;width:100%}

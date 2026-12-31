@@ -656,10 +656,8 @@ html[data-theme="light"] .item-app-mark img{width:86%;height:86%}
 /* ── APPS (tus aplicaciones: mapa de conexiones + iconos) ── */
 .ap-wrap{width:100%;max-width:900px;margin:0 auto;padding-bottom:24px;box-sizing:border-box}
 .ap-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-.ap-title{font-size:1.35rem;font-weight:800}
 .ap-sub{font-size:.8rem;color:var(--text2);margin-top:2px}
 .ap-card{position:relative;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);border-radius:22px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:fadeSlideIn .45s ease both}
-.ap-top-btns{display:flex;gap:8px}
 .ap-map{position:relative;width:100%;aspect-ratio:16/10;max-height:560px;margin:0 auto}
 .ap-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .ap-lines path[data-a]{fill:none;stroke:var(--c1,#888);stroke-width:2.2;stroke-linecap:round;opacity:.75;stroke-dasharray:7 8;animation:apFlow 1.1s linear infinite;animation-delay:var(--d,0s);transition:opacity .25s,stroke-width .25s}
@@ -685,16 +683,6 @@ html[data-theme="light"] .item-app-mark img{width:86%;height:86%}
 .ap-node .ap-ico b{font-size:.85rem}
 .ap-ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;background:#0d0d12}
 .ap-ico img.ok{opacity:1}
-.ap-sec{display:flex;align-items:center;gap:8px;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);margin:20px 4px 10px}
-.ap-dot{width:8px;height:8px;border-radius:50%}
-.ap-dot.dev{background:#ffc94a;box-shadow:0 0 8px #ffc94a;animation:apBlink 1.8s ease-in-out infinite}
-.ap-dot.done{background:#2fe0a5}
-@keyframes apBlink{50%{opacity:.35}}
-.ap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 8px}
-.ap-tile{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:none;padding:6px 2px;cursor:pointer;color:var(--text);font-family:inherit;border-radius:16px;transition:background .2s}
-.ap-tile:hover{background:rgba(255,255,255,.04)}
-.ap-tile:active .ap-ico{transform:scale(.92)}
-.ap-name{font-size:.74rem;font-weight:600;text-align:center;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* Ficha de la app */
 .ap-sheet-wrap{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);transition:background .25s,backdrop-filter .25s}
 .ap-sheet-wrap.open{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -3224,9 +3212,10 @@ try {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="liquid.css?v=2">
 <link rel="stylesheet" href="nova-flow.css?v=1">
-<link rel="stylesheet" href="nova-pro.css?v=2">
+<link rel="stylesheet" href="nova-pro.css?v=3">
 <link rel="stylesheet" href="calendario.css?v=1">
 <link rel="stylesheet" href="lateral.css?v=1">
+<link rel="stylesheet" href="apps.css?v=1">
 <link rel="stylesheet" href="motion.css?v=2">
 <link rel="stylesheet" href="dictado.css?v=1">
 </head>
@@ -8059,10 +8048,9 @@ const relaxWeather = async () => {
 };
 
 // ══════════════════════════════════════════════
-// APPS — tus aplicaciones en un solo lugar (sin IA, solo visual)
+// APPS — tu lista de apps, el mapa de conexiones y la ficha para editarlas (el panel vive en apps.js)
 // · Mapa de flujo de arriba hacia abajo: las flechas muestran hacia dónde viajan los datos
 //   (Nova Hub y VORTEX → Neural Brain → Mi IA…). Las que no se conectan van abajo, aparte.
-// · Tocar una app la ABRE. Con «Editar» tocas una app para cambiarla o agregas nuevas.
 // · Se guarda en tu cuenta (state.settings.myApps) para que nunca se te pierdan.
 // ══════════════════════════════════════════════
 const GH_USER = 'soobroon-beep';
@@ -8074,7 +8062,7 @@ const APPS_DEFAULT = [
   { id: 'nexuslens', name: 'Nexus Lens',      repo: 'NexusLens',            url: 'https://soobroon-beep.github.io/NexusLens/',        icon: 'app-icons/nexuslens.png',  color: '#2fe0a5', status: 'done', row: 0, x: 88, to: ['vortex'] },
   { id: 'neural',    name: 'Neural Brain',    repo: 'Neural-Brain-Claude',  url: 'https://soobroon-beep.github.io/Neural-Brain-Claude/', icon: 'app-icons/neural.png',   color: '#b07cff', status: 'dev',  row: 1, x: 38, to: ['miia', 'vortex'] },
   { id: 'miia',      name: 'Mi IA',           repo: 'mi-ia',                url: 'https://soobroon-beep.github.io/mi-ia/',            icon: 'app-icons/miia.png',       color: '#ffc94a', status: 'dev',  row: 2, x: 24, to: [] },
-  { id: 'sala',      name: 'Sala de agentes', repo: 'sala-de-agentes',      url: 'https://soobroon-beep.github.io/sala-de-agentes/',  icon: 'app-icons/sala.png',       color: '#38d9ff', status: 'dev',  row: 2, x: 70, to: ['vortex', 'miia'] },
+  { id: 'sala',      name: 'Nova Agents', repo: 'sala-de-agentes',      url: 'https://soobroon-beep.github.io/sala-de-agentes/',  icon: 'app-icons/sala.png',       color: '#38d9ff', status: 'dev',  row: 2, x: 70, to: ['vortex', 'miia'] },
   { id: 'inkbot',    name: 'InkBot',          repo: 'InkBot',               url: 'https://soobroon-beep.github.io/InkBot/',           icon: 'app-icons/inkbot.png',     color: '#DC143C', status: 'dev',  to: [] },
   { id: 'inkvideo',  name: 'InkBot Video',    repo: 'INKBOT-VIDEO-',        url: 'https://soobroon-beep.github.io/INKBOT-VIDEO-/',    icon: 'app-icons/inkvideo.png',   color: '#ff4d6d', status: 'done', to: [] },
   { id: 'moldes',    name: "Moldes Gaby's",   repo: 'moldesgabys',          url: 'https://soobroon-beep.github.io/moldesgabys/',      icon: 'app-icons/moldes.png',     color: '#ff9ec7', status: 'done', to: [] },
@@ -8093,7 +8081,6 @@ const getApps = () => {
 const setApps = list => { state.settings.myApps = list; state.settings.myAppsV = APPS_VERSION; save(); };
 const appUrl = a => a.url || (a.repo ? `https://${GH_USER}.github.io/${a.repo}/` : '');
 const appRepoUrl = a => a.repo ? (/^https?:/.test(a.repo) ? a.repo : `https://github.com/${GH_USER}/${a.repo}`) : '';
-const openApp = a => { const u = appUrl(a); if (u) window.open(u, '_blank', 'noopener'); else openAppSheet(a.id); };
 // Flechas: [de, a]. Si van en los dos sentidos se dibujan dos curvas.
 const appEdges = list => {
   const ids = new Set(list.map(a => a.id)), out = [];
@@ -8125,22 +8112,16 @@ const layoutApps = (apps, edges) => {
 };
 
 let _appsEdit = false;
-const renderAppsView = () => {
-  const content = document.getElementById('content'); if (!content) return;
-  if (window.NovaPro && NovaPro.appsMode && NovaPro.appsMode() === 'lab') return NovaPro.renderLab();   // Laboratorio de apps
-  content.style.padding = '16px';
+const renderAppsView = () => { window.NovaApps?.render(); };   // Panel, Pendientes y Conexiones: apps.js
+// Pestaña «Conexiones»: el mapa de cómo se mandan datos tus apps
+const renderAppsMap = host => {
   const apps = getApps(), edges = appEdges(apps), byId = Object.fromEntries(apps.map(a => [a.id, a]));
-  const dev = apps.filter(a => a.status !== 'done'), done = apps.filter(a => a.status === 'done');
   const { pos, solo, bandTop } = layoutApps(apps, edges);
-  const tile = a => `<button class="ap-tile" type="button" data-app="${_esc(a.id)}">${appIconHTML(a)}<span class="ap-name">${_esc(a.name)}</span></button>`;
-  content.innerHTML = `
+  host.innerHTML = `
   <div class="ap-wrap${_appsEdit ? ' editing' : ''}">
     <div class="ap-top">
-      <div><div class="ap-title">Apps</div><div class="ap-sub">${apps.length} apps · ${dev.length} creando · ${_appsEdit ? 'toca una app para editarla' : 'toca una app para abrirla'}</div></div>
-      <div class="ap-top-btns">
-        ${_appsEdit ? '<button class="btn btn-ghost btn-sm" id="apAdd">+ Agregar</button>' : ''}
-        <button class="btn ${_appsEdit ? 'btn-primary' : 'btn-ghost'} btn-sm" id="apEdit">${_appsEdit ? 'Listo' : 'Editar'}</button>
-      </div>
+      <div class="ap-sub">${_appsEdit ? 'Toca una app para editarla' : 'Toca una app para ver qué ha avanzado'}</div>
+      <button class="btn ${_appsEdit ? 'btn-primary' : 'btn-ghost'} btn-sm" id="apEdit">${_appsEdit ? 'Listo' : 'Editar'}</button>
     </div>
     <section class="ap-card ap-map-card">
       <div class="ap-map" id="apMap">
@@ -8150,8 +8131,6 @@ const renderAppsView = () => {
       </div>
       <div class="ap-legend"><i></i>Las flechas muestran hacia dónde viajan los datos</div>
     </section>
-    ${dev.length ? `<div class="ap-sec"><span class="ap-dot dev"></span>Creando ahora</div><div class="ap-grid">${dev.map(tile).join('')}</div>` : ''}
-    ${done.length ? `<div class="ap-sec"><span class="ap-dot done"></span>Creadas</div><div class="ap-grid">${done.map(tile).join('')}</div>` : ''}
   </div>`;
 
   // Flechas en píxeles reales (curvas suaves; ida y vuelta = dos curvas)
@@ -8182,13 +8161,8 @@ const renderAppsView = () => {
     svg.querySelectorAll('path[data-a]').forEach(p => { const on = p.dataset.a === id || p.dataset.b === id; p.classList.toggle('on', on); if (on) map.querySelector(`.ap-node[data-app="${p.dataset.a === id ? p.dataset.b : p.dataset.a}"]`)?.classList.add('on'); });
   };
   map.querySelectorAll('.ap-node').forEach(n => { n.addEventListener('mouseenter', () => focus(n.dataset.app)); n.addEventListener('mouseleave', () => focus(null)); });
-  content.querySelectorAll('[data-app]').forEach(b => b.addEventListener('click', () => {
-    const a = getApps().find(x => x.id === b.dataset.app); if (!a) return;
-    _appsEdit ? openAppSheet(a.id) : openApp(a);
-  }));
+  host.querySelectorAll('[data-app]').forEach(b => b.addEventListener('click', () => { _appsEdit ? openAppSheet(b.dataset.app) : NovaApps.abrir(b.dataset.app); }));
   document.getElementById('apEdit').addEventListener('click', () => { _appsEdit = !_appsEdit; renderAppsView(); });
-  document.getElementById('apAdd')?.addEventListener('click', () => openAppSheet(null));
-  try { window.NovaPro && NovaPro.afterApps && NovaPro.afterApps(); } catch (e) { console.error('[NOVA HUB] laboratorio', e); }   // pestaña Laboratorio (nova-pro.js)
 };
 
 // ── Ficha de una app (editar / agregar) ──
@@ -10675,9 +10649,10 @@ if ('serviceWorker' in navigator) {
 <script src="voz-limpia.js?v=2"></script>
 <script src="dictado.js?v=1"></script>
 <script src="nova-flow.js?v=3"></script>
-<script src="nova-pro.js?v=2"></script>
+<script src="nova-pro.js?v=3"></script>
 <script src="calendario.js?v=1"></script>
 <script src="lateral.js?v=1"></script>
+<script src="apps.js?v=1"></script>
 <script src="widget-link.js?v=3"></script>
 <script src="zelda/zelda.js?v=2"></script>
 <script src="pixel.js?bento=10"></script>

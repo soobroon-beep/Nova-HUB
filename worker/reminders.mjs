@@ -16,6 +16,7 @@ import * as AI from './ai.mjs';
 import { widgetRoute } from './widget.mjs';
 import { widgetIaRoute } from './widget-ia.mjs';
 import { iasRoute } from './ias.mjs';
+import { appsRoute } from './apps.mjs';
 import { calendarioRoute, calendarioTick } from './calendario.mjs';
 
 const TZ_DEFAULT = 'America/Mexico_City', WINDOW_MIN = 3, APP_URL = 'https://soobroon-beep.github.io/Nova-HUB/';
@@ -284,6 +285,11 @@ export default {
     if (req && new URL(req.url).pathname.startsWith('/ias/')) {
       try { return await iasRoute(req, {service: () => serviceHeaders(env || {}), decode, encode}); }
       catch (e) { console.error('ias', String(e && e.name)); return new Response(JSON.stringify({error: 'El servidor falló, inténtalo otra vez'}), {status: 500, headers: {'content-type': 'application/json', 'access-control-allow-origin': 'https://soobroon-beep.github.io'}}); }
+    }
+    // Sección «Apps»: avances y pendientes de cada app, desde tu Neural Brain
+    if (req && new URL(req.url).pathname.startsWith('/apps/')) {
+      try { return await appsRoute(req, {service: () => serviceHeaders(env || {}), decode, encode}); }
+      catch (e) { console.error('apps', String(e && e.name)); return new Response(JSON.stringify({error: 'El servidor falló, inténtalo otra vez'}), {status: 500, headers: {'content-type': 'application/json', 'access-control-allow-origin': 'https://soobroon-beep.github.io'}}); }
     }
     // Titulares reales para «Generar ahora» en la app (el navegador no puede leer Google Noticias directo)
     if (req && new URL(req.url).pathname === '/briefing/feeds') {
