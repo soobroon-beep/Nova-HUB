@@ -201,6 +201,14 @@ body{font-family:'Roboto','Segoe UI',system-ui,sans-serif;background:transparent
 .note-card .note-color{width:100%;height:4px;border-radius:4px;margin-bottom:12px;background:var(--c,var(--accent))}
 .note-card .note-title{font-size:.95rem;font-weight:700;margin-bottom:6px;line-height:1.3}
 .note-card .note-body{font-size:.85rem;color:var(--text2);line-height:1.5;white-space:pre-wrap}
+.note-card.larga:not(.abierta) .note-body{max-height:var(--nota-alto,212px);overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 46px),transparent);mask-image:linear-gradient(#000 calc(100% - 46px),transparent)}
+.note-card.abierta .note-title{display:block!important;-webkit-line-clamp:none!important;max-height:none!important;overflow:visible!important}
+.note-card .note-body{overflow-wrap:anywhere}.note-card .note-body[hidden]{display:none!important}
+.nota-flecha{display:grid;place-items:center;width:100%;height:30px;margin:10px 0 0;padding:0;border:0;border-radius:11px;background:var(--card-chip,rgba(128,128,140,.2));color:var(--card-fg,inherit);cursor:pointer;transition:filter .2s}
+.nota-flecha .material-symbols-outlined{font-size:1.35rem;color:inherit!important;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.note-card.abierta .nota-flecha .material-symbols-outlined{transform:rotate(180deg)}
+.nota-flecha:hover{filter:brightness(1.12)}.nota-flecha:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.stk-grid .nota-flecha{width:calc(100% - 40px)}
 .note-card .note-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 
 /* REORDENAMIENTO — long-press estilo Google Keep (notas y proyectos) */
@@ -403,7 +411,7 @@ html[data-theme="light"] .item-app-mark img{width:86%;height:86%}
   .notes-masonry{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
   .note-card{padding:12px;margin-bottom:10px;border-radius:12px}
   .note-card .note-title{font-size:.85rem;margin-bottom:4px}
-  .note-card .note-body{font-size:.78rem;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+  .note-card .note-body{font-size:.78rem;line-height:1.4}
   .note-card .note-tags{margin-top:8px;gap:4px}
   .proj-full-card{padding:14px;margin-bottom:10px;border-radius:12px}
   .proj-card-title{font-size:.92rem}
@@ -2797,6 +2805,7 @@ html[data-studio] #topbar{border-bottom:1px solid var(--rule);padding-inline:cla
 html[data-studio] #greetingText{font-size:1rem;letter-spacing:-.025em;color:var(--ink)!important;-webkit-text-fill-color:currentColor}
 html[data-studio] #dateText{color:var(--quiet)}
 html[data-studio] #content{width:100%;max-width:1440px;margin-inline:auto;gap:18px;min-width:0}
+html[data-studio] #content:has(> :is(#notesFullList,#projFullList,.dv)){max-width:2400px}
 html[data-studio] :is(.studio-heading,.studio-board,.studio-switch,.stats-row){flex-shrink:0}
 .studio-heading{display:flex;align-items:center;justify-content:space-between;gap:18px}
 .studio-heading h1{font:650 clamp(1.85rem,3.4vw,3.25rem)/1.1 system-ui,sans-serif;letter-spacing:-.065em;margin:0}
@@ -3123,7 +3132,9 @@ html:is([data-theme="light"]:not([data-studio="dark"]),[data-studio="light"]) :i
 <link rel="stylesheet" href="nova-pro.css?v=5">
 <link rel="stylesheet" href="calendario.css?v=2">
 <link rel="stylesheet" href="lateral.css?v=2">
-<link rel="stylesheet" href="dashboard-vivo.css?v=1">
+<link rel="stylesheet" href="dashboard-vivo.css?v=2">
+<link rel="stylesheet" href="diario.css?v=1">
+<link rel="stylesheet" href="recordatorios.css?v=1">
 <link rel="stylesheet" href="apps.css?v=1">
 <link rel="stylesheet" href="conexiones.css?v=1">
 <link rel="stylesheet" href="motion.css?v=3">
@@ -5492,7 +5503,7 @@ const initNotifications = () => {
         r.notified = true; changed = true; toast('⏰ Recordatorio: ' + r.title);
       }
     });
-    if (changed) { save(); if(document.getElementById('remindersList')) renderRemindersView(); }
+    if (changed) { save(); window.NovaRecordatorios?.refresca(); }
     checkScheduleNotifications();
     try { gcal.tattooReminders(); } catch (e) {}
   }, 30000);
@@ -5949,30 +5960,32 @@ const setNotePinned=(n,val)=>{
   window._pinPopId=n.pinned?n.id:null;
   save();
 };
-/* Compacted masonry: the fixed chronological order is distributed left-to-right,
-   then each column receives the next card immediately under its own previous card. */
+/* Mosaico de notas y proyectos. Se llena en orden, de izquierda a derecha; si a una tarjeta le tocaría quedar
+   muy abajo (porque arriba hay una muy larga), sube a la columna con más espacio y no deja huecos.
+   El número de columnas sale del ancho real, así que se acomoda igual en un celular que en un monitor grande. */
 const layoutPinnedMasonry=container=>{
  if(!container||!container.isConnected)return;
  const cards=[...container.children].filter(el=>el.matches('.note-card,.proj-full-card,.stack-card'));
  if(!cards.length)return;
- // Count tracks from the container's ACTUAL content width. Do not read the
- // expanded computed gridTemplateColumns: auto-fill may include zero-width
- // phantom tracks and create the very narrow cards seen on desktop.
+ // Ancho real del contenedor (no gridTemplateColumns: auto-fill puede traer columnas fantasma de 0 px)
  const cs=getComputedStyle(container);
  const available=Math.max(1,container.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0));
- const mobile=window.matchMedia('(max-width:700px)').matches;
- const gap=mobile?10:16;
- const columns=mobile?(available>=250?2:1):Math.max(1,Math.floor((available+gap)/(245+gap)));
- const width=mobile?(available-gap*(columns-1))/columns:
-   Math.min(290,(available-gap*(columns-1))/columns);
- const tracks='repeat('+columns+',minmax(0,'+Math.max(1,width).toFixed(2)+'px))';
+ const chico=available<560,gap=chico?10:16;
+ const minimo=cards.some(c=>c.matches('.proj-full-card'))?300:250;   // los proyectos llevan icono: necesitan un poco más
+ const columns=chico?(available>=minimo?2:1):Math.max(2,Math.floor((available+gap)/(245+gap)));
+ const tracks='repeat('+columns+',minmax(0,1fr))';
  if(container.style.getPropertyValue('grid-template-columns')!==tracks)
    container.style.setProperty('grid-template-columns',tracks,'important');
  container.style.setProperty('column-gap',gap+'px','important');
+ plegarNotas(cards,chico?124:212);
+ repartirMosaico(cards,columns,gap,chico?70:90);
+};
+const repartirMosaico=(cards,columns,gap,HOLGURA)=>{
  const bottom=Array(columns).fill(0);
+ const alto=cards.map(card=>Math.max(1,Math.ceil(card.offsetHeight||card.getBoundingClientRect().height)));   // offsetHeight: no lo altera una animación de escala
  cards.forEach((card,i)=>{
-   const column=i%columns;
-   const height=Math.max(1,Math.ceil(card.offsetHeight||card.getBoundingClientRect().height));   // offsetHeight: no lo altera una animación de escala
+   const min=Math.min(...bottom),toca=i%columns;
+   const column=bottom[toca]-min<=HOLGURA?toca:bottom.indexOf(min),height=alto[i];
    const col=String(column+1),row=(bottom[column]+1)+' / span '+height;
    if(card.style.getPropertyValue('grid-column')!==col)
      card.style.setProperty('grid-column',col,'important');
@@ -5980,6 +5993,35 @@ const layoutPinnedMasonry=container=>{
      card.style.setProperty('grid-row',row,'important');
    bottom[column]+=height+gap;
  });
+};
+/* Notas largas: se ven recogidas y una flecha las abre o las cierra ahí mismo. Cómo la dejaste se guarda en la nota
+   (n.vista), así que sigue igual al cerrar la app o en otro dispositivo. No toca updatedAt: no es una edición. */
+const plegarNotas=(cards,limite)=>{
+ const L=cards.filter(c=>c.matches('.note-card[data-rid]')).map(c=>({c,n:state.notes.find(x=>String(x.id)===c.dataset.rid),b:c.querySelector('.note-body'),t:c.querySelector('.note-title')})).filter(x=>x.n&&x.b);
+ L.forEach(({c,n})=>{c.style.setProperty('--nota-alto',limite+'px');c.classList.toggle('abierta',n.vista==='abierta')});
+ L.map(x=>x.n.vista==='abierta'?x.b.scrollHeight>limite+24||x.t.offsetHeight>66:x.b.scrollHeight>limite+24||x.t.scrollHeight>x.t.clientHeight+4).forEach((larga,i)=>{
+   const {c,n}=L[i];c.classList.toggle('larga',larga);
+   let f=c.querySelector('.nota-flecha');
+   if(!larga){f?.remove();return}
+   if(!f){f=document.createElement('button');f.type='button';f.className='nota-flecha';f.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">expand_more</span>';
+     f.addEventListener('click',e=>{e.stopPropagation();if(!_suppressNextCardClick)alternarNota(n.id,c)});c.appendChild(f)}
+   const a=n.vista==='abierta';f.setAttribute('aria-expanded',a);f.setAttribute('aria-label',a?'Minimizar nota':'Expandir nota');f.title=a?'Minimizar':'Expandir';
+ });
+};
+// El mismo acomodo para otras listas (Diario, Recordatorios): columnas de al menos «min» px
+window.NovaMosaico=(caja,min,gap)=>{
+ if(!caja||!caja.clientWidth)return;
+ const n=Math.max(1,Math.floor((caja.clientWidth+gap)/(min+gap)));
+ caja.style.cssText='display:grid;grid-auto-rows:1px;row-gap:0;align-items:start;column-gap:'+gap+'px;grid-template-columns:repeat('+n+',minmax(0,1fr))';
+ repartirMosaico([...caja.children],n,gap,40);
+};
+const alternarNota=(id,card)=>{
+ const n=state.notes.find(x=>x.id===id),caja=card.parentElement;if(!n||!caja)return;
+ n.vista=n.vista==='abierta'?'cerrada':'abierta';save();haptic('tap');
+ const ct=card.closest('.stk-body')||document.getElementById('content'),y=card.getBoundingClientRect().top;
+ _flip([...caja.children],()=>{layoutPinnedMasonry(caja);
+   // Al minimizar una muy larga, la tarjeta no se te va de la pantalla
+   if(n.vista==='cerrada'&&y<0&&ct)ct.scrollTop+=card.getBoundingClientRect().top-90});
 };
 const bindPinnedMasonry=container=>{
  if(!container)return;
@@ -6010,7 +6052,7 @@ const renderNotes=()=>{
   sorted.forEach(n=>{
     const el=document.createElement('div'); el.className='note-card colored'+(n.pinned?' pinned':'')+(window._pinPopId===n.id?' pin-pop':'');
     el.setAttribute('style', cardToneStyle(n.color));
-    el.dataset.novaMotion=NOVA_MOTIONS.includes(n.motion)?n.motion:'glow';
+    el.dataset.rid=n.id; el.dataset.novaMotion=NOVA_MOTIONS.includes(n.motion)?n.motion:'glow';
     el.innerHTML=`<span class="nova-card-fx" aria-hidden="true"></span><div style="display:flex;justify-content:space-between;align-items:flex-start"><div class="note-heading">${itemIconHTML(n.icon)}<div class="note-title">${n.title||'Sin título'}</div></div><button class="pin-note-btn" title="${n.pinned?'Desfijar':'Fijar'}" aria-label="${n.pinned?'Desfijar':'Fijar'}">📌</button></div><div class="note-body nmd">${noteMd(n.body)}</div>${n.tags?.length?`<div class="note-tags">${n.tags.map(t=>`<span class="note-tag">${t}</span>`).join('')}</div>`:''}`;
     el.querySelector('.pin-note-btn').addEventListener('click',(e)=>{ e.stopPropagation(); if(_suppressNextCardClick) return; setNotePinned(n,!n.pinned); renderNotes(); toast(n.pinned?'📌 Anclada':'Desanclada'); });
     el.addEventListener('click',()=>{ if(_suppressNextCardClick) return; openNoteDetail(n.id); }); c.appendChild(el);
@@ -6441,7 +6483,7 @@ document.getElementById('remSave')?.addEventListener('click',()=>{
   const rId=document.getElementById('remId').value;
   if(rId) {
     const r=state.reminders.find(x=>x.id==rId);
-    if(r){ r.title=t; r.desc=document.getElementById('remDesc').value.trim(); r.datetime=dt; r.color=c; r.tags=document.getElementById('remTags').value.split(',').map(s=>s.trim()).filter(Boolean); r.updatedAt=new Date().toISOString(); }
+    if(r){ r.title=t; r.desc=document.getElementById('remDesc').value.trim(); if(r.datetime!==dt){ delete r.hecho; r.notified=new Date(dt)<=new Date(); } r.datetime=dt; r.color=c; r.tags=document.getElementById('remTags').value.split(',').map(s=>s.trim()).filter(Boolean); r.updatedAt=new Date().toISOString(); }
   } else {
     state.reminders.push({id:Date.now(),title:t,desc:document.getElementById('remDesc').value.trim(),datetime:dt,color:c,tags:document.getElementById('remTags').value.split(',').map(s=>s.trim()).filter(Boolean),notified:false,createdAt:new Date().toISOString()});
   }
@@ -7235,7 +7277,7 @@ const renderFocusCard = () => {
         gcal.markTattooDone(id);
       } else if (kind==='reminder') {
         const r = state.reminders.find(x=>String(x.id)===id);
-        if (r) r.notified = true;
+        if (r) { r.notified = true; r.hecho = new Date().toISOString(); }
       }
       save(); updateStats(); updateXPUI(); toast('✅ ¡Bien hecho!');
       renderDashboard();
@@ -7254,7 +7296,7 @@ const renderFocusCard = () => {
 };
 const renderDashReminders = () => {
   const list = document.getElementById('dashRemindersList'); if(!list) return;
-  const sorted = state.reminders.filter(r => !r.notified || new Date(r.datetime)>=new Date()).sort((a,b)=>new Date(a.datetime)-new Date(b.datetime)).slice(0,5);
+  const sorted = state.reminders.filter(r => !r.hecho && (!r.notified || new Date(r.datetime)>=new Date())).sort((a,b)=>new Date(a.datetime)-new Date(b.datetime)).slice(0,5);
   list.innerHTML = sorted.length ? sorted.map(r=>`<div class="reminder-card colored" style="${cardToneStyle(r.color || '#7c6af7')}"><div style="flex:1"><div style="font-weight:600;font-size:.9rem">${r.title}</div><div style="font-size:.75rem;color:var(--text2)">${new Date(r.datetime).toLocaleString()}</div></div></div>`).join('') : '<div style="color:var(--text3);font-size:.85rem;text-align:center;padding:10px">No hay recordatorios pendientes.</div>';
 };
 const renderDashHabits = () => {
@@ -7457,73 +7499,8 @@ const renderDashboard=()=>{
   renderDaySummary(document.getElementById('daySummaryCard'));
 };
 
-const renderRemindersView = () => {
-  document.getElementById('content').style.padding='28px'; 
-  document.getElementById('content').innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px"><div style="font-size:1.3rem;font-weight:800;display:flex;align-items:center;gap:10px"><span>⏰</span> Recordatorios</div><button class="btn btn-primary" id="newReminderBtn">+ Nuevo</button></div><div id="remindersListWrap"></div>`;
-  document.getElementById('newReminderBtn').addEventListener('click',()=>{
-    document.getElementById('remModalTitle').textContent = '⏰ Nuevo Recordatorio';
-    document.getElementById('remId').value = '';
-    ['remTitle','remDesc','remTags','remDateTime'].forEach(id=>document.getElementById(id).value='');
-    openModal('reminderModal');
-  });
-  const list=document.getElementById('remindersListWrap'), sorted = [...state.reminders].sort((a,b) => new Date(a.datetime) - new Date(b.datetime));
-  if(!sorted.length) { list.innerHTML='<div style="text-align:center;padding:40px;color:var(--text3)">Sin recordatorios. Crea uno para organizarte.</div>'; return; }
-  list.innerHTML='';
-  sorted.forEach(r => {
-    const isPast = new Date(r.datetime) < new Date(), el = document.createElement('div');
-    el.className = 'reminder-card colored' + (isPast ? ' reminder-past' : '');
-    el.style.cssText = cardToneStyle(r.color || '#7c6af7');
-    el.style.borderLeft = `4px solid ${r.color||'var(--accent)'}`;
-    el.innerHTML = `<div style="flex:1"><div style="font-weight:700;font-size:.95rem;margin-bottom:4px;color:${isPast?'var(--text3)':'var(--text)'}">${r.title}</div>${r.desc ? `<div style="font-size:.8rem;color:var(--text2);margin-bottom:8px">${r.desc}</div>`:``}<div style="display:flex;gap:5px;align-items:center"><span style="font-size:.7rem;padding:2px 6px;background:var(--bg2);border-radius:4px;color:var(--text3)">${new Date(r.datetime).toLocaleString('es-MX')}</span>${(r.tags||[]).map(t=>`<span style="font-size:.65rem;padding:2px 8px;border-radius:20px;background:var(--bg2);color:var(--text2);border:1px solid var(--border)">#${t}</span>`).join('')}</div></div><div style="display:flex;"><button data-rid="${r.id}" class="edit-rem-btn" style="background:none;border:none;color:var(--text2);cursor:pointer;padding:8px;font-size:1rem;opacity:0.5">✏️</button><button data-rid="${r.id}" class="del-rem-btn" style="background:none;border:none;color:var(--red);cursor:pointer;padding:8px;font-size:1rem">🗑</button></div>`;
-    el.querySelector('.edit-rem-btn').addEventListener('click', () => {
-      document.getElementById('remId').value = r.id;
-      document.getElementById('remTitle').value = r.title;
-      document.getElementById('remDesc').value = r.desc||'';
-      document.getElementById('remDateTime').value = r.datetime;
-      document.getElementById('remColor').value = r.color || 'var(--accent)';
-      document.getElementById('remTags').value = r.tags?r.tags.join(', '):'';
-      document.getElementById('remModalTitle').textContent = '✏️ Editar Recordatorio';
-      openModal('reminderModal');
-    });
-    el.querySelector('.del-rem-btn').addEventListener('click', () => { if(confirm('¿Eliminar recordatorio?')){ addToTrash('reminder', r); state.reminders=state.reminders.filter(x=>x.id!==r.id); save(); renderRemindersView(); toast('🗑️ Movido a la papelera'); }});
-    list.appendChild(el);
-  });
-};
-
-const renderDiaryView = () => {
-  document.getElementById('content').style.padding='28px'; 
-  document.getElementById('content').innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px"><div style="font-size:1.3rem;font-weight:800;display:flex;align-items:center;gap:10px"><span>📖</span> Diario Emocional</div><button class="btn btn-ghost" id="togglePrivacyBtn">${state.settings.diaryLocked ? '🔓 Desbloquear Vistas' : '🔒 Ocultar Entradas'}</button></div><div class="diary-card" style="margin-bottom:24px"><div style="font-size:1.05rem;font-weight:700;margin-bottom:12px">¿Cómo te sientes hoy?</div><div class="mood-picker" id="moodPicker">${['😊','😌','😐','😔','😢','😡','🤩'].map(m => `<div class="mood-btn" data-mood="${m}">${m}</div>`).join('')}</div><textarea id="diaryBody" data-dictation="text" rows="3" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-size:.88rem;outline:none;resize:vertical;font-family:inherit;line-height:1.6" placeholder="Escribe tus pensamientos..."></textarea><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-primary" id="saveDiaryBtn">Guardar Entrada</button></div></div><div class="diary-card" style="margin-bottom:24px;padding:16px 18px 4px"><button class="heatmap-toggle" id="moodHeatmapToggle"><span class="chev">▸</span> Ver mapa de ánimo (12 semanas)</button><div class="heatmap-wrap" id="moodHeatmapWrap"><div class="heatmap-grid" id="moodHeatmapGrid"></div></div></div><div id="diaryListWrap"></div>`;
-  (() => {
-    const moodMap = {};
-    state.diary.forEach(e => { moodMap[new Date(e.id).toISOString().split('T')[0]] = e.mood; });
-    document.getElementById('moodHeatmapGrid').innerHTML = buildHeatmapGrid(12, null, moodMap);
-    document.getElementById('moodHeatmapToggle').addEventListener('click', e => {
-      e.currentTarget.classList.toggle('open');
-      document.getElementById('moodHeatmapWrap').classList.toggle('open');
-    });
-  })();
-  let selectedMood = '😊'; const moodBtns = document.querySelectorAll('.mood-btn'); moodBtns[0].classList.add('active');
-  document.getElementById('moodPicker').addEventListener('click', e => { if(e.target.classList.contains('mood-btn')) { moodBtns.forEach(b => b.classList.remove('active')); e.target.classList.add('active'); selectedMood = e.target.dataset.mood; } });
-  const renderList = () => {
-    const list = document.getElementById('diaryListWrap'); if(!list) return; list.innerHTML = '';
-    const sorted = [...state.diary].sort((a,b) => b.id - a.id);
-    if(!sorted.length) { list.innerHTML = '<div style="text-align:center;color:var(--text3);padding:20px">Tu diario está vacío</div>'; return; }
-    sorted.forEach(entry => {
-      const el = document.createElement('div'); el.className = 'diary-card';
-      el.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:12px"><div style="font-size:.75rem;color:var(--text3);text-transform:capitalize">${new Date(entry.id).toLocaleString('es-MX')}</div><button class="del-diary-btn" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:1rem;opacity:0.5;transition:0.2s">🗑</button></div><div style="display:flex;gap:12px;align-items:flex-start"><div style="font-size:2rem">${entry.mood}</div><div class="${state.settings.diaryLocked?'blur-content':''}" style="flex:1;font-size:.9rem;color:var(--text);line-height:1.6;white-space:pre-wrap">${entry.content}</div></div>`;
-      el.querySelector('.del-diary-btn').addEventListener('click', () => { if(confirm('¿Eliminar esta entrada de tu diario?')) { addToTrash('diary', entry); state.diary = state.diary.filter(x => x.id !== entry.id); save(); renderList(); toast('🗑️ Movido a la papelera'); } });
-      list.appendChild(el);
-    });
-  };
-  renderList();
-  document.getElementById('togglePrivacyBtn').addEventListener('click', () => { state.settings.diaryLocked = !state.settings.diaryLocked; save(); renderDiaryView(); });
-  document.getElementById('saveDiaryBtn').addEventListener('click', () => {
-    const field = document.getElementById('diaryBody');
-    const text = field.value.trim(); if(!text) {toast('⚠️ Escribe algo primero'); return;}
-    window.NovaDictation?.cancelWithin(field);
-    state.diary.push({ id: Date.now(), mood: selectedMood, content: text }); save(); field.value = ''; renderList(); toast('✅ Entrada guardada');
-  });
-};
+const renderRemindersView = () => { window.NovaRecordatorios?.render(); };   // recordatorios.js
+const renderDiaryView = () => { window.NovaDiario?.render(); };                 // diario.js
 
 /* AI CHAT VIEW ... [keeping it brief to ensure we fit in 8k limit if possible, falling back to minimal if necessary]*/
 const AI_CHIPS = ['Resume mis notas','Lista mis proyectos activos','Dame ideas de hábitos','Ayúdame a priorizar tareas','Genera un plan semanal'];
@@ -9068,7 +9045,7 @@ const buildNoteCard = (n) => {
       <div class="note-heading">${itemIconHTML(n.icon)}<div class="note-title">${n.title||'Sin título'}</div></div>
       <button class="pin-note-btn" title="${n.pinned?'Desfijar':'Fijar'}" aria-label="${n.pinned?'Desfijar':'Fijar'}">📌</button>
     </div>
-    <div class="note-body nmd">${noteMd(n.body)}</div>
+    <div class="note-body nmd"${String(n.body||'').trim()?'':' hidden'}>${noteMd(n.body)}</div>
     ${n.tags?.length?`<div class="note-tags">${n.tags.map(t=>`<span class="note-tag">${t}</span>`).join('')}</div>`:''}
   `;
   // Fijar / desfijar (la nota fijada se queda arriba, debajo de las que ya estaban fijadas)
@@ -9914,7 +9891,7 @@ if ('serviceWorker' in navigator) {
     '#content .weather-symbol','#content .weather-glyph',
     '#content .empty-state-icon'
   ].join(',');
-  const USER_TEXT='.note-title,.note-body,.proj-name,.proj-card-title,.proj-card-desc,.nd-body,.pd-text,.activity-title,.focus-body-title,.ai-msg .bubble,.ai-msg .message,.diary-card .blur-content,.reminder-card .reminder-title,input,textarea,[contenteditable="true"]';
+  const USER_TEXT='.note-title,.note-body,.proj-name,.proj-card-title,.proj-card-desc,.nd-body,.pd-text,.activity-title,.focus-body-title,.ai-msg .bubble,.ai-msg .message,.diary-card .blur-content,.reminder-card .reminder-title,.rc,.dr,input,textarea,[contenteditable="true"]';
   function decorate(node){
     if(!node || node.nodeType!==Node.TEXT_NODE || !node.nodeValue)return;
     const el=node.parentElement;
@@ -10025,8 +10002,10 @@ if ('serviceWorker' in navigator) {
 <script src="voz-limpia.js?v=2"></script>
 <script src="dictado.js?v=1"></script>
 <script src="nova-flow.js?v=3"></script>
-<script src="nova-pro.js?v=5"></script>
-<script src="dashboard-vivo.js?v=1"></script>
+<script src="nova-pro.js?v=6"></script>
+<script src="diario.js?v=1"></script>
+<script src="recordatorios.js?v=1"></script>
+<script src="dashboard-vivo.js?v=2"></script>
 <script src="calendario.js?v=2"></script>
 <script src="lateral.js?v=2"></script>
 <script src="conexiones.js?v=2"></script>

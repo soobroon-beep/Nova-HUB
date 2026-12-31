@@ -17,6 +17,8 @@
   const DS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const color = (c, d = 'var(--dv)') => /^(#[0-9a-f]{3,8}|var\(--[\w-]+\)|(rgb|hsl)a?\([\d\s.,%/]+\))$/i.test(String(c || '').trim()) ? String(c).trim() : d;
   const plano = t => String(t || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\[[ x]\]|[*_~#>`]/gi, '').replace(/\s+/g, ' ').trim();
+  // Códigos de recuperación, llaves y contraseñas no se asoman en el Dashboard (puede estar en pantalla compartida)
+  const claves = t => (String(t || '').match(/\b(?=[\w-]*\d)[a-z0-9]{4,10}-[a-z0-9]{4,10}\b/gi) || []).length > 2 || /\b(sk|ghp|gho|AIza|xox[bp])[-_\w]{12,}|(contraseñ|password|\bclave|\bpin|\btoken)[^\n]{0,12}[:=]/i.test(String(t || ''));
   const cuando = f => { const h = new Date(), n = Math.round((new Date(f + 'T12:00') - new Date(ymd(h) + 'T12:00')) / DIA), d = new Date(f + 'T12:00'); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n === -1 ? 'Ayer' : n > 1 && n < 7 ? DS[d.getDay()][0].toUpperCase() + DS[d.getDay()].slice(1) + ' ' + d.getDate() : `${d.getDate()} ${MES[d.getMonth()].slice(0, 3)}`; };
   const vacio = t => `<p class="dv-vacio">${t}</p>`;
   const enDash = () => (document.querySelector('#sidebar .nav-item.active')?.dataset.view || 'dashboard') === 'dashboard';
@@ -29,7 +31,7 @@
     return L.filter(e => e.f).sort((a, b) => (a.f + (a.h || '00')).localeCompare(b.f + (b.h || '00')));
   }
   const proyectos = () => (state.projects || []).filter(p => (p.status || 'active') === 'active');
-  const recordatorios = () => { const y = ymd(new Date()) + 'T' + new Date().toTimeString().slice(0, 5); return (state.reminders || []).filter(r => r.datetime && String(r.datetime) >= y).sort((a, b) => String(a.datetime).localeCompare(String(b.datetime))).slice(0, 7); };
+  const recordatorios = () => { const y = ymd(new Date()) + 'T' + new Date().toTimeString().slice(0, 5); return (state.reminders || []).filter(r => r.datetime && !r.hecho && String(r.datetime) >= y).sort((a, b) => String(a.datetime).localeCompare(String(b.datetime))).slice(0, 7); };
   const briefHoy = () => { const b = (state.briefingHistory || [])[0]; return b && b.date === D().todayY() ? b : null; };
 
   /* ── Piezas ── */
@@ -72,7 +74,7 @@
       fondo: () => {
         const N = (state.notes || []).slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0)).slice(0, 12);
         if (!N.length) return vacio('Aquí van a pasar tus notas');
-        const H = N.map(n => `<article class="dv-nota" data-note="${esc(n.id)}" style="${esc(cardToneStyle(n.color))}"><b>${esc(plano(n.title) || 'Sin título')}</b><p>${esc(plano(n.content).slice(0, 90))}</p></article>`);
+        const H = N.map(n => `<article class="dv-nota" data-note="${esc(n.id)}" style="${esc(cardToneStyle(n.color))}"><b>${esc(plano(n.title) || 'Sin título')}</b><p>${esc(claves(n.body) ? 'Contiene claves, ábrela para verlas' : plano(n.body).slice(0, 90))}</p></article>`);
         if (H.length < 4) return `<div class="dv-notas fijas">${H.join('')}</div>`;   // con tan pocas, repetirlas se ve raro
         const A = H.filter((_, i) => i % 2 === 0), B = H.filter((_, i) => i % 2);
         return `<div class="dv-notas">${banda(llena(A, 4), Math.max(24, llena(A, 4).length * 7), 'y')}${banda(llena(B, 4), Math.max(28, llena(B, 4).length * 8), 'y al')}</div>`;
@@ -93,9 +95,9 @@
     habitos: {n: 'Hábitos', i: 'local_fire_department', go: 'habits', cta: 'Abrir hábitos',
       dice: () => { const H = state.habits || [], k = D().habitKey(new Date()); if (!H.length) return 'Crea tu primer hábito'; const S = new Set(H.flatMap(h => h.logs || [])), r = D().streaks(x => S.has(x), S).cur; return `${H.filter(h => (h.logs || []).includes(k)).length} de ${H.length} hoy${r ? `, ${plural(r, 'día', 'días')} de racha` : ''}`; },
       fondo: () => {
-        const H = state.habits || [], n = H.length || 1, C = {}, h = new Date(), hk = D().habitKey(h); H.forEach(x => (x.logs || []).forEach(k => { C[k] = (C[k] || 0) + 1; }));
-        const hoyH = new Date(hk + 'T12:00'), ini = mas(D().mondayOf(hoyH), -39 * 7); let c = '';
-        for (let w = 0; w < 40; w++) { let s = ''; for (let r = 0; r < 7; r++) { const d = mas(ini, w * 7 + r), v = (C[ymd(d)] || 0) / n; s += `<i class="${ymd(d) > hk ? 'f' : 'l' + (!v ? 0 : v >= 1 ? 4 : v >= .66 ? 3 : v >= .33 ? 2 : 1)}"></i>`; } c += `<div style="--n:${w}">${s}</div>`; }
+        const H = state.habits || [], n = H.length || 1, C = {}, h = new Date(), hk = D().habitKey(h), SEM = innerWidth >= 1800 ? 56 : 40; H.forEach(x => (x.logs || []).forEach(k => { C[k] = (C[k] || 0) + 1; }));
+        const hoyH = new Date(hk + 'T12:00'), ini = mas(D().mondayOf(hoyH), -(SEM - 1) * 7); let c = '';
+        for (let w = 0; w < SEM; w++) { let s = ''; for (let r = 0; r < 7; r++) { const d = mas(ini, w * 7 + r), v = (C[ymd(d)] || 0) / n; s += `<i class="${ymd(d) > hk ? 'f' : 'l' + (!v ? 0 : v >= 1 ? 4 : v >= .66 ? 3 : v >= .33 ? 2 : 1)}"></i>`; } c += `<div style="--n:${w}">${s}</div>`; }
         return `<div class="dv-calor">${c}</div>${H.length ? `<div class="dv-habs">${H.slice(0, 6).map(x => { const on = (x.logs || []).includes(hk); return `<button type="button" data-hab="${esc(x.id)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${ms(on ? 'check_circle' : 'radio_button_unchecked')}${esc(x.name)}</button>`; }).join('')}</div>` : ''}`;
       }},
     briefing: {n: 'Briefing diario', i: 'newspaper', go: 'briefing', cta: 'Leer briefing',
@@ -120,8 +122,11 @@
       tick(el) { const n = el.querySelectorAll('.dv-meta-t>div').length; if (n < 2) return; const i = rota(el, '.dv-meta-t>div', n, 'i'); el.querySelectorAll('.aro').forEach((a, k) => a.classList.toggle('va', k === i)); }},
     diario: {n: 'Diario', i: 'menu_book', go: 'diary', cta: 'Abrir diario',
       dice: () => { const U = (state.diary || []).reduce((m, e) => Math.max(m, +e.id || 0), 0); return U ? `Última: ${cuando(ymd(new Date(U))).toLowerCase()}` : 'Escribe cómo te fue hoy'; },
-      // A propósito no enseña nada de lo que escribes: el diario es privado
-      fondo: () => { const R = ['M6 26c6-16 11-16 12-3s7 8 11-2 9-9 9 1 8 7 13-3 10-6 9 2 9 6 14-3 11-7 11 2 8 6 14-2 10-7 12 1 9 5 15-3 9-4 13 2 9 3 16-2 12-3 17 1', 'M6 26c8-12 13-11 12 0s9 6 14-3 9-8 10 1 10 6 14-2 10-8 11 1 9 7 15-2 8-7 12 1 11 5 16-2 10-4 14 1', 'M6 26c5-14 11-13 12-2s8 7 13-2 10-8 10 1 9 7 14-2 9-6 11 1 10 5 15-2']; return `<div class="dv-hoja" aria-hidden="true">${R.map((d, i) => `<svg viewBox="0 0 200 38" style="--n:${i}"><path d="M4 34H196" class="raya"/><path d="${d}" class="tinta" pathLength="100"/></svg>`).join('')}</div>`; }},
+      // Solo tus ánimos de la semana: a propósito no enseña nada de lo que escribes
+      fondo: () => {
+        const N = window.NovaDiario; if (!N) return ''; const M = N.porDia(), h = new Date(), L = Array.from({length: 7}, (_, i) => { const d = mas(h, i - 6); return [d, M.get(ymd(d))]; }), u = [...M.values()][0], m = u ? u.e.mood : '😌', Y = L.map(([, x]) => x ? 30 - N.de(x.e.mood).v * 7 : null);
+        return `<div class="dv-diario" style="--m:${N.de(m).c}"><i></i><i></i><div class="dv-orbe">${N.cara(m)}</div><div class="dv-animos">${L.map(([d, x], i) => `<div style="--y:${Y[i] == null ? 30 : Y[i]}px;--n:${i}"><span>${x ? N.cara(x.e.mood) : ''}</span><small>${'DLMMJVS'[d.getDay()]}</small></div>`).join('')}</div></div>`;
+      }},
     apps: {n: 'Apps', i: 'hub', go: 'apps', cta: 'Abrir apps',
       dice: () => { const L = getApps(), n = appEdges(L).length; return `${plural(L.length, 'app', 'apps')}${n ? `, ${plural(n, 'conexión', 'conexiones')} entre ellas` : ''}`; },
       fondo: () => {

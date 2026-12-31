@@ -1,5 +1,5 @@
 /* NOVA HUB · Dashboard animado (dashboard-vivo.js). Usa los tokens de Minimal Glass (Claro y Oscuro). */
-.dv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:286px;gap:14px}
+.dv{max-width:1700px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:286px;gap:14px}
 .dv-t{--dv:var(--sr-a,var(--np-tint));position:relative;overflow:hidden;isolation:isolate;border-radius:var(--lg-r-xl,24px);background:var(--np-glass);border:1px solid var(--np-hair);box-shadow:var(--np-shadow);-webkit-backdrop-filter:var(--np-blur);backdrop-filter:var(--np-blur);cursor:pointer;transition:box-shadow .3s,border-color .3s}
 .t-hoy,.t-proyectos,.t-habitos,.t-briefing,.t-apps{grid-column:span 2}
 .t-notas{--dv:var(--sr-d)}.t-proyectos,.t-diario{--dv:var(--sr-c)}.t-recordatorios{--dv:#ff5d73}.t-habitos{--dv:#34c759}.t-briefing{--dv:var(--sr-d)}.t-metas,.t-apps{--dv:var(--sr-b)}
@@ -160,12 +160,22 @@
 .dv-meta-t span{margin-top:3px;font-size:.82rem;line-height:1.35;color:var(--np-ink2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 
 /* diario */
-.dv-hoja{position:absolute;inset:26px 26px auto;display:grid;gap:8px}
-.dv-hoja svg{width:100%;display:block;overflow:visible}
-.dv-hoja path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.dv-hoja .raya{stroke:var(--np-hair);stroke-width:1}
-.dv-hoja .tinta{stroke:var(--dv);stroke-width:2;stroke-dasharray:100 200;animation:dvTinta 9s linear infinite;animation-delay:calc(var(--n)*1.9s)}
-@keyframes dvTinta{0%{stroke-dashoffset:101;opacity:1}21%,78%{stroke-dashoffset:0;opacity:1}86%{stroke-dashoffset:0;opacity:0}87%,100%{stroke-dashoffset:101;opacity:0}}
+.dv-diario{position:absolute;inset:0;overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--m) 34%,transparent),transparent 72%)}
+.dv-diario>i{position:absolute;left:50%;top:78px;width:210px;height:210px;margin:-105px;border-radius:43% 57% 60% 40%/52% 44% 56% 48%;background:radial-gradient(circle,color-mix(in srgb,var(--m) 52%,transparent),transparent 68%);animation:dvGira 16s linear infinite}
+.dv-diario>i+i{width:310px;height:310px;margin:-155px;opacity:.5;animation-duration:27s;animation-direction:reverse}
+.dv-orbe{position:absolute;left:calc(50% - 40px);top:20px;width:80px;height:80px;animation:dvAstro 5s ease-in-out infinite}
+.dv-orbe .ojos{transform-origin:24px 21px;animation:dvGuino 5s infinite}
+@keyframes dvGuino{0%,93%,100%{transform:none}96%{transform:scaleY(.12)}}
+.dv-animos{position:absolute;inset:112px 16px auto;display:grid;grid-template-columns:repeat(7,1fr);height:86px}
+.dv-animos div{position:relative}
+.dv-animos span{position:absolute;left:calc(50% - 13px);top:var(--y);width:26px;height:26px;margin-top:-12px;border-radius:50%;background:var(--np-fill-h);animation:dvMece 4s ease-in-out infinite;animation-delay:calc(var(--n)*-.45s)}
+@keyframes dvMece{50%{transform:translateY(-5px)}}
+.dv-animos small{position:absolute;inset:auto 0 6px;text-align:center;font-size:.7rem;color:var(--np-ink3)}
+@container dvd (min-width:460px){
+  .dv-orbe{left:42px!important;top:44px!important;width:112px!important;height:112px!important}.dv-diario>i{left:98px;top:100px!important}
+  .dv-animos{inset:52px 26px auto 200px!important;height:128px!important}.dv-animos span{width:34px!important;height:34px!important;left:calc(50% - 17px)!important;margin-top:4px!important}.dv-animos small{font-size:.78rem}
+}
+.t-diario .dv-f{container:dvd/inline-size;-webkit-mask-image:linear-gradient(to top,transparent 58px,#000 92px);mask-image:linear-gradient(to top,transparent 58px,#000 92px)}
 
 /* apps */
 .dv-red{position:absolute;top:16px;left:50%;width:min(92%,560px);aspect-ratio:520/190;translate:-50% 0}
@@ -182,10 +192,15 @@
 .dv-nodo.centro:before{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--dv);animation:dvPulso 3.6s ease-out infinite}
 @keyframes dvPulso{0%{opacity:.7;transform:none}70%,100%{opacity:0;transform:scale(1.55)}}
 
+@media(min-width:1800px){   /* monitor grande: cuatro columnas, sin huecos */
+  .dv{max-width:2200px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:300px}
+  .dv-calor i{width:15px;height:15px}.dv-habs{top:164px}
+  .t-recordatorios{order:1}.t-notas,.t-proyectos,.t-metas{order:2}.t-habitos,.t-briefing{order:3}.t-diario,.t-apps{order:4}.t-diario{grid-column:span 2}
+}
 @media(max-width:1100px){
   .dv{grid-template-columns:repeat(2,minmax(0,1fr))}
   .t-calendario{order:1}.t-notas{order:2}.t-proyectos{order:3}.t-recordatorios{order:4}.t-metas{order:4}.t-habitos{order:5}.t-briefing{order:6}.t-diario{order:7}.t-apps{order:8}
-  .t-diario{grid-column:span 2}.dv-hoja{max-width:420px}
+  .t-diario{grid-column:span 2}
 }
 @media(max-width:700px){
   .dv{gap:11px;grid-auto-rows:auto}
@@ -200,9 +215,10 @@
   .dv-calor{inset:16px 16px auto}.dv-habs{left:16px;top:146px}.t-habitos{height:262px}
   .dv-bf{grid-template-columns:112px 1fr}.dv-cielo .astro{left:22px;top:22px;width:50px;height:50px}.dv-temp{margin:86px 0 0 20px}.dv-temp b{font-size:2.1rem}.dv-bf .dv-lista{margin:14px 12px 0 0}
   .dv-metas{inset:16px 16px auto;grid-template-columns:1fr;justify-items:center}.dv-metas svg{width:min(100%,130px)}.dv-meta-t{display:none}
-  .dv-hoja{inset:20px 16px auto}
+  .dv-orbe{width:62px;height:62px;left:calc(50% - 31px);top:14px}.dv-animos{inset:82px 8px auto;height:76px}.dv-animos span{width:19px;height:19px;left:calc(50% - 9.500px)}.dv-diario>i{top:46px}
   .dv-nodo .ap-ico{width:34px;height:34px;border-radius:11px}.dv-nodo.centro .ap-ico{width:50px;height:50px;border-radius:16px}
 }
+@media(max-width:340px){.dv>.dv-t{grid-column:1/-1}}
 /* sin puntero fino: el nombre no se levanta; una flecha dice que se abre */
 @media(hover:none){.dv-cta{left:auto;right:12px;bottom:auto;top:auto;bottom:14px;width:34px;padding:0;justify-content:center;border-radius:50%;background:var(--np-fill);font-size:0;gap:0;opacity:1!important;transform:none!important}.dv-l{padding-right:56px}}
-@media(prefers-reduced-motion:reduce){.dv *,.dv{animation:none!important;transition:none!important}.dv-hoja .tinta{stroke-dashoffset:0}.dv-red .luz{display:none}}
+@media(prefers-reduced-motion:reduce){.dv *,.dv{animation:none!important;transition:none!important}.dv-red .luz{display:none}}

@@ -28,7 +28,7 @@ export function resumen(u, now = Date.now()) {
   try { day(now); } catch { tz = 'America/Mexico_City'; }
   const hoy = day(now), man = day(now + 864e5);
   // Las fechas de los recordatorios van sin zona («2026-12-23T18:00» = hora local)
-  const rec = arr(u.reminders).filter(r => typeof r.datetime === 'string' && (r.datetime.slice(0, 10) === hoy || r.datetime.slice(0, 10) === man))
+  const rec = arr(u.reminders).filter(r => !r.hecho && typeof r.datetime === 'string' && (r.datetime.slice(0, 10) === hoy || r.datetime.slice(0, 10) === man))
     .sort((a, b) => a.datetime < b.datetime ? -1 : 1).slice(0, 12).map(r => ({t: cut(r.title || 'Recordatorio', 90), f: r.datetime.slice(0, 16)}));
   const proy = arr(u.projects).filter(p => (p.status || 'active') === 'active').map(p => {
     const left = arr(p.tasks).filter(t => !t.done && String(t.title || t.text || '').trim());

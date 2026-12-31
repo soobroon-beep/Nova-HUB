@@ -85,7 +85,7 @@
   const doneSeen = new Set();               // tareas que ya estaban hechas ('pid|título')
   const hashOf = x => (typeof _ih === 'function' ? _ih(x) : JSON.stringify(x));
   // Lo que no es contenido (orden, fijado, pila) no crea versiones.
-  const contentOf = (k, x) => { const c = {...x}; ['updatedAt', 'pinned', 'pinnedAt', 'order', 'stackId', 'stackName', 'stackOrder', '_v'].forEach(f => delete c[f]); return c; };
+  const contentOf = (k, x) => { const c = {...x}; ['updatedAt', 'pinned', 'pinnedAt', 'order', 'stackId', 'stackName', 'stackOrder', 'vista', '_v'].forEach(f => delete c[f]); return c; };
   function refreshSeen() {
     Object.keys(HIST).forEach(k => (state[k] || []).forEach(x => { if (x && x.id != null) seen.set(k + ':' + x.id, {h: hashOf(contentOf(k, x)), json: JSON.stringify(x)}); }));
     doneSeen.clear();
@@ -1174,7 +1174,7 @@ Responde SOLO con JSON válido, sin texto extra, con esta forma exacta:
     const td = todayY(), out = [];
     (state.events || []).forEach(e => { if (e.date === td) out.push({time: e.start || '', title: e.title, icon: 'event'}); });
     try { (gcal.events || []).forEach(e => { if (e.date === td) out.push({time: e.start || '', title: e.title, icon: gcal.isTattoo(e) ? 'brush' : 'event', tattoo: gcal.isTattoo(e)}); }); } catch (e) {}
-    (state.reminders || []).forEach(r => { if (String(r.datetime || '').slice(0, 10) === td) out.push({time: String(r.datetime).slice(11, 16), title: r.title, icon: 'notifications'}); });
+    (state.reminders || []).forEach(r => { if (!r.hecho && String(r.datetime || '').slice(0, 10) === td) out.push({time: String(r.datetime).slice(11, 16), title: r.title, icon: 'notifications'}); });
     return out.sort((a, b) => String(a.time).localeCompare(String(b.time)));
   }
   function miniHeat() {
