@@ -100,7 +100,7 @@
   function panel() {
     const el = caja.querySelector('.cx-panel'), M = modelo(), x = T.vivas.find(y => y.a.id === sel);
     if (!x) {
-      const fila = p => { const A = nombre(p.a), B = nombre(p.b); return `<button type="button" class="cx-ruta" data-ruta="${esc(clavePar(p))}" aria-pressed="false"><span class="cx-duo">${appIconHTML(A)}${appIconHTML(B)}</span><span><b>${esc(A.name)} y ${esc(B.name)}</b>
+      const fila = p => { const A = nombre(p.a), B = nombre(p.b); return `<button type="button" class="cx-ruta" data-ruta="${esc(clavePar(p))}" aria-pressed="false"><span class="cx-duo">${appIconHTML(A)}${appIconHTML(B)}</span><span><b>${esc(A.name)} ${/^h?[ií](?![aeou])/i.test(B.name) ? 'e' : 'y'} ${esc(B.name)}</b>
         <small style="--ac:${esc(A.color)}">${ms('arrow_forward')}${esc(dato(p.a, p.b))}</small>${p.dos ? `<small style="--ac:${esc(B.color)}">${ms('arrow_back')}${esc(dato(p.b, p.a))}</small>` : ''}</span></button>`; };
       el.innerHTML = `<h3>Qué viaja en cada ruta</h3>${M.pares.length ? `<div class="cx-rutas">${M.pares.map(fila).join('')}</div>` : '<p class="np-muted">Cuando conectes dos apps, aquí verás qué se comparten.</p>'}`;
     } else {

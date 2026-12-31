@@ -57,3 +57,5 @@
   .lat-nav{padding-top:4px}.lat-perfil,.lat-zelda{padding-block:5px}.lat-zelda{margin-bottom:1px}
   .lat-pie{padding-top:5px}.lat-nivel{padding-block:6px 2px}
 }
+/* El (+) del celular no se usa en PC: su hueco sacaba una segunda barra de desplazamiento */
+@media(min-width:901px){#tbPlus{display:none!important}}
