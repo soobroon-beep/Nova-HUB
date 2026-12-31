@@ -5,7 +5,7 @@
    · Tu lista de apps, conexiones y ficha técnica siguen en state.settings.myApps y state.lab.
    ════════════════════════════════════════════════════════════════════ */
 (() => {
-  const API = 'https://nova-hub-push.soobroon.workers.dev/apps/', KEY = 'nh.apps.v1', VISTO = 'nh.apps.visto', CADA = 5 * 6e4, CADA_GH = 20 * 6e4, DIA = 864e5;
+  const API = 'https://nova-hub-push.soobroon.workers.dev/apps/', KEY = 'nh.apps.v2', VISTO = 'nh.apps.visto', CADA = 5 * 6e4, CADA_GH = 20 * 6e4, DIA = 864e5;
   const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, poner = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const ms = n => `<span class="material-symbols-outlined" aria-hidden="true">${n}</span>`;
@@ -39,8 +39,9 @@
     await Promise.all(getApps().filter(a => a.repo && g.repos?.[a.repo]).map(async a => {
       const R = g.repos[a.repo], c = g.com[a.repo], log = CON_CAMBIOS.includes(a.repo);
       if (!c || c.at !== R.at) try {   // solo se vuelve a leer lo que cambió
-        const k = await (await pide(`https://api.github.com/repos/${GH_USER}/${a.repo}/commits?per_page=60`)).json();
-        g.com[a.repo] = {at: R.at, l: k.map(x => ({m: String(x.commit?.message || '').split('\n')[0].slice(0, 160), t: Date.parse(x.commit?.author?.date || x.commit?.committer?.date), u: x.html_url})).filter(x => x.t && !/^merge /i.test(x.m))};
+        // hasta cubrir los 14 días de la gráfica (una app con mucho movimiento necesita varias páginas)
+        const k = []; for (let n = 1; n <= 5; n++) { const pg = await (await pide(`https://api.github.com/repos/${GH_USER}/${a.repo}/commits?per_page=100&page=${n}`)).json(); k.push(...pg); if (pg.length < 100 || Date.parse(pg.at(-1).commit?.author?.date) < Date.now() - 15 * DIA) break; }
+        g.com[a.repo] = {at: R.at, l: k.map(x => ({m: String(x.commit?.message || '').split('\n')[0].slice(0, 160), t: Date.parse(x.commit?.author?.date || x.commit?.committer?.date), u: x.html_url})).filter((x, i) => x.t && !/^merge /i.test(x.m) && (i < 30 || Date.now() - x.t < 15 * DIA))};
       } catch (e) {}
       // Su icono de hoy: si lo cambias en esa app, aquí cambia solo
       if (!g.ico?.[a.repo] || g.ico[a.repo].at !== R.at) for (const m of g.ico?.[a.repo]?.m ? [g.ico[a.repo].m] : ['manifest.json', 'manifest.webmanifest', 'manifests/i01.webmanifest']) try {
@@ -93,7 +94,7 @@
   const ultimos = n => Array.from({length: n}, (_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (n - 1 - i)); return d; });
   function pulso(dias, n) {
     const L = ultimos(n).map(d => ({d, v: dias[localDateStr(d)] || 0})), max = Math.max(4, ...L.map(x => x.v));
-    return `<span class="na-pulso" role="img" aria-label="Actividad de los últimos ${n} días: ${L.reduce((s, x) => s + x.v, 0)} movimientos">${L.map(x => `<i class="${x.v ? '' : 'cero'}" style="--h:${x.v ? Math.round(18 + 82 * Math.sqrt(x.v / max)) : 0}%" title="${esc(x.d.toLocaleDateString('es-MX', {weekday: 'short', day: 'numeric', month: 'short'}))}: ${plural(x.v, 'movimiento', 'movimientos')}"></i>`).join('')}</span>`;
+    return `<span class="na-pulso" role="img" aria-label="Actividad de los últimos ${n} días: ${plural(L.reduce((s, x) => s + x.v, 0), 'movimiento', 'movimientos')}">${L.map(x => `<i class="${x.v ? '' : 'cero'}" style="--h:${x.v ? Math.round(18 + 82 * Math.sqrt(x.v / max)) : 0}%" title="${esc(x.d.toLocaleDateString('es-MX', {weekday: 'short', day: 'numeric', month: 'short'}))}: ${plural(x.v, 'movimiento', 'movimientos')}"></i>`).join('')}</span>`;
   }
 
   /* ── Panel ── */
