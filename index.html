@@ -8054,25 +8054,29 @@ const relaxWeather = async () => {
 // · Se guarda en tu cuenta (state.settings.myApps) para que nunca se te pierdan.
 // ══════════════════════════════════════════════
 const GH_USER = 'soobroon-beep';
-const APPS_VERSION = 2;
+const APPS_VERSION = 3;   // 3 (30 dic 2026): sin las apps que ya no existen, con el Generador de moldes e iconos al día
 // row/x: lugar en el mapa (fila 0 = arriba). «to» = a qué apps les manda datos (conexiones revisadas en cada repo).
 const APPS_DEFAULT = [
   { id: 'novahub',   name: 'Nova Hub',        repo: 'Nova-HUB',             url: 'https://soobroon-beep.github.io/Nova-HUB/',         icon: 'icon-192.png',             color: '#FFD700', status: 'dev',  row: 0, x: 18, to: ['neural'] },
   { id: 'vortex',    name: 'VORTEX',          repo: 'Vortex-By-Nova-Nexus', url: 'https://vortex-nexus.pages.dev/',                   icon: 'app-icons/vortex.png',     color: '#7c5cff', status: 'dev',  row: 0, x: 58, to: ['neural', 'sala'] },
-  { id: 'nexuslens', name: 'Nexus Lens',      repo: 'NexusLens',            url: 'https://soobroon-beep.github.io/NexusLens/',        icon: 'app-icons/nexuslens.png',  color: '#2fe0a5', status: 'done', row: 0, x: 88, to: ['vortex'] },
   { id: 'neural',    name: 'Neural Brain',    repo: 'Neural-Brain-Claude',  url: 'https://soobroon-beep.github.io/Neural-Brain-Claude/', icon: 'app-icons/neural.png',   color: '#b07cff', status: 'dev',  row: 1, x: 38, to: ['miia', 'vortex'] },
   { id: 'miia',      name: 'Mi IA',           repo: 'mi-ia',                url: 'https://soobroon-beep.github.io/mi-ia/',            icon: 'app-icons/miia.png',       color: '#ffc94a', status: 'dev',  row: 2, x: 24, to: [] },
   { id: 'sala',      name: 'Nova Agents', repo: 'sala-de-agentes',      url: 'https://soobroon-beep.github.io/sala-de-agentes/',  icon: 'app-icons/sala.png',       color: '#38d9ff', status: 'dev',  row: 2, x: 70, to: ['vortex', 'miia'] },
   { id: 'inkbot',    name: 'InkBot',          repo: 'InkBot',               url: 'https://soobroon-beep.github.io/InkBot/',           icon: 'app-icons/inkbot.png',     color: '#DC143C', status: 'dev',  to: [] },
-  { id: 'inkvideo',  name: 'InkBot Video',    repo: 'INKBOT-VIDEO-',        url: 'https://soobroon-beep.github.io/INKBOT-VIDEO-/',    icon: 'app-icons/inkvideo.png',   color: '#ff4d6d', status: 'done', to: [] },
   { id: 'moldes',    name: "Moldes Gaby's",   repo: 'moldesgabys',          url: 'https://soobroon-beep.github.io/moldesgabys/',      icon: 'app-icons/moldes.png',     color: '#ff9ec7', status: 'done', to: [] },
-  { id: 'uno',       name: '1%',              repo: 'APP1PORCIENTO',        url: 'https://soobroon-beep.github.io/APP1PORCIENTO/',    icon: 'app-icons/uno.png',        color: '#ff8a3d', status: 'done', to: [] }
+  { id: 'moldesgen', name: 'Generador de moldes', repo: 'moldes-generador', url: 'https://soobroon-beep.github.io/moldes-generador/', icon: 'app-icons/moldesgen.png',  color: '#d1188b', status: 'dev',  to: [] }
 ];
+const APPS_GONE = ['nexuslens', 'inkvideo', 'uno'];   // ya no están ni en GitHub ni en línea
 const APP_COLORS = ['#FFD700', '#DC143C', '#00A86B', '#7c5cff', '#38d9ff', '#ff4d6d', '#ff8a3d', '#ff9ec7', '#b07cff', '#5865F2', '#2fe0a5', '#F5F0E8'];
 const _appsCopy = list => list.map(a => ({ ...a, to: [...(a.to || [])] }));
 const getApps = () => {
   const st = state.settings;
   if (Array.isArray(st.myApps) && st.myAppsV === APPS_VERSION) return st.myApps;
+  // Tu lista de la versión 2: se conserva lo que cambiaste; solo salen las que ya no existen y entra el generador (se guarda cuando edites algo)
+  if (Array.isArray(st.myApps) && st.myAppsV === 2) {
+    const L = st.myApps.filter(a => a && !APPS_GONE.includes(a.id)).map(a => ({ ...a, name: a.id === 'sala' && a.name === 'Sala de agentes' ? 'Nova Agents' : a.name, to: (a.to || []).filter(x => !APPS_GONE.includes(x)) }));
+    return L.some(a => a.repo === 'moldes-generador') ? L : L.concat(_appsCopy(APPS_DEFAULT.filter(a => a.id === 'moldesgen')));
+  }
   // Versión nueva: lista revisada + las apps que tú agregaste a mano (las que no eran de la lista original)
   const OLD = ['novahub', 'vortex', 'neural', 'sala', 'nexuslens', 'inkbot', 'inkvideo', 'miia', 'jarvis', 'moldes', 'dbot', 'dzonas', 'uno', 'benef'];
   const mine = (Array.isArray(st.myApps) ? st.myApps : []).filter(a => a && !OLD.includes(a.id)).map(a => ({ ...a, to: a.to || a.links || [] }));
@@ -8088,7 +8092,7 @@ const appEdges = list => {
   return out;
 };
 const appInitials = n => (String(n || '?').replace(/[^\p{L}\p{N}%]/gu, ' ').trim().split(/\s+/).filter((w, i, all) => all.length < 2 || !/^(de|del|la|el|y|the|of)$/i.test(w)).map(w => w[0]).join('').slice(0, 2) || '?').toUpperCase();
-const appIconHTML = a => `<span class="ap-ico" style="--ap:${_esc(a.color || '#888')}"><b>${_esc(appInitials(a.name))}</b>${a.icon ? `<img alt="" loading="lazy" src="${_esc(a.icon)}" onload="this.classList.add('ok')" onerror="this.remove()">` : ''}</span>`;
+const appIconHTML = a => `<span class="ap-ico" style="--ap:${_esc(a.color || '#888')}"><b>${_esc(appInitials(a.name))}</b>${a.icon ? `<img alt="" loading="lazy" src="${_esc(window.NovaApps?.icono?.(a) || a.icon)}" data-copia="${_esc(a.icon)}" onload="this.classList.add('ok')" onerror="const c=this.dataset.copia;if(c&&this.getAttribute('src')!==c){this.src=c}else this.remove()">` : ''}</span>`;
 
 // Lugar de cada app en el mapa (en %). Las conectadas sin lugar fijo se acomodan debajo de quien les manda datos.
 const layoutApps = (apps, edges) => {

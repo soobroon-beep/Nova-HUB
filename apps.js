@@ -42,6 +42,11 @@
         const k = await (await pide(`https://api.github.com/repos/${GH_USER}/${a.repo}/commits?per_page=60`)).json();
         g.com[a.repo] = {at: R.at, l: k.map(x => ({m: String(x.commit?.message || '').split('\n')[0].slice(0, 160), t: Date.parse(x.commit?.author?.date || x.commit?.committer?.date), u: x.html_url})).filter(x => x.t && !/^merge /i.test(x.m))};
       } catch (e) {}
+      // Su icono de hoy: si lo cambias en esa app, aquí cambia solo
+      if (!g.ico?.[a.repo] || g.ico[a.repo].at !== R.at) for (const m of g.ico?.[a.repo]?.m ? [g.ico[a.repo].m] : ['manifest.json', 'manifest.webmanifest', 'manifests/i01.webmanifest']) try {
+        const u = `https://raw.githubusercontent.com/${GH_USER}/${a.repo}/main/${m}`, L = ((await (await pide(u)).json()).icons || []).map(i => ({s: i.src, n: parseInt(i.sizes) || 0, lleno: /maskable/.test(i.purpose || '')})).filter(i => i.s && i.n >= 180 && !/\.svg/i.test(i.s));
+        const i = L.sort((x, y) => Math.abs(x.n - 192) - Math.abs(y.n - 192) || x.lleno - y.lleno)[0]; if (i) (g.ico = g.ico || {})[a.repo] = {at: R.at, m, u: new URL(i.s, u).href}; break;
+      } catch (e) {}
       try { const t = await (await pide(`https://raw.githubusercontent.com/${GH_USER}/${a.repo}/main/${log ? 'CHANGELOG.md' : 'sw.js'}`)).text(), v = (log ? /^## v?(\d+(?:\.\d+)+)/m : /['"`][\w-]*?-v(\d+(?:\.\d+)*)['"`]/).exec(t); g.ver[a.repo] = v ? v[1] : ''; } catch (e) { if (e.code === 404) g.ver[a.repo] = ''; }
     }));
     g.t = Date.now();
@@ -67,10 +72,15 @@
   }
 
   /* ── Todo junto, por app ── */
+  const GEN = /generador/i, diasDe = L => L.reduce((o, x) => { if (Date.now() - x.at < 15 * DIA) { const d = clave(x.at); o[d] = (o[d] || 0) + 1; } return o; }, {});
   function apps() {
+    const conGen = getApps().some(a => a.repo === 'moldes-generador');
     const P = [...(nube()?.proyectos || [])], usados = new Set(), g = D.gh || {}, visto = leer(VISTO, {});
     const lista = getApps().map(a => {
-      const al = [norm(a.name), ...(ALIAS[a.id] || [])], mios = P.filter(p => al.includes(norm(p.n))); mios.forEach(p => usados.add(p.n));
+      const al = [norm(a.name), ...(ALIAS[a.id] || [])]; let mios = P.filter(p => al.includes(norm(p.n))); mios.forEach(p => usados.add(p.n));
+      // Las IAs guardan el sitio y el generador como un solo proyecto («Moldes Gaby's»): se reparten por el título
+      if (conGen && a.id === 'moldes') mios = mios.map(p => { const nov = p.nov.filter(x => !GEN.test(x.t)); return {...p, nov, pend: p.pend.filter(x => !GEN.test(x.t)), dias: diasDe(nov)}; });
+      if (a.repo === 'moldes-generador') mios = P.filter(p => ALIAS.moldes.includes(norm(p.n))).map(p => { const nov = p.nov.filter(x => GEN.test(x.t)); return {...p, nov, pend: p.pend.filter(x => GEN.test(x.t)), dias: diasDe(nov), hechos: 0}; });
       const com = g.com?.[a.repo]?.l || [], nov = mios.flatMap(p => p.nov.map(x => ({...x, p: p.n}))).sort((x, y) => y.at - x.at);
       const pend = mios.flatMap(p => p.pend.map(x => ({...x, p: p.n}))).sort((x, y) => y.at - x.at), at = Math.max(0, nov[0]?.at || 0, com[0]?.t || 0, g.repos?.[a.repo]?.at || 0);
       const dias = {}; mios.forEach(p => Object.entries(p.dias).forEach(([d, n]) => { dias[d] = (dias[d] || 0) + n; })); com.forEach(c => { if (Date.now() - c.t < 15 * DIA) { const d = clave(c.t); dias[d] = (dias[d] || 0) + 1; } });
@@ -218,5 +228,7 @@
   setInterval(() => { if (viva()) { pinta(); actualizar(); } }, 6e4);               // se actualiza sola mientras la ves
   document.addEventListener('visibilitychange', () => { if (viva()) actualizar(); });
   window.addEventListener('nova-session', () => { if (viva()) { last = ''; pinta(); actualizar(); } });
-  window.NovaApps = {render, abrir: detalle};
+  // Las que traen icono de Nova Hub (o las que agregaste desde GitHub) usan el icono vigente de su app; sin red, la copia guardada
+  const icono = a => a.id === 'novahub' ? APP_ICONS.find(i => i.id === (state.settings.appIcon || 'nova'))?.src || '' : a.repo && navigator.onLine && /^app-icons\/|\.github\.io\//.test(a.icon || '') ? D.gh?.ico?.[a.repo]?.u || '' : '';
+  window.NovaApps = {render, abrir: detalle, icono};
 })();
