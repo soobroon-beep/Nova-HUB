@@ -189,7 +189,7 @@
       cancelAnimationFrame(vuelta); e.preventDefault(); c.setPointerCapture(e.pointerId);
       const r = v.querySelector('.nc-linea').getBoundingClientRect(), its = items(cursor());
       arrastre = {id: e.pointerId, r, dx: e.clientX - (r.left + minuto(cursor(), its) / 1440 * r.width), its, x0: e.clientX, movio: false};
-      v.querySelector('.nc-cielo').classList.add('agarrado'); haptic('select'); c.parentElement.focus({preventScroll: true});
+      v.querySelector('.nc-cielo').classList.add('agarrado'); haptic('select');
     });
     v.addEventListener('pointermove', e => {
       if (!arrastre || e.pointerId !== arrastre.id) return;
@@ -201,6 +201,7 @@
       if (!arrastre || e.pointerId !== arrastre.id) return;
       cancelAnimationFrame(cuadro); cuadro = 0;
       if (arrastre.movio && e.type === 'pointerup') irA(v, minutoEn(e.clientX), arrastre.its);
+      const a = v.querySelector('.nc-astro'); if (a === document.activeElement) a.blur();   // el aro de foco es solo para el teclado
       arrastre = null; v.querySelector('.nc-cielo')?.classList.remove('agarrado');
       if (foco !== null) volver(v); else if (pendiente) render();
       pendiente = false;
@@ -361,7 +362,7 @@
     scrolled = view;
   }
   let toque = null;
-  const clave = el => { if (!el || !el.closest?.('.nc-view')) return ''; if (el.classList.contains('nc-astro')) return '.nc-astro'; for (const a of ['v', 'paso', 'dia', 'rut']) if (a in el.dataset) return `[data-${a}="${el.dataset[a]}"]`; return ''; };
+  const clave = el => { if (!el || !el.closest?.('.nc-view')) return ''; if (el.classList.contains('nc-astro')) return el.matches(':focus-visible') ? '.nc-astro' : ''; for (const a of ['v', 'paso', 'dia', 'rut']) if (a in el.dataset) return `[data-${a}="${el.dataset[a]}"]`; return ''; };
   function mover(n) {
     if (!n) elegir(null);
     else if (view === 'mes') { const d = parse(cursor()), t = new Date(d.getFullYear(), d.getMonth() + n, 1, 12), h = new Date(); elegir(t.getMonth() === h.getMonth() && t.getFullYear() === h.getFullYear() ? null : localDateStr(t)); }

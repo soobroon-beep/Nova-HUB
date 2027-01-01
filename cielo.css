@@ -48,7 +48,7 @@
 .nc-motas i{position:absolute;opacity:0}
 
 /* ── El astro ── */
-.nc-view .nc-astro,.nc-view .nc-astro:focus-visible{outline:0!important}
+#calView .nc-astro:is(:focus,:focus-visible){outline:0!important}
 .nc-astro{position:absolute;z-index:3;top:0;bottom:20px;left:calc(var(--x)*1%);width:0;pointer-events:none;--y:calc(-20px - var(--alto)*var(--sube))}
 .nc-hilo{position:absolute;left:-1px;top:calc(var(--y) + var(--sol)/2 - 4px);bottom:0;width:2px;border-radius:2px;background:linear-gradient(180deg,var(--c1),rgba(255,255,255,.95) 60%)}
 .nc-cuerpo{position:absolute;left:calc(var(--sol)/-2);top:calc(var(--y) - var(--sol)/2);width:var(--sol);height:var(--sol);display:block;pointer-events:auto;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:scale .28s var(--np-ease,ease)}
