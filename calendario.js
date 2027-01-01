@@ -33,9 +33,12 @@
   let view = VIEWS.some(v => v[0] === ls.get('nh.cal.view')) ? ls.get('nh.cal.view') : 'dia';
   let rutinas = ls.get('nh.cal.rutinas', '1') === '1';
   let elegido = null;      // null = seguir el día de hoy
+  let foco = null;         // minuto al que llevó el sol o la luna (null = la hora de verdad)
+  let arrastre = null, pendiente = false, vuelta = 0, tocado = 0;
   let last = '', scrolled = '', abiertos = {};
   const cursor = () => elegido || hoy();
-  function elegir(ds) { elegido = !ds || ds === hoy() ? null : ds; state.calSelectedDay = cursor(); abiertos = {}; }
+  function elegir(ds) { elegido = !ds || ds === hoy() ? null : ds; state.calSelectedDay = cursor(); abiertos = {}; soltar(); }
+  function soltar() { cancelAnimationFrame(vuelta); foco = null; arrastre = null; }
 
   /* ── Datos de un día ── */
   function items(ds) {
@@ -97,47 +100,119 @@
     const st = [[h0, tono(h0)], ...CIELO.filter(c => c[0] > h0 && c[0] < h1).map(c => [c[0], c[1]]), [h1, tono(h1)]];
     return `linear-gradient(${dir},${st.map(([h, c]) => `${c} ${((h - h0) / (h1 - h0) * 100).toFixed(1)}%`).join(',')})`;
   }
-  const ESTRELLAS = Array.from({length: 34}, (_, i) => ({x: (i * 73 + 23) % 101 / 101, y: (i * 41 + 13) % 79 / 79, r: i % 7 ? (i % 3 ? 1 : 1.5) : 2.2}));
   function chip(ic, k, it, extra, cls) {
     return `<button type="button" class="nc-chip ${cls || ''}" ${attrs(it)}><i style="--c:${it.color}">${ms(ic)}</i><span><small>${k}</small><b>${esc(it.title)}</b><em>${extra}</em></span></button>`;
   }
-  function cielo(ds, its) {
-    const d = parse(ds), esHoy = ds === hoy(), n = ahora(), con = its.filter(i => i.start), vivos = con.filter(i => !i.pausa);
-    const h0 = Math.max(0, Math.min(5, ...con.map(i => Math.floor(i.s / 60)))), h1 = 24, X = m => Math.max(0, Math.min(100, (m / 60 - h0) / (h1 - h0) * 100));
-    const cuenta = [[its.filter(i => i.kind === 'tattoo').length, 'cita', 'citas'], [its.filter(i => i.kind === 'evento').length, 'evento', 'eventos'], [its.filter(i => i.kind === 'rutina').length, 'bloque', 'bloques']].filter(c => c[0]).map(c => plural(...c)).join(' · ');
-    let chips = '';
-    if (esHoy) {
-      const cur = vivos.filter(i => i.s <= n && n < i.e).sort((a, b) => peso[a.kind] - peso[b.kind] || b.s - a.s)[0];
-      const sig = vivos.filter(i => i.s > n).sort((a, b) => a.s - b.s || peso[a.kind] - peso[b.kind])[0];
-      if (cur) chips += chip(cur.kind === 'tattoo' ? 'ink_pen' : 'play_arrow', 'Ahora', cur, `Quedan ${dur(cur.e - n)}`, 'on');
-      if (sig) chips += chip(sig.kind === 'tattoo' ? 'ink_pen' : 'schedule', 'Sigue', sig, `${sig.start} · en ${dur(sig.s - n)}`);
-      if (!cur && !sig) chips = `<p class="nc-libre">${con.length ? 'Ya no queda nada por hoy.' : 'Tienes el día libre.'}</p>`;
-    } else {
-      const p = vivos[0];
-      chips = p ? chip(p.kind === 'tattoo' ? 'ink_pen' : 'schedule', 'Empieza con', p, rango(p)) : `<p class="nc-libre">Nada con hora este día.</p>`;
+  const las = h => h.startsWith('01') ? 'la ' + h : 'las ' + h;
+  const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  // Hora en la que está parado el cielo: la que él eligió, la de verdad, o la del primer pendiente si es otro día
+  const minuto = (ds, its) => foco ?? (ds === hoy() ? ahora() : its.find(i => i.start && !i.pausa)?.s ?? 720);
+  const activos = (its, m) => its.filter(i => i.start && !i.pausa && i.s <= m && m < i.e).sort((a, b) => peso[a.kind] - peso[b.kind] || b.s - a.s);
+  function chips(ds, its) {
+    const con = its.filter(i => i.start), vivos = con.filter(i => !i.pausa), esHoy = ds === hoy(), n = ahora(), ic = (i, otro) => i.kind === 'tattoo' ? 'ink_pen' : otro;
+    if (foco === null && !esHoy) { const p = vivos[0]; return p ? chip(ic(p, 'schedule'), 'Empieza con', p, rango(p)) : '<p class="nc-libre">Nada con hora este día.</p>'; }
+    const m = foco ?? n, act = activos(its, m), cur = act[0], sig = vivos.filter(i => i.s > m).sort((a, b) => a.s - b.s || peso[a.kind] - peso[b.kind])[0];
+    if (foco === null) {
+      if (!cur && !sig) return `<p class="nc-libre">${con.length ? 'Ya no queda nada por hoy.' : 'Tienes el día libre.'}</p>`;
+      return (cur ? chip(ic(cur, 'play_arrow'), 'Ahora', cur, `Quedan ${dur(cur.e - n)}`, 'on') : '') + (sig ? chip(ic(sig, 'schedule'), 'Sigue', sig, `${sig.start} · en ${dur(sig.s - n)}`) : '');
     }
-    // La aguja de la hora es el sol de 6:30 a 18:30 y la luna el resto
-    const h = n / 60, dia = h >= 6.5 && h < 18.5, astro = X(n);
-    const noche = X(19.4 * 60), alba = X(6 * 60);
-    const estrellas = ESTRELLAS.map((s, i) => { const der = i % 5 !== 0 || alba < 4, x = der ? noche + s.x * (100 - noche) : s.x * alba * .8; return `<i class="${s.r > 2 ? 'b' : ''}" style="left:${x.toFixed(1)}%;top:${(4 + s.y * 62).toFixed(1)}%;--r:${s.r}px;--n:${2.6 + i * 29 % 13 * .32}s;--d:${i * 17 % 23 * .31}s"></i>`; }).join('');
-    const motas = Array.from({length: 9}, (_, i) => `<i class="mota" style="left:${(X(7.4 * 60) + (X(18 * 60) - X(7.4 * 60)) * (i * 5 % 9 + .5) / 9).toFixed(1)}%;top:${58 + i * 31 % 37}%;--n:${8 + i * 7 % 5 * 1.3}s;--d:${i * 2.7}s"></i>`).join('');
-    // Estrellas fugaces: nacen en la parte de la noche; si ya es de noche pasan más seguido
-    const fugaces = [[88, 8, 0], [97, 26, 5.4], [80, 15, 11.7]].map(([x, y, d]) => `<b style="left:${x}%;top:${y}%;--d:${d}s"></b>`).join('');
+    const k = esHoy && cur && cur.e <= n ? `Ya pasó · ${hm(Math.round(m))}` : `A ${las(hm(Math.round(m)))}`;
+    return (cur ? chip(ic(cur, 'event'), k, cur, rango(cur) + (act.length > 1 ? ` · y ${act.length - 1} más` : ''), 'on')
+      : `<div class="nc-chip nc-hueco"><i>${ms(m >= 390 && m < 1110 ? 'sunny' : 'bedtime')}</i><span><small>${k}</small><b>Libre</b><em>${sig ? `Hasta ${las(sig.start)}` : 'Lo que queda del día'}</em></span></div>`)
+      + (sig ? chip(ic(sig, 'schedule'), 'Después', sig, rango(sig)) : '');
+  }
+  function cielo(ds, its) {
+    const d = parse(ds), esHoy = ds === hoy(), n = ahora(), con = its.filter(i => i.start), X = m => Math.max(0, Math.min(100, m / 14.4));
+    const cuenta = [[its.filter(i => i.kind === 'tattoo').length, 'cita', 'citas'], [its.filter(i => i.kind === 'evento').length, 'evento', 'eventos'], [its.filter(i => i.kind === 'rutina').length, 'bloque', 'bloques']].filter(c => c[0]).map(c => plural(...c)).join(' · ');
     const seg = i => `<button type="button" class="nc-seg k-${i.kind}${i.pausa ? ' pausa' : ''}${esHoy && i.e <= n ? ' ido' : ''}" ${attrs(i)} style="left:${X(i.s).toFixed(2)}%;width:${(X(i.e) - X(i.s)).toFixed(2)}%;--c:${i.color}" title="${esc(`${rango(i)} · ${i.title}`)}" aria-label="${esc(`${rango(i)}, ${i.title}`)}">${i.kind === 'rutina' ? '' : `<span>${esc(i.title)}</span>`}</button>`;
-    const horas = [6, 9, 12, 15, 18, 21].filter(x => x > h0).map(x => `<span style="left:${X(x * 60).toFixed(2)}%">${x}:00</span>`).join('');
-    return `<section class="nc-cielo${esHoy && !dia ? ' es-noche' : ''}" style="--alba:${X(6.7 * 60).toFixed(1)}%;--dia:${X(12.5 * 60).toFixed(1)}%;--ocaso:${X(18.4 * 60).toFixed(1)}%;--noche:${X(21 * 60).toFixed(1)}%" aria-label="${esc(cap(fmt(d, {weekday: 'long', day: 'numeric', month: 'long'})))}">
-      <div class="nc-vivo" aria-hidden="true"><i class="alba"></i><i class="ocaso"></i>${motas}</div><div class="nc-estrellas" aria-hidden="true">${estrellas}${fugaces}</div>
+    const horas = [3, 6, 9, 12, 15, 18, 21].map(x => `<span style="left:${X(x * 60).toFixed(2)}%">${x}:00</span>`).join('');
+    return `<section class="nc-cielo${ls.get('nh.cal.astro') ? '' : ' nuevo'}" data-ahora="${esHoy ? n : ''}" aria-label="${esc(cap(fmt(d, {weekday: 'long', day: 'numeric', month: 'long'})))}">
+      ${NovaCielo.FONDO}
       <div class="nc-c-top">
         <div class="nc-fecha"><span>${esHoy ? 'Hoy' : ds === localDateStr(add(new Date(), 1)) ? 'Mañana' : ds === localDateStr(add(new Date(), -1)) ? 'Ayer' : d.getFullYear()}</span><h2>${cap(fmt(d, {weekday: 'long'}))} ${d.getDate()}</h2><p>${cap(fmt(d, {month: 'long'}))}${cuenta ? ` · ${cuenta}` : ''}</p></div>
-        <div class="nc-chips">${chips}</div>
+        <div class="nc-chips">${chips(ds, its)}</div>
       </div>
       <div class="nc-linea">
         <div class="nc-carril ev">${con.filter(i => i.kind !== 'rutina').map(seg).join('')}</div>
         <div class="nc-carril ru">${con.filter(i => i.kind === 'rutina').map(seg).join('')}</div>
-        ${esHoy ? `<i class="nc-aguja ${dia ? 'sol' : 'luna'}" style="left:${astro.toFixed(2)}%"></i>` : ''}
+        ${esHoy ? `<i class="nc-marca" style="left:${X(n).toFixed(2)}%" hidden></i>` : ''}
+        <div class="nc-astro" role="slider" tabindex="0" aria-label="Recorrer el día" aria-valuemin="0" aria-valuemax="1439">${NovaCielo.ASTRO}</div>
         <div class="nc-horas" aria-hidden="true">${horas}</div>
       </div>
     </section>`;
+  }
+
+  /* ── Recorrer el día: el sol o la luna se agarra y el cielo, los avisos y las filas lo siguen ── */
+  function pintaHora(v, its, mover) {
+    const c = v.querySelector('.nc-cielo'); if (!c) return;
+    const ds = cursor(); its = its || items(ds);
+    const m = minuto(ds, its), act = foco === null ? [] : activos(its, Math.round(m)), a = c.querySelector('.nc-astro');
+    NovaCielo.aplicar(c, m);
+    c.classList.toggle('lejos-de-ahora', foco !== null);
+    const marca = c.querySelector('.nc-marca'); if (marca) marca.hidden = foco === null;
+    a.setAttribute('aria-valuenow', Math.round(m)); a.setAttribute('aria-valuetext', `${hm(Math.round(m))}${act[0] ? `, ${act[0].title}` : ''}`);
+    c.querySelector('.nc-hora').textContent = hm(Math.round(m));
+    c.classList.toggle('al-borde', m > 990);
+    if (!mover) { marcar(v, act); return; }
+    const caja = c.querySelector('.nc-chips'), html = chips(ds, its), quien = [...act.map(i => i.id), html.match(/Después[\s\S]*/)?.[0].length].join('|');
+    if (caja.dataset.html !== html) {
+      const cambia = caja.dataset.quien !== undefined && caja.dataset.quien !== quien;
+      caja.innerHTML = html; caja.dataset.html = html; caja.dataset.quien = quien;
+      if (cambia) { if (arrastre) haptic('tap'); if (!quieto.matches) [...caja.children].forEach((x, i) => x.animate([{opacity: .25, transform: 'translateY(5px) scale(.985)'}, {opacity: 1, transform: 'none'}], {duration: 260, delay: i * 40, easing: 'cubic-bezier(.2,.8,.2,1)'})); }
+    }
+    marcar(v, act);
+  }
+  const quieto = matchMedia('(prefers-reduced-motion:reduce)');
+  function marcar(v, act) {
+    const ids = new Set(act.map(i => i.src + i.id));
+    v.querySelectorAll('.nc-linea [data-it],.nc-turnos [data-it]').forEach(b => b.classList.toggle('foco', ids.has(b.dataset.it + b.dataset.id)));
+  }
+  function irA(v, m, its) { foco = Math.max(0, Math.min(1439, m)); tocado = Date.now(); pintaHora(v, its, true); }
+  // Al soltar regresa a la hora de verdad (otro día: a lo primero que tiene), recorriendo el cielo y no de golpe
+  function volver(v) {
+    cancelAnimationFrame(vuelta); if (foco === null) return;
+    const de = foco, its = items(cursor()); foco = null; const a = minuto(cursor(), its); foco = de;
+    const t0 = performance.now(), largo = quieto.matches ? 0 : Math.min(1300, 450 + Math.abs(a - de) * 1.1);
+    const cuadro = t => {
+      const k = largo ? Math.max(0, Math.min(1, (t - t0) / largo)) : 1;
+      if (!v.isConnected) return;
+      if (k >= 1) { foco = null; last = ''; pendiente = false; render(); return; }
+      foco = de + (a - de) * (k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2); pintaHora(v, its, true); vuelta = requestAnimationFrame(cuadro);
+    };
+    vuelta = requestAnimationFrame(cuadro);
+  }
+  function agarrar(v) {
+    let cuadro = 0;
+    const minutoEn = x => Math.round((x - arrastre.dx - arrastre.r.left) / arrastre.r.width * 288) * 5;
+    v.addEventListener('pointerdown', e => {
+      const c = e.target.closest('.nc-cuerpo'); if (!c || e.button) return;
+      cancelAnimationFrame(vuelta); e.preventDefault(); c.setPointerCapture(e.pointerId);
+      const r = v.querySelector('.nc-linea').getBoundingClientRect(), its = items(cursor());
+      arrastre = {id: e.pointerId, r, dx: e.clientX - (r.left + minuto(cursor(), its) / 1440 * r.width), its, x0: e.clientX, movio: false};
+      v.querySelector('.nc-cielo').classList.add('agarrado'); haptic('select'); c.parentElement.focus({preventScroll: true});
+    });
+    v.addEventListener('pointermove', e => {
+      if (!arrastre || e.pointerId !== arrastre.id) return;
+      if (!arrastre.movio) { if (Math.abs(e.clientX - arrastre.x0) < 3) return; arrastre.movio = true; ls.set('nh.cal.astro', '1'); v.querySelector('.nc-cielo').classList.remove('nuevo'); }
+      arrastre.x = e.clientX;
+      if (!cuadro) cuadro = requestAnimationFrame(() => { cuadro = 0; if (arrastre?.x !== undefined) irA(v, minutoEn(arrastre.x), arrastre.its); });
+    });
+    const fin = e => {
+      if (!arrastre || e.pointerId !== arrastre.id) return;
+      cancelAnimationFrame(cuadro); cuadro = 0;
+      if (arrastre.movio && e.type === 'pointerup') irA(v, minutoEn(e.clientX), arrastre.its);
+      arrastre = null; v.querySelector('.nc-cielo')?.classList.remove('agarrado');
+      if (foco !== null) volver(v); else if (pendiente) render();
+      pendiente = false;
+    };
+    v.addEventListener('pointerup', fin); v.addEventListener('pointercancel', fin); v.addEventListener('lostpointercapture', fin);
+    v.addEventListener('keydown', e => {
+      if (!e.target.classList?.contains('nc-astro')) return;
+      const m = Math.round(minuto(cursor(), items(cursor()))), a = {ArrowLeft: m - 15, ArrowDown: m - 15, ArrowRight: m + 15, ArrowUp: m + 15, PageDown: m - 60, PageUp: m + 60, Home: 0, End: 1439}[e.key];
+      if (e.key === 'Escape' && foco !== null) { e.preventDefault(); volver(v); }
+      if (a === undefined) return; e.preventDefault(); cancelAnimationFrame(vuelta); irA(v, a);
+    });
+    v.addEventListener('focusout', e => { if (e.target.classList?.contains('nc-astro') && !arrastre && e.target.isConnected) volver(v); });
   }
 
   /* ── Día: los tres turnos ── */
@@ -259,6 +334,7 @@
   const alHilo = v => v.querySelector('.nc-cielo')?.style.setProperty('--ya', -(performance.now() / 1000).toFixed(2) + 's');
   function render() {
     const ct = document.getElementById('content'); if (!ct) return;
+    if (arrastre) { if (ct.querySelector(':scope > .nc-view')) { pendiente = true; return; } soltar(); }   // mientras arrastra no se cambia nada bajo el dedo
     const viva = ct.querySelector(':scope > .nc-view'), html = cabecera() + (view === 'dia' ? vistaDia() : view === 'semana' ? vistaSemana() : vistaMes());
     if (viva && html === last) return;
     state.calSelectedDay = cursor(); last = html;
@@ -267,12 +343,12 @@
       viva.innerHTML = html; ct.scrollTop = y;
       const b = viva.querySelector('.nc-sem-b'); if (b && x !== undefined) b.scrollTop = x;
       if (foco) viva.querySelector(foco)?.focus({preventScroll: true});
-      alHilo(viva);
+      alHilo(viva); pintaHora(viva);
     } else {
       ct.style.padding = '28px'; scrolled = ''; ct.replaceChildren();
-      const v = document.createElement('div'); v.className = 'np-view nc-view'; v.id = 'calView'; v.innerHTML = html; alHilo(v);
+      const v = document.createElement('div'); v.className = 'np-view nc-view'; v.id = 'calView'; v.innerHTML = html; alHilo(v); pintaHora(v); agarrar(v);
       v.addEventListener('click', click);
-      v.addEventListener('touchstart', e => { toque = e.target.closest('.nc-tira,.nc-cielo,.nc-mes-g') ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null; }, {passive: true});
+      v.addEventListener('touchstart', e => { toque = !e.target.closest('.nc-astro') && e.target.closest('.nc-tira,.nc-cielo,.nc-mes-g') ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null; }, {passive: true});
       v.addEventListener('touchend', e => {
         if (!toque) return; const dx = e.changedTouches[0].clientX - toque.x, dy = e.changedTouches[0].clientY - toque.y, tira = e.target.closest('.nc-tira'); toque = null;
         if (Math.abs(dx) < 55 || Math.abs(dy) > 40) return;
@@ -285,7 +361,7 @@
     scrolled = view;
   }
   let toque = null;
-  const clave = el => { if (!el || !el.closest?.('.nc-view')) return ''; for (const a of ['v', 'paso', 'dia', 'rut']) if (a in el.dataset) return `[data-${a}="${el.dataset[a]}"]`; return ''; };
+  const clave = el => { if (!el || !el.closest?.('.nc-view')) return ''; if (el.classList.contains('nc-astro')) return '.nc-astro'; for (const a of ['v', 'paso', 'dia', 'rut']) if (a in el.dataset) return `[data-${a}="${el.dataset[a]}"]`; return ''; };
   function mover(n) {
     if (!n) elegir(null);
     else if (view === 'mes') { const d = parse(cursor()), t = new Date(d.getFullYear(), d.getMonth() + n, 1, 12), h = new Date(); elegir(t.getMonth() === h.getMonth() && t.getFullYear() === h.getFullYear() ? null : localDateStr(t)); }
@@ -293,7 +369,7 @@
     render();
   }
   function ver(v) {
-    view = v; ls.set('nh.cal.view', v); scrolled = '';
+    view = v; soltar(); ls.set('nh.cal.view', v); scrolled = '';
     const el = document.querySelector('.nc-view'); render();
     if (el && !matchMedia('(prefers-reduced-motion:reduce)').matches) [...el.children].slice(2).forEach(c => c.animate([{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)'}));
   }
@@ -333,7 +409,10 @@
     else if ((b = q('[data-col]'))) nuevoEvento(b.dataset.col, Math.floor((ev.clientY - b.getBoundingClientRect().top) / HORA_PX) + +b.parentElement.dataset.h0);
     else if ((b = q('summary'))) { if (estrecho.matches) abiertos[b.parentElement.dataset.t] = !b.parentElement.open; else ev.preventDefault(); }
   }
-  const refrescar = () => { if (!document.hidden && document.querySelector('.nc-view')) render(); };
+  const refrescar = () => {
+    const v = document.querySelector('.nc-view'); if (document.hidden || !v) return;
+    if (foco === null || arrastre) render(); else if (Date.now() - tocado > 20000) volver(v);   // lo movió con el teclado y ahí lo dejó
+  };
   setInterval(refrescar, 30000);                                   // el sol, «Ahora» y «Sigue» avanzan solos
   document.addEventListener('visibilitychange', refrescar);
   estrecho.addEventListener?.('change', refrescar);

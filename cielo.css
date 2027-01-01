@@ -1,0 +1,126 @@
+/* ════════════════════════════════════════════════════════════════════
+   NOVA HUB · El cielo del calendario (cielo.js)
+   Una capa por momento del día; cielo.js las funde según la hora.
+   --x y --alto = dónde va el astro · --c1/--c2/--halo = su color a esa hora
+   ════════════════════════════════════════════════════════════════════ */
+.nc-cielo{--pad:24px;--sube:36px;--sol:38px;--alba:8.9%;--dia:39.5%;--ocaso:70.5%;--noche:84.2%;
+  position:relative;isolation:isolate;overflow:hidden;border-radius:var(--lg-r-xl,24px);min-height:286px;display:flex;flex-direction:column;justify-content:space-between;gap:calc(var(--sube) + 40px);padding:22px var(--pad) 12px;color:#fff;background:#080c22;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.1),var(--np-shadow);touch-action:pan-y}
+.nc-cielo::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,10,32,.40),rgba(6,10,32,.10) 46%,rgba(6,10,32,.62)),linear-gradient(90deg,rgba(6,10,32,.42),transparent 56%);opacity:var(--velo,1);pointer-events:none}
+.nc-cielo::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.1);pointer-events:none}
+.nc-estrellas,.nc-fondo,.nc-fondo>*{position:absolute;inset:0;pointer-events:none}
+.nc-estrellas{z-index:-1}.nc-fondo{z-index:-2;container-type:inline-size;overflow:hidden;border-radius:inherit}
+
+/* ── Los momentos ── */
+.e-noche{background:radial-gradient(70% 90% at 62% 118%,rgba(38,40,104,.75),transparent),linear-gradient(180deg,#020309,#060819 52%,#0c0f2c)}
+.e-madrugada{background:radial-gradient(50% 112% at 5% 108%,#ffdca4,#ff9a70 16%,rgba(208,88,128,.85) 36%,rgba(108,66,156,.5) 60%,transparent 82%),linear-gradient(180deg,#040613,#0a0f30 52%,#1a1c50)}
+.e-amanecer{background:radial-gradient(44% 104% at 27% 114%,#fff3c8,#ffc77c 17%,#fb9069 38%,rgba(222,104,138,.66) 60%,transparent 84%),linear-gradient(180deg,#22408f,#6567b8 40%,#cf7f9f 74%,#f6a07c)}
+.e-manana{background:radial-gradient(46% 96% at 38% 116%,rgba(255,240,196,.95),rgba(255,222,166,.5) 38%,transparent 72%),linear-gradient(180deg,#2672ca,#4f9fe4 50%,#9ccdf0)}
+.e-mediodia{background:radial-gradient(80% 90% at 50% 120%,rgba(190,232,255,.75),transparent 74%),linear-gradient(180deg,#0f5cbd,#2a87e0 52%,#63b3ee)}
+.e-tarde{background:radial-gradient(56% 112% at 69% 114%,#ffe6a6,#fbc06a 26%,rgba(247,172,104,.62) 52%,transparent 82%),linear-gradient(180deg,#2c70c2,#6499cf 44%,#cfae92 84%,#efb277)}
+.e-atardecer{background:radial-gradient(48% 112% at 75.5% 112%,#ffe391,#ffae50 15%,#fb7143 34%,rgba(222,70,92,.8) 57%,transparent 84%),linear-gradient(180deg,#22357f,#64459a 36%,#c95577 70%,#f37d4c)}
+/* El cielo original, sin tocar */
+.e-crepusculo{background:
+    radial-gradient(30% 78% at var(--alba) 104%,#ffc27a,rgba(246,128,110,.82) 34%,rgba(150,96,170,.36) 66%,transparent),
+    radial-gradient(34% 92% at var(--ocaso) 104%,#ffb458,rgba(240,98,84,.88) 34%,rgba(134,62,146,.44) 66%,transparent),
+    linear-gradient(90deg,#0c1236,#2b4a94 calc(var(--alba) + 1%),#3f93df var(--dia),#3a63b4 calc(var(--ocaso) - 7%),#1a2160 var(--noche),#0a1030)}
+.e-crepusculo i{position:absolute;inset:0;opacity:0}
+.e-anochecer{background:radial-gradient(46% 96% at 82% 114%,rgba(206,88,148,.95),rgba(128,60,166,.78) 34%,transparent 74%),radial-gradient(52% 84% at 14% 112%,rgba(58,76,206,.72),transparent 72%),linear-gradient(180deg,#080a26,#1a1854 48%,#3a2878)}
+
+/* ── Estrellas, vía láctea, luz del astro ── */
+.nc-estrellas i{position:absolute;width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:#fff;opacity:.75}
+.nc-estrellas b{position:absolute;opacity:0}
+.nc-fondo .nc-via{inset:-6%;background:url(cielo/via.webp) center/cover;translate:calc((50 - var(--x))*.16px) 0}
+.nc-est-x{translate:calc((50 - var(--x))*.34px) 0}
+.nc-est-x i{position:absolute;inset:0 -20px}
+.nc-luz{--d:520px;width:var(--d);height:var(--d);inset:auto auto calc(80px - var(--d)/2) calc(var(--pad) - var(--d)/2)!important;translate:calc((100cqi - 2*var(--pad))*var(--x)/100) calc(var(--alto)*var(--sube)*-1);border-radius:50%;background:radial-gradient(closest-side,var(--halo),transparent);opacity:calc(.46 - var(--luna)*.24)}
+
+/* ── Nubes: la máscara trae la forma; el color lo pone la hora ── */
+.nc-nubes span,.nc-nubes i,.nc-cirros i{position:absolute;display:block}
+.nc-nubes i,.nc-cirros i{top:0;left:0;height:100%;width:calc(100% + var(--an));-webkit-mask:var(--forma) 0 0/var(--an) 100% repeat-x;mask:var(--forma) 0 0/var(--an) 100% repeat-x}
+.nc-nubes i:first-child{--forma:url(cielo/nubes.webp);background:linear-gradient(180deg,var(--nl),var(--nb) 62%)}
+.nc-nubes i:last-child{--forma:url(cielo/nubes-luz.webp);background:var(--nl)}
+.nc-nubes .lejos{--an:600px;left:0;right:0;top:12%;height:141px;opacity:.6;translate:calc((50 - var(--x))*.5px) 0}
+.nc-nubes .cerca{--an:1060px;left:0;right:0;bottom:30px;height:232px;opacity:.9;translate:calc((50 - var(--x))*1.1px) 0}
+.nc-nubes span{width:calc(100% + 120px);margin-left:-60px}
+.nc-cirros{translate:calc((50 - var(--x))*.3px) 0;left:-30px!important;right:-30px!important}
+.nc-cirros i{--an:1180px;--forma:url(cielo/cirros.webp);background:var(--cc);opacity:.62}
+.nc-motas i{position:absolute;opacity:0}
+
+/* ── El astro ── */
+.nc-view .nc-astro,.nc-view .nc-astro:focus-visible{outline:0!important}
+.nc-astro{position:absolute;z-index:3;top:0;bottom:20px;left:calc(var(--x)*1%);width:0;pointer-events:none;--y:calc(-20px - var(--alto)*var(--sube))}
+.nc-hilo{position:absolute;left:-1px;top:calc(var(--y) + var(--sol)/2 - 4px);bottom:0;width:2px;border-radius:2px;background:linear-gradient(180deg,var(--c1),rgba(255,255,255,.95) 60%)}
+.nc-cuerpo{position:absolute;left:calc(var(--sol)/-2);top:calc(var(--y) - var(--sol)/2);width:var(--sol);height:var(--sol);display:block;pointer-events:auto;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:scale .28s var(--np-ease,ease)}
+.nc-cuerpo::before{content:'';position:absolute;inset:-18px -14px -4px;border-radius:26px}
+.nc-cuerpo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.nc-sombra{fill:rgba(40,38,96,.55);stroke:rgba(255,255,255,.2);stroke-width:.5;opacity:var(--luna)}
+.nc-crateres{fill:#8d95c9;opacity:calc(var(--luna)*.34)}
+.nc-halo,.nc-rayos{position:absolute;inset:-130%;border-radius:50%;pointer-events:none}
+.nc-halo{background:radial-gradient(closest-side,var(--halo) 22%,transparent);opacity:calc(.72 - var(--luna)*.22)}
+.nc-rayos{inset:-95%;opacity:calc((1 - var(--luna))*.62);background:repeating-conic-gradient(from 0deg,transparent 0 9deg,var(--c1) 15deg,transparent 21deg 30deg);-webkit-mask:radial-gradient(closest-side,transparent 36%,#000 40%,transparent 82%);mask:radial-gradient(closest-side,transparent 36%,#000 40%,transparent 82%)}
+.nc-cuerpo:hover{scale:1.08}.agarrado .nc-cuerpo{scale:1.2;cursor:grabbing}
+.nc-astro:focus-visible .nc-cuerpo svg{outline:2px solid #fff;outline-offset:4px;border-radius:50%}
+.nc-flechas{position:absolute;inset:0;opacity:0;transition:opacity .25s;pointer-events:none}
+.nc-flechas::before,.nc-flechas::after{content:'';position:absolute;top:50%;width:7px;height:7px;margin-top:-4px;border:solid #fff;border-width:2px 2px 0 0;filter:drop-shadow(0 1px 3px rgba(6,10,32,.7))}
+.nc-flechas::before{left:-15px;transform:rotate(-135deg)}.nc-flechas::after{right:-15px;transform:rotate(45deg)}
+.nc-cielo:not(.lejos-de-ahora,.agarrado) :is(.nc-cuerpo:hover .nc-flechas),.nuevo:not(.lejos-de-ahora,.agarrado) .nc-flechas{opacity:.95}
+.nc-hora{position:absolute;left:calc(var(--sol)/2 + 13px);top:calc(var(--y) - 15px);padding:0 11px;border-radius:999px;background:rgba(8,12,36,.66);border:1px solid rgba(255,255,255,.22);font-size:.92rem;font-weight:700;line-height:28px;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;transform:scale(.85);transform-origin:0 50%;transition:opacity .2s,transform .25s var(--np-ease,ease)}
+.al-borde .nc-hora{left:auto;right:calc(var(--sol)/2 + 13px);transform-origin:100% 50%}
+.lejos-de-ahora .nc-hora,.agarrado .nc-hora{opacity:1;transform:none}
+.nc-cielo .nc-horas span{opacity:.92;text-shadow:0 1px 5px rgba(6,10,32,.75)}
+.nc-cielo .nc-fecha{text-shadow:0 1px 3px rgba(6,10,32,.35),0 1px 14px rgba(6,10,32,.6)}
+.nc-marca{position:absolute;z-index:2;top:-3px;bottom:20px;width:2px;margin-left:-1px;border-radius:2px;background:rgba(255,255,255,.6);pointer-events:none}
+.nc-marca[hidden]{display:none}
+.nc-linea .foco{box-shadow:0 0 0 2px #fff,0 0 16px rgba(255,255,255,.45);opacity:1;z-index:1}
+.nc-it.foco{opacity:1;box-shadow:inset 0 0 0 1.5px var(--c),0 8px 22px -14px var(--c);background:var(--tinte-h)}
+.nc-it.foco.k-tattoo{background:linear-gradient(135deg,#f0244f,#b50f33);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 10px 26px -12px #dc143c}
+.nc-hueco{cursor:default}.nc-chip.nc-hueco>i{background:rgba(255,255,255,.2)}
+.nc-chips{min-height:58px;align-items:flex-start}
+.agarrado,.agarrado *{-webkit-user-select:none;user-select:none}
+
+@media(max-width:760px){
+  .nc-cielo{--pad:16px;--sube:28px;--sol:36px;min-height:0;gap:calc(var(--sube) + 46px);padding:17px var(--pad) 9px;border-radius:22px}
+  .nc-luz{--d:400px}
+  .nc-nubes .lejos{--an:470px;height:110px;top:6%}.nc-nubes .cerca{--an:800px;height:180px;bottom:24px}
+  .nc-cirros i{--an:860px}
+}
+@media(prefers-reduced-motion:no-preference){
+  /* --ya = lo que lleva corriendo (calendario.js), para que al repintarse siga donde iba */
+  .nc-estrellas{animation:nc-deriva 70s ease-in-out var(--ya,0s) infinite alternate}
+  @keyframes nc-deriva{to{transform:translate(-9px,5px)}}
+  .nc-estrellas i{animation:nc-brillo var(--n) ease-in-out calc(var(--ya,0s) - var(--d)) infinite}
+  @keyframes nc-brillo{0%,100%{opacity:.95;transform:scale(1.25)}45%{opacity:.12;transform:scale(.6)}70%{opacity:.6;transform:scale(.9)}}
+  /* las grandes destellan en cruz */
+  .nc-estrellas .b::before,.nc-estrellas .b::after{content:'';position:absolute;left:50%;top:50%;width:24px;height:1.5px;margin:-.75px 0 0 -12px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:nc-destello calc(var(--n)*2) ease-in-out calc(var(--ya,0s) - var(--d)) infinite}
+  .nc-estrellas .b::after{--g:90deg}
+  @keyframes nc-destello{0%,58%,100%{opacity:0;transform:rotate(var(--g,0deg)) scaleX(.2)}76%{opacity:1;transform:rotate(var(--g,0deg)) scaleX(1)}}
+  .nc-est-x i{animation:nc-titila 5.2s ease-in-out var(--ya,0s) infinite}
+  .nc-est-x i:nth-child(2){animation-duration:7.1s;animation-delay:calc(var(--ya,0s) - 2.4s)}
+  .nc-est-x i:nth-child(3){animation-duration:3.9s;animation-delay:calc(var(--ya,0s) - 1.3s)}
+  @keyframes nc-titila{50%{opacity:.3}}
+  .nc-via{animation:nc-via 90s ease-in-out var(--ya,0s) infinite alternate}
+  @keyframes nc-via{from{transform:scale(1)}to{transform:scale(1.09) rotate(1.4deg)}}
+  /* estrellas fugaces */
+  .nc-estrellas b{width:118px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,rgba(255,255,255,.5) 18%,transparent);transform-origin:0 50%;animation:nc-fugaz 19s linear calc(var(--ya,0s) - var(--d)) infinite}
+  .nc-estrellas b::before{content:'';position:absolute;left:-2px;top:-1.5px;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 9px 2px rgba(255,255,255,.8)}
+  .es-noche .nc-estrellas b{animation-duration:12s}
+  @keyframes nc-fugaz{0%,.5%{opacity:0;transform:rotate(-24deg) translateX(40px) scaleX(.2)}2.4%{opacity:1;transform:rotate(-24deg) translateX(-90px) scaleX(1)}6%,100%{opacity:0;transform:rotate(-24deg) translateX(-330px) scaleX(.7)}}
+  /* en el cielo original el amanecer y el atardecer respiran */
+  .e-crepusculo .alba{background:radial-gradient(30% 78% at var(--alba) 104%,rgba(246,128,110,.9),rgba(246,128,110,.6) 34%,rgba(150,96,170,.36) 66%,transparent);animation:nc-respira 9s ease-in-out var(--ya,0s) infinite}
+  .e-crepusculo .ocaso{background:radial-gradient(34% 92% at var(--ocaso) 104%,rgba(240,98,84,.9),rgba(240,98,84,.62) 34%,rgba(134,62,146,.44) 66%,transparent);animation:nc-respira 11s ease-in-out calc(var(--ya,0s) - 5s) infinite}
+  @keyframes nc-respira{0%,100%{opacity:0}50%{opacity:.42}}
+  /* de día pasan las nubes y suben motas de luz */
+  .nc-nubes i,.nc-cirros i{animation:nc-pasa 95s linear var(--ya,0s) infinite;will-change:transform}
+  .nc-nubes .lejos i{animation-duration:140s}.nc-cirros i{animation-duration:210s}
+  @keyframes nc-pasa{to{transform:translateX(calc(var(--an)*-1))}}
+  .nc-motas i{width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px rgba(255,255,255,.5);animation:nc-mota var(--n) linear calc(var(--ya,0s) - var(--d)) infinite}
+  @keyframes nc-mota{0%{opacity:0;transform:none}25%{opacity:.75;transform:translate(7px,-26px)}60%{opacity:.35;transform:translate(-5px,-64px)}100%{opacity:0;transform:translate(6px,-104px)}}
+  /* el astro: los rayos giran, el halo late */
+  .nc-rayos{animation:nc-gira 80s linear var(--ya,0s) infinite}
+  @keyframes nc-gira{to{transform:rotate(1turn)}}
+  .nc-halo{animation:nc-late 5s ease-in-out var(--ya,0s) infinite}
+  @keyframes nc-late{50%{transform:scale(1.14)}}
+  .nuevo .nc-flechas{animation:nc-pista 1.8s ease-in-out infinite}
+  @keyframes nc-pista{50%{transform:scaleX(1.22)}}
+}
