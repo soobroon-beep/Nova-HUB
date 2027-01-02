@@ -44,9 +44,9 @@
   let M = null, loading = null, open = false, busy = false, pos = {x: 0, y: 0}, lastAct = Date.now(), hist = [], typer = 0, lastBatch = null;
   const AV = () => mobile() ? {w: 176, h: 176} : {w: 232, h: 232};
   const AW = () => layer.clientWidth || innerWidth, AH = () => layer.clientHeight || innerHeight;
-  const tabbar = () => { // la barra inferior del celular (si está visible)
+  const tabbar = () => { // lo que va abajo en el celular: el botón «Menú» (o la barra)
     if (document.body.classList.contains('kb-open')) return null;
-    for (const id of ['tabbar']) { const t = document.getElementById(id); if (!t || t.classList.contains('tb-hide')) continue; const cs = getComputedStyle(t); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .2) continue; const r = t.getBoundingClientRect(); if (r.height && r.top < AH() - 10) return r; }
+    for (const id of ['tabbar', 'mcBoton']) { const t = document.getElementById(id); if (!t || t.classList.contains('tb-hide')) continue; if (id === 'mcBoton' && t.offsetHeight) return {left: t.offsetLeft, top: t.offsetTop, height: t.offsetHeight}; /* su lugar de siempre, aunque el menú lo tenga escondido */ const cs = getComputedStyle(t); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .2) continue; const r = t.getBoundingClientRect(); if (r.height && r.top < AH() - 10) return r; }
     return null; };
   const bottomGap = () => { const t = tabbar(); return t ? AH() - t.top + 8 : 0; };
   const createBtn = () => { // el botón (+) de crear en la PC (junto a la barra inferior flotante)
@@ -162,7 +162,7 @@
     [/color de acento|color de la app|cambiar (el )?color/, 'Color de acento', 'settings', SET('color de acento'), 'El color principal de toda la app.'],
     [/tema|apariencia|modo (claro|oscuro)/, 'Tema de la aplicación', 'settings', SET('tema de la aplicacion'), 'Claro u oscuro.'],
     [/widget/, 'Widgets del Dashboard', 'settings', SET('widgets del dashboard'), 'Qué tarjetas salen en tu Dashboard.'],
-    [/barra inferior|dock|pestanas/, 'Barra inferior', 'settings', SET('barra inferior'), 'Qué pestañas salen abajo y su color.'],
+    [/barra inferior|dock|pestanas|menu/, 'Menú y botón (+)', 'settings', SET('menu y boton'), 'Dónde están tus secciones en el celular y el color del botón (+).'],
     [/notificacion|avisos|push/, 'Notificaciones', 'settings', SET('notificaciones'), 'Avisos de recordatorios, también con la app cerrada.'],
     [/respaldo|backup|exportar|importar|json/, 'Datos y respaldo', 'settings', SET('datos'), 'Exporta o importa tu respaldo JSON.'],
     [/papelera|borrad/, 'Papelera', 'settings', SET('papelera'), 'Lo borrado se queda 5 días y lo puedes restaurar.'],

@@ -3140,6 +3140,7 @@ html:is([data-theme="light"]:not([data-studio="dark"]),[data-studio="light"]) :i
 <link rel="stylesheet" href="conexiones.css?v=1">
 <link rel="stylesheet" href="motion.css?v=3">
 <link rel="stylesheet" href="dictado.css?v=1">
+<link rel="stylesheet" href="menu-cel.css?v=1">
 </head>
 <body>
 
@@ -7041,6 +7042,7 @@ const getDockTabs = () => DOCK_DEFAULT;
     travel = 0;
     topbar.classList.remove('hide-topbar');
     tabbar?.classList.remove('tb-hide');
+    document.getElementById('mcBoton')?.classList.remove('chico');
     plus?.classList.remove('low');
   }
   function updateBars() {
@@ -7054,6 +7056,7 @@ const getDockTabs = () => DOCK_DEFAULT;
     if (Math.abs(travel) < 28) return;
     topbar.classList.toggle('hide-topbar', travel > 0);
     tabbar?.classList.toggle('tb-hide', travel > 0 && current > 140);
+    document.getElementById('mcBoton')?.classList.toggle('chico', travel > 0 && current > 140);
     plus?.classList.toggle('low', travel > 0 && current > 140);
   }
   content.addEventListener('scroll', () => {
@@ -8430,8 +8433,8 @@ const renderSettingsView=()=>{
         </div>
       `).join('')}
     </div>
-    <div class="settings-section"><h3>🧭 Barra inferior</h3>
-      <div class="settings-sub" style="margin-bottom:12px">El Dashboard está al inicio de la barra. El botón (+) crea un elemento en la sección abierta. Toca tu perfil para abrir Ajustes, ver todas las secciones o administrar tu sesión.</div>
+    <div class="settings-section"><h3>🧭 Menú y botón (+)</h3>
+      <div class="settings-sub" style="margin-bottom:12px">En el celular, todas tus secciones están en el botón «Menú», abajo a la izquierda; también se abre deslizando el dedo a la derecha. El botón (+) crea un elemento en la sección abierta.</div>
       <div class="settings-label" style="margin:4px 0 10px">Color del botón (+)</div>
       <div class="dock-colors" id="dockColors">${DOCK_COLORS.map(c => `<button type="button" class="dock-sw${((state.settings.dockColor||'app')===c.id)?' on':''}" data-dc="${c.id}" title="${c.name}" aria-label="${c.name}" style="background:${c.c}"></button>`).join('')}</div>
     </div>
@@ -10010,11 +10013,12 @@ if ('serviceWorker' in navigator) {
 <script src="cielo.js?v=1"></script>
 <script src="calendario.js?v=3"></script>
 <script src="lateral.js?v=2"></script>
+<script src="menu-cel.js?v=1"></script>
 <script src="conexiones.js?v=2"></script>
 <script src="apps.js?v=3"></script>
 <script src="widget-link.js?v=3"></script>
 <script src="zelda/zelda.js?v=2"></script>
-<script src="pixel.js?bento=11"></script>
+<script src="pixel.js?bento=12"></script>
 <script type="module">
 // Núcleo del briefing (el mismo archivo que usa el servidor de avisos)
 import * as B from './worker/briefing.mjs';
