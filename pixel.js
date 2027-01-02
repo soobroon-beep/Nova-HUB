@@ -68,7 +68,8 @@
     return {x: AW() - s.w - 36, y: clamp(AH() - Math.max(bottomGap(), 24) - s.h - 4, 0, AH() - s.h)}; // PC: abajo a la derecha, arriba de la barra
   }
   function placePeek() { // En la barra lateral en escritorio y sobre el dock en el celular.
-    const casa = document.getElementById('latZelda');
+    const casa = document.getElementById('latZelda'), cel = document.getElementById('mcZelda');
+    if (mobile() && cel) { if (fab.parentElement !== cel) cel.append(fab); return; }   // celular: vive en el menú, junto a claro/oscuro
     if (!mobile() && casa) { if (fab.parentElement !== casa) casa.append(fab); return; }
     const profile = document.getElementById('avatarEl');
     if (!mobile() && profile?.parentElement) {
@@ -331,7 +332,7 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
   const TIPS = {dashboard: ['¿Te digo qué tienes hoy?', '¿Qué tengo hoy?'], notes: ['¿Te resumo tus notas?', 'Resume mis notas más recientes'], projects: ['¿Te digo qué sigue en tus proyectos?', '¿Qué debería hacer primero en mis proyectos?'], reminders: ['¿Te creo un recordatorio?', 'Recuérdame mañana a las 10 '], calendar: ['¿Reviso tus citas de la semana?', '¿Qué citas y eventos tengo esta semana?'], habits: ['¿Vemos cómo vas con tus hábitos?', '¿Cómo voy con mis hábitos?']};
   let lastSec = '', lastTip = 0, tipTimer = 0;
   function maybeTip(sec) {
-    if (open || busy || CFG().tips === false || !TIPS[sec] || Date.now() - lastTip < 90000) return; const day = new Date().toDateString(); ls.tips = ls.tips || {}; if (ls.tips[sec] === day) return;
+    if (mobile() || open || busy || CFG().tips === false || !TIPS[sec] || Date.now() - lastTip < 90000) return; const day = new Date().toDateString(); ls.tips = ls.tips || {}; if (ls.tips[sec] === day) return;
     clearTimeout(tipTimer); tipTimer = setTimeout(() => { if (open || section() !== sec || document.hidden) return; ls.tips[sec] = day; store(); lastTip = Date.now(); placePeek(); tip.textContent = TIPS[sec][0]; tip.dataset.q = TIPS[sec][1]; tip.hidden = false; const r = fab.getBoundingClientRect(); const lat = fab.closest('#latZelda') && document.getElementById('novaFloatingDock').getBoundingClientRect().right; tip.style.left = (lat ? lat + 10 : clamp(r.left + r.width / 2 - 110, 8, AW() - 228)) + 'px'; tip.style.top = (lat ? r.top + 2 : fab.closest('#topbar') ? r.bottom + 6 : r.top - 46) + 'px'; fab.classList.add('peek-up'); setTimeout(() => { tip.hidden = true; fab.classList.remove('peek-up'); }, 6500); }, 3500);
   }
   tip.addEventListener('click', async () => { const q = tip.dataset.q; tip.hidden = true; fab.classList.remove('peek-up'); await show(false); ask(q); });
@@ -489,7 +490,7 @@ Para preguntas (¿qué tengo hoy?, resume, prioriza, busca…) responde en "repl
   function recolor() { const c = accent(); layer.style.setProperty('--px-acc', c); fab.style.setProperty('--px-acc', c); try { if (M) M.setColor(c); } catch {} }
   new MutationObserver(() => setTimeout(recolor, 50)).observe(document.documentElement, {attributes: true, attributeFilter: ['style', 'data-theme', 'class']});
   addEventListener('nh-pixel-cfg', recolor);
-  if (ls.open) setTimeout(() => show(false), 1800);
+  if (ls.open && !mobile()) setTimeout(() => show(false), 1800);   // en el celular solo sale cuando la llamas
   window.NovaPixel = {show, hide, ask, quick, headSVG, get open() { return open; }};
   window.dispatchEvent(new Event('novapixel-ready'));
 })();

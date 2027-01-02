@@ -23,7 +23,7 @@
   const menu = crea('nav', 'menuCel', '', `<div class="mc-in"><i class="mc-pil" aria-hidden="true"></i>
     <button type="button" class="mc-yo" aria-label="Tu cuenta"><span class="mc-foto" aria-hidden="true"></span><span class="mc-quien"><b></b><small><i></i><span></span></small></span></button>
     ${GRUPOS.map(([g, c, f]) => `<section class="mc-g"><h2>${g}</h2>${Object.entries(f).map(([v, n]) => fila(v, n, `var(--mc-c${c})`)).join('')}</section>`).join('')}
-    <div class="mc-pie">${fila('settings', 'Ajustes', 'var(--mc-dato)')}<button type="button" class="mc-o" data-tema></button><button type="button" class="mc-o" data-zelda aria-label="Hablar con Zelda"><img src="zelda/zelda-head.webp?v=1" alt="" width="46" height="46" decoding="async"></button></div></div>`);
+    <div class="mc-pie">${fila('settings', 'Ajustes', 'var(--mc-dato)')}<button type="button" class="mc-o" data-tema></button><span class="mc-o" id="mcZelda"></span></div></div>`);
   menu.setAttribute('aria-label', 'Todas las secciones');
   const boton = crea('button', 'mcBoton', '', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Menú</span>');
   boton.setAttribute('aria-label', 'Abrir el menú'); boton.setAttribute('aria-expanded', 'false'); boton.setAttribute('aria-controls', 'menuCel');
@@ -69,7 +69,7 @@
 
   /* ── movimiento ── */
   const ESC = .12, RADIO = 34;
-  let k = 0, abierto = false, viva = false, largo = 292, corre = null, zel = null, guardia = null;
+  let gestos = 0, k = 0, abierto = false, viva = false, largo = 292, corre = null, zel = null, guardia = null;
   const lim = (x, a, b) => Math.max(a, Math.min(b, x));
   const paso = (i, q) => `${((q - 1) * (18 + i * 4.5)).toFixed(2)}px 0`;   // las filas entran una tras otra
   const piezas = () => [   // [elemento, propiedades según k]
@@ -103,6 +103,9 @@
     v = v || para(); if (corre) para();
     abierto = !!a; boton.setAttribute('aria-expanded', abierto);
     vigila(abierto);
+    clearInterval(gestos);
+    if (abierto) { let i = 0; const z = () => menu.querySelector('zelda-bot')?.flash?.(['happy', 'wink', 'surprised', 'love'][i++ % 4], 1700); z(); gestos = setInterval(z, 4200); } else {   // te recibe contenta y va haciendo gestos mientras el menú está abierto
+       const p = $('acctPop'); if (p?.classList.contains('open')) { p.classList.remove('open'); p.inert = true; } }
     const fin = () => { corre = null; pinta(a); if (a) ct.inert = $('topbar').inert = true; else duerme(); };   // inert al final: recalcula toda la sección y frenaría el arranque
     if (quieto.matches) return fin();
     const q = resorte(a, v), duration = (q.length - 1) / 60 * 1000;
@@ -122,7 +125,8 @@
   /* ── toques ── */
   boton.addEventListener('click', () => { haptic('tap'); abrir(); });
   tapa.addEventListener('click', () => { if (abierto) cerrar(); });
-  let yendo = 0;
+  let yendo = 0, cuentaVista = false;
+  menu.addEventListener('pointerdown', () => { cuentaVista = !!$('acctPop')?.classList.contains('open'); }, true);
   menu.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !abierto) return;
     haptic('tap');
@@ -131,8 +135,8 @@
       // primero se mueve la marca; luego se arma la sección y, ya lista, la pantalla regresa
       yendo = setTimeout(() => { yendo = 0; side.querySelector(`.nav-item[data-view="${v}"]`)?.click(); requestAnimationFrame(() => requestAnimationFrame(cerrar)); }, quieto.matches ? 0 : 90);
     } else if ('tema' in b.dataset) { $('themeToggle')?.click(); pintaTema(); b.classList.remove('gira'); void b.offsetWidth; b.classList.add('gira'); }
-    else if ('zelda' in b.dataset) { cerrar(); setTimeout(() => document.querySelector('.px-peek')?.click(), 320); }
-    else { cerrar(); setTimeout(() => av?.click(), 320); }
+    else if (b.closest('#mcZelda')) cerrar();   // ella sale sola (pixel.js) mientras la pantalla regresa
+    else if (!cuentaVista) setTimeout(() => av?.click());   // tu cuenta se abre aquí mismo, debajo de tu nombre
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && abierto) cerrar(); });
 
@@ -172,8 +176,28 @@
   addEventListener('pointerup', suelta); addEventListener('pointercancel', suelta);
   addEventListener('click', e => { if (performance.now() < tragar) { e.preventDefault(); e.stopPropagation(); tragar = 0; } }, true);   // soltar el dedo no abre lo que había debajo
 
+  /* ── Inicio: el día y lo que sigue, en lugar del banner de arriba. Va dentro de la pantalla y se desliza con ella ── */
+  const hoyEl = crea('header', '', 'mc-hoy', '<h1></h1><button type="button"><i></i><span></span></button>');
+  hoyEl.lastElementChild.addEventListener('click', () => { haptic('tap'); side.querySelector('.nav-item[data-view="calendar"]')?.click(); });
+  const hora12 = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
+  function pintaHoy() {
+    const d = new Date(), f = d.toLocaleDateString('es-MX', {weekday: 'long', day: 'numeric', month: 'long'}).replace(',', ''), ya = d.toTimeString().slice(0, 5);
+    let A = []; try { A = NovaPro.datos.agendaToday(); } catch (_) {}
+    const s = A.find(x => x.time && x.time >= ya), t = !s && A.find(x => !x.time);
+    pon(hoyEl.firstElementChild, f[0].toUpperCase() + f.slice(1));
+    pon(hoyEl.querySelector('span'), s ? `${s.time.startsWith("01") || s.time.startsWith("13") ? "A la" : "A las"} ${hora12(s.time)}, ${s.title}` : t ? `Todo el día: ${t.title}` : A.length ? 'Ya no queda nada en tu agenda de hoy' : 'Nada agendado para hoy');
+    hoyEl.dataset.hay = (s || t)?.tattoo ? 'cita' : s || t ? 'si' : '';
+  }
+  function ponHoy() {
+    if (!cel.matches || vista() !== 'dashboard') { if (hoyEl.isConnected) hoyEl.remove(); return; }
+    if (ct.firstElementChild !== hoyEl) ct.prepend(hoyEl);
+    pintaHoy();
+  }
+  new MutationObserver(() => { if (ct.firstElementChild !== hoyEl || vista() !== 'dashboard') ponHoy(); }).observe(ct, {childList: true});
+  setInterval(() => { if (!document.hidden && hoyEl.isConnected) pintaHoy(); }, 20000);
+
   /* ── celular o PC ── */
-  function acomoda() { root.classList.toggle('con-mc', cel.matches); if (!cel.matches && viva) { para(); abierto = false; vigila(false); duerme(); } dispatchEvent(new Event('resize')); }
+  function acomoda() { root.classList.toggle('con-mc', cel.matches); ponHoy(); if (!cel.matches && viva) { para(); abierto = false; vigila(false); duerme(); } dispatchEvent(new Event('resize')); }
   cel.addEventListener('change', acomoda);
   let ancho = innerWidth; addEventListener('resize', () => { if (!viva || innerWidth === ancho) { ancho = innerWidth; return; } ancho = innerWidth; para(); largo = Math.round(Math.min(innerWidth * .72, 320)); menu.style.setProperty('--mc-ancho', largo - 6 + 'px'); pinta(abierto ? 1 : 0); marca(vista()); if (!abierto) duerme(); });
   new MutationObserver(() => { if (viva && !yendo) marca(vista(), true); }).observe(side, {subtree: true, attributes: true, attributeFilter: ['class']});

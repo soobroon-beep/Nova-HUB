@@ -13,6 +13,22 @@ html.con-mc[data-studio][data-studio] #tbPlus{width:58px;height:58px;bottom:calc
 html.con-mc .tb-plus.low{translate:none}
 html.con-mc #tabSheet{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 
+/* ── sin banner arriba: cada sección empieza con su propio título ── */
+html.con-mc #topbar{display:none!important}
+html.con-mc[data-studio][data-studio] #content{padding-top:18px!important}
+html.con-mc.mc-viva #acctPop{left:14px;right:auto;top:84px;transform-origin:top left;box-shadow:0 24px 60px -14px rgba(0,0,0,.65)}
+html.con-mc #acctPop [data-ap="settings"]{display:none!important}html.con-mc #acctPop .ap-who{border-top:0!important;padding-top:0!important;margin-top:0!important}   /* Ajustes ya está en el menú */
+.mc-hoy{flex:none;display:grid;gap:5px;justify-items:start;padding:2px 2px 0;animation:mcHoy .5s cubic-bezier(.2,.9,.25,1) backwards}
+.mc-hoy h1{margin:0;font:700 1.72rem/1.15 var(--lg-display,Roboto,sans-serif);letter-spacing:-.035em;color:var(--ink);text-wrap:balance}
+.mc-hoy button{display:flex;align-items:center;gap:8px;max-width:100%;min-height:30px;padding:0;border:0;background:none;color:var(--secondary);font:500 .94rem/1.3 var(--lg-font,Roboto,sans-serif);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mc-hoy button:active{opacity:.6}
+.mc-hoy span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc-hoy i{display:none;flex:none;width:8px;height:8px;border-radius:50%;background:var(--lg-tint)}
+.mc-hoy[data-hay="si"] i,.mc-hoy[data-hay="cita"] i{display:block;animation:mcLate 2.4s ease-in-out infinite}
+.mc-hoy[data-hay="cita"] i{background:#dc143c}
+@keyframes mcHoy{from{opacity:0;transform:translate3d(0,10px,0)}}
+@keyframes mcLate{50%{opacity:.35}}
+
 /* ── botón «Menú»: abajo a la izquierda, junto al pulgar; al bajar por la pantalla se encoge ── */
 html.con-mc #mcBoton{
   position:fixed;left:18px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:54;display:flex;align-items:center;height:58px;padding:0 17px;border-radius:29px;
@@ -34,7 +50,7 @@ html.mc-viva.mc-viva.mc-viva #main{   /* sólida: la lista no se transparenta */
   background:radial-gradient(38vmax 32vmax at 8% 4%,var(--lg-blob-a),transparent 70%),radial-gradient(34vmax 30vmax at 96% 10%,var(--lg-blob-b),transparent 70%),radial-gradient(40vmax 34vmax at 85% 96%,var(--lg-blob-c),transparent 70%),radial-gradient(30vmax 26vmax at 12% 92%,var(--lg-blob-d),transparent 70%),var(--paper)!important
 }
 html.mc-viva .mc-tapa{display:block;position:absolute;inset:0;z-index:300;padding:0;border:0;background:none;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
-html.mc-viva :is(#mcBoton,#tbPlus,.px-peek,.px-tip,.px-av,.px-bub){pointer-events:none!important}   /* sin «*»: obligaría a recalcular toda la app al abrir */
+html.mc-viva :is(#mcBoton,#tbPlus,.px-tip,.px-av,.px-bub){pointer-events:none!important}   /* sin «*»: obligaría a recalcular toda la app al abrir */
 
 /* ── la lista ── */
 html.mc-viva #menuCel{
@@ -69,7 +85,11 @@ html.mc-viva #menuCel{
 .mc-in .mc-o{flex:none;width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--mc-relleno);transition:transform .2s cubic-bezier(.2,.9,.25,1)}
 .mc-in .mc-o:active{transform:scale(.9)}
 .mc-o svg{width:22px;height:22px;fill:currentColor}
-.mc-o img{width:46px;height:46px;object-fit:cover;display:block}
+.mc-in #mcZelda{position:relative}
+#mcZelda .px-peek{position:absolute;inset:0;width:46px;height:46px;border-radius:50%;text-align:center}
+#mcZelda .px-peek-in{position:static;display:block;animation:none;transform:none!important}
+#mcZelda .px-peek .nph{width:46px;height:46px;display:block}
+html.con-mc .px-layer>:is(.px-peek,.px-tip){display:none!important}   /* en el celular Zelda vive en el menú, no flotando sobre tus cosas */
 .mc-o.gira svg{animation:mcGira .5s cubic-bezier(.2,.9,.25,1)}
 @keyframes mcGira{from{transform:rotate(-90deg) scale(.5)}}
 @media(max-height:760px){   /* celular bajito: caben todas sin los títulos de grupo */
@@ -77,4 +97,4 @@ html.mc-viva #menuCel{
   .mc-g h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
   .mc-g+.mc-g{padding-top:7px;border-top:1px solid var(--mc-linea)}.mc-g{margin-bottom:7px}
 }
-@media(prefers-reduced-motion:reduce){.mc-pil.ya,#mcBoton span,.mc-o{transition:none}.mc-o.gira svg{animation:none}}
+@media(prefers-reduced-motion:reduce){.mc-hoy,.mc-hoy i{animation:none!important}.mc-pil.ya,#mcBoton span,.mc-o{transition:none}.mc-o.gira svg{animation:none}}
