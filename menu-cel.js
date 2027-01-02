@@ -44,7 +44,7 @@
       n('inbox', (state.inbox || []).length);
       n('reminders', (state.reminders || []).filter(x => !x.hecho && x.datetime && new Date(x.datetime) <= fin && (!x.notified || new Date(x.datetime) >= new Date())).length);
       n('projects', (state.projects || []).filter(p => (p.status || 'active') === 'active').length);
-      const h = state.habits || [], hoy = new Date().toISOString().split('T')[0];   // la misma fecha con la que Hábitos guarda cada día
+      const h = state.habits || [], hoy = localDateStr(new Date());   // la misma fecha con la que Hábitos guarda cada día
       if (h.length) r.habits = `${h.filter(x => (x.logs || []).includes(hoy)).length} de ${h.length}`;
       const c = gcal.tattooFor(localDateStr(new Date())).filter(e => !gcal.isTattooDone(e.id)).length; if (c) r.calendar = c === 1 ? '1 cita' : `${c} citas`;
     } catch (_) {}

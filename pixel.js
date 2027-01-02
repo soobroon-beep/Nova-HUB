@@ -203,7 +203,7 @@
     const evs = [...(d.events || []), ...(d.gcal || [])].filter(e => e && e.date && e.date >= today && new Date(e.date + 'T00:00:00') <= lim).sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || ''))).slice(0, 30)
       .map(e => ({titulo: e.title, fecha: e.date, hora: e.start || undefined, fin: e.end || undefined, tatuaje: H().isTattoo(e) || undefined, google: !!e.google || undefined}));
     const dow = now.getDay(), routines = (d.routines || []).filter(r => (r.repeatDays || []).map(Number).includes(dow)).map(r => `${r.start || ''}-${r.end || ''} ${r.title}`).slice(0, 12);
-    const isoToday = now.toISOString().split('T')[0];
+    const isoToday = today;
     const habits = (d.habits || []).slice(0, 20).map(h => ({nombre:h.name, hechoHoy:(h.logs || []).includes(isoToday)}));
     const diary = (d.diary || []).slice(-4).map(e => ({fecha: e.id ? ymd(new Date(+e.id)) : '', animo: e.mood, texto: cut(e.content, 220)}));
     return {ahora: `${today} ${p2(now.getHours())}:${p2(now.getMinutes())} (${DIAS[dow]})`, seccionAbierta: NAMES[section()] || section(), notas: notes, proyectos: projects, recordatorios: remOut, eventosProximos14dias: evs, horarioDeHoy: routines, habitos: habits, diarioReciente: diary};

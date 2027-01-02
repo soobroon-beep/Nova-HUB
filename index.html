@@ -3768,7 +3768,7 @@ const buildHeatmapGrid = (weeks, logsSet, moodMap) => {
   for (let i = 0; i < days + 7; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
     if (d > today) { cells += `<div class="heatmap-cell" data-lvl="0" style="visibility:hidden"></div>`; continue; }
-    const str = d.toISOString().split('T')[0];
+    const str = localDateStr(d);
     if (moodMap) {
       const mood = moodMap[str];
       const bg = mood ? MOOD_COLORS[mood] || 'var(--accent)' : null;
@@ -5673,7 +5673,7 @@ const NovaStudio = (() => {
     const days = Array.from({length:7}, (_, i) => {
       const date = new Date(today);
       date.setDate(date.getDate() - 6 + i);
-      const key = date.toISOString().slice(0,10);
+      const key = localDateStr(date);
       return {date, count:habits.reduce((n,h) => n + Number((h.logs || []).includes(key)), 0)};
     });
     const total = days.reduce((n,d) => n+d.count,0);
@@ -6788,7 +6788,7 @@ const getDockTabs = () => DOCK_DEFAULT;
   const getSummary = () => {
     const s = { pend: 0, hDone: 0, hTot: 0, rem: 0, citas: 0, notes: 0, projActive: 0 };
     try {
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = localDateStr(new Date());
       const end = new Date(); end.setHours(23, 59, 59, 999);
       s.pend = (state.projects || []).reduce((a, p) => a + (p.tasks || []).filter(t => !t.done).length, 0);
       const hs = state.habits || []; s.hTot = hs.length; s.hDone = hs.filter(x => (x.logs || []).includes(todayStr)).length;
@@ -7078,7 +7078,7 @@ const getDockTabs = () => DOCK_DEFAULT;
 const RING_C = 2 * Math.PI * 42;
 const _ringsPrev = {};
 const getRingData = () => {
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateStr(new Date());
   let tTot = 0, tDone = 0; const pcts = [];
   (state.projects || []).forEach(p => {
     const ts = p.tasks || []; const d = ts.filter(t => t.done).length;
@@ -7208,7 +7208,7 @@ const getDashboardHTML=()=>{
 ${W.briefing ? `<div id="dailyBriefingCard"></div>` : ''}
 ${W.focus ? `<div class="focus-card" id="focusCard"></div>` : ''}
 ${W.daySummary ? `<div id="daySummaryCard" style="background:linear-gradient(120deg,rgba(124,106,247,.14),rgba(56,189,248,.08));border:1px solid rgba(124,106,247,.25);border-radius:var(--card-r);flex-shrink:0"></div>` : ''}
-${W.stats ? `<div class="rings-card" id="ringsCard"></div><div class="stats-row"><div class="stat-card" style="--c:var(--accent)"><div class="label">Tareas hoy</div><div class="value" id="statTasks">0</div><div class="sub">pendientes</div><div class="icon">✅</div></div><div class="stat-card" style="--c:var(--green)"><div class="label">Proyectos</div><div class="value" id="statProjects">0</div><div class="sub">activos</div><div class="icon">🚀</div></div><div class="stat-card" style="--c:var(--yellow)"><div class="label">Notas</div><div class="value" id="statNotes">0</div><div class="sub">guardadas</div><div class="icon">🗒️</div></div><div class="stat-card" style="--c:var(--pink)"><div class="label">Hábitos</div><div class="value" id="statHabits">${(state.habits||[]).filter(h=>(h.logs||[]).includes(new Date().toISOString().split('T')[0])).length}/${(state.habits||[]).length}</div><div class="sub">completados hoy</div><div class="icon">🔥</div></div></div>` : ''}
+${W.stats ? `<div class="rings-card" id="ringsCard"></div><div class="stats-row"><div class="stat-card" style="--c:var(--accent)"><div class="label">Tareas hoy</div><div class="value" id="statTasks">0</div><div class="sub">pendientes</div><div class="icon">✅</div></div><div class="stat-card" style="--c:var(--green)"><div class="label">Proyectos</div><div class="value" id="statProjects">0</div><div class="sub">activos</div><div class="icon">🚀</div></div><div class="stat-card" style="--c:var(--yellow)"><div class="label">Notas</div><div class="value" id="statNotes">0</div><div class="sub">guardadas</div><div class="icon">🗒️</div></div><div class="stat-card" style="--c:var(--pink)"><div class="label">Hábitos</div><div class="value" id="statHabits">${(state.habits||[]).filter(h=>(h.logs||[]).includes(localDateStr(new Date()))).length}/${(state.habits||[]).length}</div><div class="sub">completados hoy</div><div class="icon">🔥</div></div></div>` : ''}
 ${W.activity ? `<div class="projects-card" style="padding:0;overflow:hidden;margin-bottom:0"><div class="sec-header" style="padding:18px 18px 12px 18px"><div class="sec-title"><span>🕓</span> Actividad Reciente</div></div><div id="dashActivityList"></div></div>` : ''}
 <div class="dash-grid">
   <div style="display:flex;flex-direction:column;gap:24px">
@@ -7225,13 +7225,13 @@ ${W.activity ? `<div class="projects-card" style="padding:0;overflow:hidden;marg
 };
 // ── ENFOQUE DE HOY: junta tareas abiertas, hábitos sin marcar y recordatorios vencidos/de hoy en una sola lista accionable ──
 const getFocusItems = () => {
-  const now = new Date(), todayStr = now.toISOString().split('T')[0];
+  const now = new Date(), todayStr = localDateStr(now);
   const endOfToday = new Date(); endOfToday.setHours(23,59,59,999);
   const items = [];
   (state.reminders||[]).forEach(r => {
     const d = new Date(r.datetime);
     if (!r.notified && d <= endOfToday) {
-      items.push({ kind:'reminder', id:r.id, title:r.title, overdue: d < now, sortTime: d.getTime(), timeLabel: d.toLocaleString('es-MX', d<now && d.toISOString().split('T')[0]!==todayStr ? {day:'numeric',month:'short'} : {hour:'2-digit',minute:'2-digit'}) });
+      items.push({ kind:'reminder', id:r.id, title:r.title, overdue: d < now, sortTime: d.getTime(), timeLabel: d.toLocaleString('es-MX', d<now && localDateStr(d)!==todayStr ? {day:'numeric',month:'short'} : {hour:'2-digit',minute:'2-digit'}) });
     }
   });
   gcal.tattooFor(localDateStr(now)).forEach(e => {
@@ -7275,7 +7275,7 @@ const renderFocusCard = () => {
         const p = state.projects.find(x=>String(x.id)===id), idx = Number(el.dataset.idx);
         if (p && p.tasks[idx]) { p.tasks[idx].done = true; addXP(10); celebrateIfProjectDone(p); }
       } else if (kind==='habit') {
-        const h = state.habits.find(x=>String(x.id)===id), todayStr = new Date().toISOString().split('T')[0];
+        const h = state.habits.find(x=>String(x.id)===id), todayStr = localDateStr(new Date());
         if (h) { h.logs = h.logs||[]; if(!h.logs.includes(todayStr)){ h.logs.push(todayStr); addXP(10); } }
       } else if (kind==='tattoo') {
         gcal.markTattooDone(id);
@@ -7305,7 +7305,7 @@ const renderDashReminders = () => {
 };
 const renderDashHabits = () => {
   const c = document.getElementById('dashHabits'); if(!c) return;
-  const todayStr=new Date().toISOString().split('T')[0];
+  const todayStr=localDateStr(new Date());
   let hHTML = `<div class="sec-header" style="padding: 22px 22px 10px 22px;"><div class="sec-title"><span>🔥</span> Seguimiento de Hábitos</div><div class="sec-action" id="dashHabitsNav" style="cursor:pointer">Ver Todos</div></div>`;
   if(!state.habits || !state.habits.length) {
     hHTML += '<div style="color:var(--text3);font-size:.85rem;text-align:center;padding:20px">No hay hábitos configurados.</div>';
@@ -9304,7 +9304,8 @@ const getBlockDayPills = () => Array.from(document.querySelectorAll('#blockDayPi
 // ─── WEEK VIEW HELPERS ────────────────────────────────────────────────────────
 if (typeof state.calSelectedDay === 'undefined') state.calSelectedDay = null;
 
-// Fecha YYYY-MM-DD en hora LOCAL (no UTC). Los eventos se guardan con la fecha
+// Fecha YYYY-MM-DD en hora LOCAL (no UTC). También es la clave del día de los hábitos (h.logs): con UTC, lo marcado
+// después de las 6 p. m. en México caía en el día siguiente. Los eventos se guardan con la fecha
 // local del <input type=date>, así que comparamos contra local para no desfasar el día.
 const localDateStr = d => {
   const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
@@ -9353,7 +9354,7 @@ const renderHabitsView=()=>{
   const today = new Date();
   const last7Days = Array.from({length: 7}, (_, i) => {
      let d = new Date(today); d.setDate(d.getDate() - (6 - i));
-     return { str: d.toISOString().split('T')[0], label: d.toLocaleDateString('es',{weekday:'short', day:'numeric'}) };
+     return { str: localDateStr(d), label: d.toLocaleDateString('es',{weekday:'short', day:'numeric'}) };
   });
 
   document.getElementById('content').innerHTML=`
@@ -9943,7 +9944,7 @@ if ('serviceWorker' in navigator) {
   const cur = () => document.querySelector('#sidebar .nav-item.active')?.dataset.view || 'dashboard';
   const refresh = () => { try { quietRerender(cur()); } catch (e) {} try { updateStats(); } catch (e) {} };
   let lastId = 0; const nid = () => { let t = Date.now(); if (t <= lastId) t = lastId + 1; lastId = t; return t; }; // ids tipo fecha (como los de la app), únicos aunque cree varias cosas en el mismo milisegundo
-  const iso = () => new Date().toISOString(), isoDay = () => new Date().toISOString().split('T')[0];
+  const iso = () => new Date().toISOString(), isoDay = () => localDateStr(new Date());
   const nrm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
   const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
   const list = v => (Array.isArray(v) ? v : v ? [v] : []).map(x => str(typeof x === 'object' && x ? x.title || x.name : x, 200)).filter(Boolean).slice(0, 25);
@@ -10006,19 +10007,19 @@ if ('serviceWorker' in navigator) {
 <script src="voz-limpia.js?v=2"></script>
 <script src="dictado.js?v=1"></script>
 <script src="nova-flow.js?v=3"></script>
-<script src="nova-pro.js?v=6"></script>
+<script src="nova-pro.js?v=7"></script>
 <script src="diario.js?v=1"></script>
 <script src="recordatorios.js?v=1"></script>
 <script src="dashboard-vivo.js?v=2"></script>
 <script src="cielo.js?v=1"></script>
 <script src="calendario.js?v=3"></script>
 <script src="lateral.js?v=2"></script>
-<script src="menu-cel.js?v=1"></script>
+<script src="menu-cel.js?v=2"></script>
 <script src="conexiones.js?v=2"></script>
 <script src="apps.js?v=3"></script>
 <script src="widget-link.js?v=3"></script>
 <script src="zelda/zelda.js?v=2"></script>
-<script src="pixel.js?bento=12"></script>
+<script src="pixel.js?bento=13"></script>
 <script type="module">
 // Núcleo del briefing (el mismo archivo que usa el servidor de avisos)
 import * as B from './worker/briefing.mjs';

@@ -27,8 +27,9 @@
   // Fecha local YYYY-MM-DD (para fechas que eliges tú: inicio, fin, metas…)
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const parseYmd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
-  // Los hábitos se marcan con la clave que usa el resto de la app (toISOString), así el mapa coincide con tus palomitas.
-  const habitKey = d => d.toISOString().slice(0, 10);
+  // Los hábitos se marcan con TU día (hora local), igual que en el resto de la app. Las palomitas ya guardadas no se mueven.
+  const habitKey = ymd;
+  const utcKey = d => d.toISOString().slice(0, 10);   // solo para recorrer calendarios armados a mediodía UTC
   const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const MONTHS_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const fmtShort = s => { const d = parseYmd(s); return d ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : ''; };
@@ -648,10 +649,10 @@
   let _hmYear = new Date().getFullYear(), _hmHabit = '';
   // Racha y estadísticas a partir de un set de días hechos
   function streaks(doneSet, total) {
-    const DAY = 864e5, today = new Date();
+    const DAY = 864e5, today = new Date(), todayK = habitKey(today);
     let cur = 0;
     for (let i = 0; ; i++) {
-      const k = habitKey(new Date(today.getTime() - i * DAY));
+      const k = habitKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - i));
       if (doneSet(k)) cur++; else if (i === 0) continue; else break;
       if (i > 3660) break;
     }
@@ -659,7 +660,7 @@
     const allKeys = [...total].sort();
     if (allKeys.length) {
       const start = new Date(allKeys[0] + 'T12:00:00Z');
-      for (let d = start; d <= today; d = new Date(d.getTime() + DAY)) { if (doneSet(habitKey(d))) { run++; best = Math.max(best, run); } else run = 0; }
+      for (let d = start; utcKey(d) <= todayK; d = new Date(d.getTime() + DAY)) { if (doneSet(utcKey(d))) { run++; best = Math.max(best, run); } else run = 0; }
     }
     return {cur, best: Math.max(best, cur)};
   }
@@ -679,7 +680,7 @@
     for (let d = new Date(start); d <= dec31; w++) {
       let col = '';
       for (let r = 0; r < 7; r++, d = new Date(d.getTime() + DAY)) {
-        const k = habitKey(d), inYear = d.getUTCFullYear() === _hmYear, future = k > todayK;
+        const k = utcKey(d), inYear = d.getUTCFullYear() === _hmYear, future = k > todayK;
         if (!inYear) { col += `<i class="hm-c out"></i>`; continue; }
         if (!future) { yearDays++; if (count[k]) yearDone++; }
         const c = count[k] || 0;
