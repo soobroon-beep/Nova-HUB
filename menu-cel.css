@@ -27,6 +27,7 @@ html.con-mc[data-theme="light"] #mcBoton{box-shadow:0 14px 30px -14px rgba(20,30
 body.kb-open #mcBoton{opacity:0;pointer-events:none}
 
 /* ── la pantalla, mientras el menú se ve ── */
+html.mc-viva #appShell{overflow:hidden;overflow:clip}   /* lo que se sale por la derecha no agranda la página */
 html.mc-viva.mc-viva.mc-viva #main{   /* sólida: la lista no se transparenta */
   z-index:1;transform-origin:0 50%;will-change:transform;
   box-shadow:0 0 0 1px var(--mc-linea),0 20px 50px -24px rgba(0,0,0,.6);
